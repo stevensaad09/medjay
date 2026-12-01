@@ -55,7 +55,8 @@ const COURSE_SLUGS = [
 
 // Full-lesson day pages published on the site (Retail Sales Essentials pilot,
 // Nov 2026; First Customer, Nov 2026; Customer Service, Call Center and Tele Sales, Nov 2026;
-// Counter Sales, Dec 2026). Download pages and /courses/files/* are deliberately never
+// Counter Sales, Dec 2026; B2B Sales, Team Leader, Assistant Manager, Store Manager,
+// Area Manager and Sales Manager, Dec 2026). Download pages and /courses/files/* are deliberately never
 // listed; day pages are real content pages, so they are listed.
 const COURSE_DAY_PAGES = [
   { path: '/courses/retail-sales-essentials/day-1/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
@@ -93,6 +94,36 @@ const COURSE_DAY_PAGES = [
   { path: '/courses/counter-sales-essentials/day-3/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
   { path: '/courses/counter-sales-essentials/day-4/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
   { path: '/courses/counter-sales-essentials/day-5/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/b2b-sales-essentials/day-1/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/b2b-sales-essentials/day-2/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/b2b-sales-essentials/day-3/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/b2b-sales-essentials/day-4/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/b2b-sales-essentials/day-5/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/team-leader-essentials/day-1/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/team-leader-essentials/day-2/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/team-leader-essentials/day-3/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/team-leader-essentials/day-4/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/team-leader-essentials/day-5/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/assistant-manager-essentials/day-1/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/assistant-manager-essentials/day-2/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/assistant-manager-essentials/day-3/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/assistant-manager-essentials/day-4/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/assistant-manager-essentials/day-5/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/store-manager-essentials/day-1/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/store-manager-essentials/day-2/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/store-manager-essentials/day-3/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/store-manager-essentials/day-4/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/store-manager-essentials/day-5/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/area-manager-essentials/day-1/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/area-manager-essentials/day-2/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/area-manager-essentials/day-3/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/area-manager-essentials/day-4/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/area-manager-essentials/day-5/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/sales-manager-essentials/day-1/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/sales-manager-essentials/day-2/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/sales-manager-essentials/day-3/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/sales-manager-essentials/day-4/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/courses/sales-manager-essentials/day-5/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
 ];
 
 // Lastmod overrides for course landing pages edited after the shared date.
@@ -102,6 +133,12 @@ const COURSE_LASTMOD = {
   'call-center-essentials': '2026-12-01',
   'tele-sales-essentials': '2026-12-01',
   'counter-sales-essentials': '2026-12-01',
+  'b2b-sales-essentials': '2026-12-01',
+  'team-leader-essentials': '2026-12-01',
+  'assistant-manager-essentials': '2026-12-01',
+  'store-manager-essentials': '2026-12-01',
+  'area-manager-essentials': '2026-12-01',
+  'sales-manager-essentials': '2026-12-01',
 };
 
 const COURSE_PAGES = [
