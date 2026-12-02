@@ -50,6 +50,7 @@ const NAV = [
   ['/courses/advanced/', 'Advanced Courses'],
   ['/founders/', 'Founders'],
   ['/articles/', 'Articles'],
+  ['/job-seekers/', 'Job Seekers'],
   ['/#contact', 'Contact Us'],
 ];
 

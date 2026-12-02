@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Seekers — Your First Job, Done Right | MEDJAY</title>
+<meta name="description" content="Free help for job seekers in the UAE: a 5-day first-job course, guides on CVs, application emails and LinkedIn, and free courses for your first months at work.">
+<link rel="canonical" href="https://medjay.pro/job-seekers/">
+<meta name="theme-color" content="#0a1428">
+<meta name="robots" content="index, follow">
+<meta name="author" content="Steven Saad">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MEDJAY">
+<meta property="og:title" content="Job Seekers — Your First Job, Done Right | MEDJAY">
+<meta property="og:description" content="Free help for job seekers in the UAE: a 5-day first-job course, guides on CVs, application emails and LinkedIn, and free courses for your first months at work.">
+<meta property="og:url" content="https://medjay.pro/job-seekers/">
+<meta property="og:image" content="https://medjay.pro/assets/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:locale" content="en_US">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Job Seekers — Your First Job, Done Right | MEDJAY">
+<meta name="twitter:description" content="Free help for job seekers in the UAE: a first-job course, CV and application guides, and free work courses.">
+<meta name="twitter:image" content="https://medjay.pro/assets/icon-512.png">
+
+<!-- Favicons & App Icons -->
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<link rel="stylesheet" href="/assets/fonts.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://medjay.pro/#organization",
+      "name": "MEDJAY",
+      "url": "https://medjay.pro/",
+      "logo": "https://medjay.pro/assets/icon-512.png",
+      "description": "Psychology-driven sales training programs for real estate and distribution teams.",
+      "sameAs": [
+        "https://www.linkedin.com/company/medjay-physcology-training/",
+        "https://www.youtube.com/@StevenSaadConsultant",
+        "https://www.instagram.com/medjay.pro/"
+      ],
+      "founder": { "@id": "https://medjay.pro/#founder" },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Ras Al Khaimah",
+        "addressCountry": "AE"
+      },
+      "email": "steven@medjay.pro"
+    },
+    {
+      "@type": "Person",
+      "@id": "https://medjay.pro/#founder",
+      "name": "Steven Saad",
+      "jobTitle": "Founder & Sales Psychology Trainer",
+      "hasCredential": "IBCT Associate Trainer",
+      "worksFor": { "@id": "https://medjay.pro/#organization" },
+      "sameAs": ["https://linkedin.com/in/steven-saad"],
+      "email": "steven@medjay.pro"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://medjay.pro/#website",
+      "url": "https://medjay.pro/",
+      "name": "MEDJAY",
+      "publisher": { "@id": "https://medjay.pro/#organization" },
+      "inLanguage": "en"
+    }
+  ]
+}
+</script>
+<style>
+  :root{
+    --navy: #0a1428;
+    --navy-2: #101d34;
+    --navy-3: #16233d;
+    --white: #f7f4ec;
+    --white-dim: #b7bccb;
+    --gold: #c9a24b;
+    --gold-bright: #e8c572;
+    --sand: #c9bfae;
+    --line: rgba(247,244,236,0.13);
+    --maxw: 1120px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
+  body{
+    margin:0;
+    background:var(--navy);
+    color:var(--white);
+    font-family:'Inter', sans-serif;
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    margin:0;
+    color:var(--white);
+    letter-spacing:-0.01em;
+  }
+  a{color:inherit;}
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--gold);
+  }
+  .wrap{
+    max-width:var(--maxw);
+    margin:0 auto;
+    padding:0 28px;
+  }
+  a:focus-visible, button:focus-visible{
+    outline:2px solid var(--gold-bright);
+    outline-offset:3px;
+  }
+  section{padding:78px 0;}
+
+  /* ---------- Watch Line signature element ---------- */
+  .watchline{
+    position:relative;
+    height:1px;
+    background:var(--line);
+    width:100%;
+  }
+  .watchline::before{
+    content:"";
+    position:absolute;
+    top:-3px; left:0;
+    width:7px; height:7px;
+    border-radius:50%;
+    background:var(--gold-bright);
+    box-shadow:0 0 8px rgba(232,197,114,0.6);
+    animation:patrol 10s linear infinite;
+  }
+  @keyframes patrol{
+    0%{left:0%;}
+    50%{left:calc(100% - 7px);}
+    100%{left:0%;}
+  }
+
+  /* ---------- Nav ---------- */
+  header{
+    position:sticky; top:0; z-index:40;
+    background:rgba(10,20,40,0.9);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  nav.wrap{
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap;
+    min-height:76px;
+    row-gap:10px;
+    padding-top:14px; padding-bottom:14px;
+  }
+  .brandmark{
+    display:flex; align-items:center; gap:10px;
+    text-decoration:none;
+  }
+  .brandmark img{
+    height:34px; width:auto; display:block;
+  }
+  .brandmark span{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:19px;
+    letter-spacing:0.08em;
+    color:var(--white);
+  }
+  .navlinks{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px 24px;
+    list-style:none; margin:0; padding:0;
+    order:3;
+    flex-basis:100%;
+    justify-content:center;
+  }
+  @media (min-width:780px){
+    .navlinks{
+      flex-basis:auto;
+      order:0;
+      justify-content:flex-start;
+      gap:32px;
+    }
+  }
+  @media (max-width:499px){
+    .navlinks{gap:8px 16px;}
+    .navlinks a{font-size:13px;}
+  }
+  .navlinks a{
+    text-decoration:none;
+    font-size:14px;
+    color:var(--white-dim);
+    transition:color .2s;
+  }
+  .navlinks a:hover{color:var(--white);}
+  .nav-cta{
+    font-size:14px;
+    text-decoration:none;
+    background:var(--gold);
+    color:var(--navy);
+    font-weight:600;
+    padding:10px 18px;
+    border-radius:2px;
+    transition:background .2s;
+    white-space:nowrap;
+  }
+  .nav-cta:hover{background:var(--gold-bright);}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    padding:88px 0 80px;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::after{
+    content:"";
+    position:absolute;
+    right:-12%; top:-25%;
+    width:600px; height:600px;
+    background:radial-gradient(circle, rgba(201,162,75,0.10), transparent 68%);
+    pointer-events:none;
+  }
+  .hero .eyebrow{margin-bottom:22px; display:block;}
+  .hero h1{
+    font-size:clamp(36px, 5.6vw, 64px);
+    line-height:1.08;
+    max-width:820px;
+  }
+  .hero p.lede{
+    max-width:560px;
+    font-size:18px;
+    color:var(--white-dim);
+    margin:26px 0 0;
+  }
+
+  /* ---------- Articles grid ---------- */
+  .articles-grid{
+    display:grid; grid-template-columns:1fr; gap:24px;
+  }
+  @media (min-width:700px){ .articles-grid{grid-template-columns:1fr 1fr;} }
+  .article-card{
+    border:1px solid var(--line);
+    padding:32px 30px;
+    border-radius:4px;
+    display:flex; flex-direction:column;
+    text-decoration:none;
+    transition:border-color .2s;
+  }
+  .article-card:hover{border-color:var(--gold);}
+  .article-card .article-date{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--gold); margin-bottom:14px; display:block;
+  }
+  .article-card h3{font-size:22px; margin-bottom:10px; color:var(--white);}
+  .article-card p{color:var(--white-dim); font-size:15px; line-height:1.6; margin:0; flex-grow:1;}
+  .article-card .read-more{
+    margin-top:18px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px; color:var(--gold-bright); letter-spacing:0.05em;
+  }
+  .articles-empty, .articles-loading{
+    color:var(--white-dim); font-size:15.5px;
+  }
+
+  /* ---------- Footer ---------- */
+  footer{
+    border-top:1px solid var(--line);
+    padding:44px 0 36px;
+  }
+  .footer-grid{
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:24px;
+    margin-bottom:28px;
+  }
+  .footer-col h4{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--gold); margin-bottom:12px;
+  }
+  .footer-col a, .footer-col p{
+    display:block;
+    color:var(--white-dim);
+    text-decoration:none;
+    font-size:14px;
+    margin-bottom:8px;
+  }
+  .footer-col a:hover{color:var(--white);}
+  .footer-bottom{
+    font-size:12.5px;
+    color:var(--white-dim);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+
+  /* reveal on scroll */
+  .reveal{
+    opacity:0;
+    transform:translateY(14px);
+    transition:opacity .7s ease, transform .7s ease;
+  }
+  .reveal.in{opacity:1; transform:translateY(0);}
+
+  /* accessibility: skip link */
+  .skip-link{
+    position:absolute;
+    left:-9999px;
+    top:0;
+    background:var(--gold);
+    color:var(--navy);
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    padding:12px 20px;
+    z-index:100;
+    border-radius:0 0 4px 0;
+    text-decoration:none;
+  }
+  .skip-link:focus{
+    left:0;
+  }
+</style>
+<noscript><style>.reveal{opacity:1; transform:none;}</style></noscript>
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to main content</a>
+
+<header>
+  <nav class="wrap" aria-label="Primary">
+    <a href="/" class="brandmark" aria-label="MEDJAY — home">
+      <img src="/assets/medjay-mark-nav.png" alt="" width="48" height="42" fetchpriority="high">
+      <span>MEDJAY</span>
+    </a>
+    <ul class="navlinks">
+      <li><a href="/">Home</a></li>
+      <li><a href="/books/">Books</a></li>
+      <li><a href="/info/stevensaad/">Info</a></li>
+      <li><a href="/programs/">Programs</a></li>
+      <li><a href="/courses/">Free Courses</a></li>
+      <li><a href="/courses/advanced/">Advanced Courses</a></li>
+      <li><a href="/founders/">Founders</a></li>
+      <li><a href="/articles/">Articles</a></li>
+      <li><a href="/job-seekers/">Job Seekers</a></li>
+      <li><a href="/#contact">Contact Us</a></li>
+    </ul>
+    <a class="nav-cta" href="/#contact">Book a Discovery Call</a>
+  </nav>
+</header>
+
+<div class="watchline" role="presentation"></div>
+
+<main id="main">
+<section class="hero">
+  <div class="wrap">
+    <span class="eyebrow reveal">Job Seekers</span>
+    <h1 class="reveal">Your first job, done right.</h1>
+    <p class="lede reveal">Free, practical help for finding a job in the UAE and keeping it: how to search, how to write a CV and application emails that get replies, how to handle the interview — and free courses for your first months at work.</p>
+  </div>
+</section>
+
+<div class="watchline"></div>
+
+<section id="first-job-course">
+  <div class="wrap">
+    <span class="eyebrow reveal">The Course</span>
+    <h2 class="reveal" style="margin-top:16px;">First Job — a free 5-day course</h2>
+    <p class="lede reveal">Day 1: Know what you are looking for. Day 2: The CV that gets interviews. Day 3: Applications that get replies. Day 4: The interview. Day 5: The first 90 days. The full course opens on this page shortly — the guides below are its reading list, and they are live now.</p>
+  </div>
+</section>
+
+<div class="watchline"></div>
+
+<section id="rate-your-cv">
+  <div class="wrap">
+    <span class="eyebrow reveal">Free Tool — Coming Soon</span>
+    <h2 class="reveal" style="margin-top:16px;">Rate Your CV</h2>
+    <p class="lede reveal">Upload your CV and get a score out of 10 against a fixed checklist, the top fixes to make, and a ready-made prompt to rewrite it with any AI assistant — delivered to your email. Your file is scored and deleted, never kept.</p>
+  </div>
+</section>
+
+<div class="watchline"></div>
+
+<section id="job-seeker-articles">
+  <div class="wrap">
+    <span class="eyebrow reveal">Guides</span>
+    <h2 class="reveal" style="margin-top:16px;">Read these first</h2>
+    <div class="articles-grid" id="articles-grid" style="margin-top:28px;">
+      <p class="articles-loading">Loading articles…</p>
+    </div>
+  </div>
+</section>
+
+<div class="watchline"></div>
+
+<section id="after-the-job">
+  <div class="wrap">
+    <span class="eyebrow reveal">After You Get the Job</span>
+    <h2 class="reveal" style="margin-top:16px;">Free courses for your first months at work</h2>
+    <p class="lede reveal">MEDJAY's Level 1 courses are free, five days each, and built for the roles most first jobs in the UAE actually are.</p>
+    <div class="articles-grid" style="margin-top:28px;">
+      <a class="article-card" href="/courses/retail-sales-essentials/"><h3>Retail Sales Essentials</h3><p>For shop-floor sales roles.</p><span class="read-more">Start free →</span></a>
+      <a class="article-card" href="/courses/counter-sales-essentials/"><h3>Counter Sales Essentials</h3><p>For selling over the counter.</p><span class="read-more">Start free →</span></a>
+      <a class="article-card" href="/courses/tele-sales-essentials/"><h3>Tele Sales Essentials</h3><p>For selling by phone.</p><span class="read-more">Start free →</span></a>
+      <a class="article-card" href="/courses/customer-service-essentials/"><h3>Customer Service Essentials</h3><p>For front-desk and service roles.</p><span class="read-more">Start free →</span></a>
+      <a class="article-card" href="/courses/call-center-essentials/"><h3>Call Center Essentials</h3><p>For call centre roles.</p><span class="read-more">Start free →</span></a>
+      <a class="article-card" href="/courses/"><h3>All Free Courses</h3><p>All 11 Level 1 courses, including leadership.</p><span class="read-more">Browse →</span></a>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="watchline"></div>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h4>Medjay</h4>
+        <p>Sales psychology, applied.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Programs</h4>
+        <a href="/courses/">Free Courses</a>
+        <a href="/courses/advanced/">Advanced Courses</a>
+        <a href="/programs/usa-real-estate/">USA Real Estate: Self-Study</a>
+        <a href="/programs/usa-real-estate-enterprise/">USA Real Estate: Enterprise</a>
+        <a href="/programs/uae-real-estate/">UAE Real Estate: Self-Study</a>
+        <a href="/programs/uae-real-estate-enterprise/">UAE Real Estate: Enterprise</a>
+        <a href="/programs/selling-to-contractors/">Selling to Contractors</a>
+      </div>
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <a href="mailto:steven@medjay.pro">steven@medjay.pro</a>
+        <a href="https://linkedin.com/in/steven-saad" target="_blank" rel="noopener" aria-label="Steven Saad on LinkedIn (opens in new tab)">LinkedIn — Steven Saad</a>
+      </div>
+      <div class="footer-col">
+        <h4>Location</h4>
+        <p>Ras Al Khaimah, UAE</p>
+      </div>
+    </div>
+    <div class="watchline" style="margin-bottom:22px;"></div>
+    <div class="footer-bottom">
+      <span>© 2026 MEDJAY. All rights reserved.</span>
+      <a href="/privacy/" style="color:inherit;">Privacy Policy</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, {threshold:0.12});
+  revealEls.forEach(el=>io.observe(el));
+
+  function escapeHtml(str){
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function formatDate(iso){
+    try{
+      return new Date(iso).toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+    } catch(err){ return iso; }
+  }
+
+  async function loadArticles(){
+    const grid = document.getElementById('articles-grid');
+    try{
+      const res = await fetch('/api/articles?audience=job-seekers');
+      const data = await res.json().catch(()=>({}));
+      const articles = data.articles || [];
+      if(!articles.length){
+        grid.innerHTML = '<p class="articles-empty">Guides are on their way. Check back soon.</p>';
+        return;
+      }
+      grid.innerHTML = articles.map(function(a){
+        return '<a class="article-card" href="/articles/' + encodeURIComponent(a.slug) + '">' +
+          '<span class="article-date">' + escapeHtml(formatDate(a.created_at)) + '</span>' +
+          '<h3>' + escapeHtml(a.title) + '</h3>' +
+          '<p>' + escapeHtml(a.excerpt || '') + '</p>' +
+          '<span class="read-more">Read the article →</span>' +
+        '</a>';
+      }).join('');
+    } catch(err){
+      grid.innerHTML = '<p class="articles-empty">Something went wrong loading articles. Please try again.</p>';
+    }
+  }
+  loadArticles();
+</script>
+
+</body>
+</html>
