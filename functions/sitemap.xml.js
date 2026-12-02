@@ -36,6 +36,7 @@ const STATIC_PAGES = [
   { path: '/founders/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-11-11' },
   { path: '/founders/first-customer/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-01' },
   { path: '/articles/', changefreq: 'weekly', priority: '0.7', lastmod: '2026-11-11' },
+  { path: '/job-seekers/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-03' },
   { path: '/privacy/', changefreq: 'yearly', priority: '0.3', lastmod: '2026-12-01' },
 ];
 
