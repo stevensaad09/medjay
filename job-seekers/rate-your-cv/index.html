@@ -326,11 +326,12 @@
   .cv-form label.field-label{
     display:block; font-weight:600; font-size:15px; margin:22px 0 8px;
   }
-  .cv-form input[type="file"], .cv-form input[type="email"]{
+  .cv-form input[type="file"], .cv-form input[type="email"], .cv-form input[type="text"]{
     width:100%; padding:13px 14px; border-radius:2px;
     border:1px solid var(--line); background:var(--navy-2); color:var(--white);
     font-family:'Inter', sans-serif; font-size:15.5px;
   }
+  .cv-form label.field-label .opt{font-weight:400; color:var(--white-dim); font-size:13.5px;}
   .cv-form .field-note{color:var(--white-dim); font-size:13.5px; margin:6px 0 0;}
   .cv-form .consent{
     display:flex; gap:10px; align-items:flex-start;
@@ -434,6 +435,14 @@
       <label class="field-label" for="cv-email">Your email</label>
       <input id="cv-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
       <p class="field-note">Your rating is sent to this address. One rating per email per week.</p>
+
+      <label class="field-label" for="cv-target-job">The job you want <span class="opt">(optional)</span></label>
+      <input id="cv-target-job" name="target_job" type="text" maxlength="80" autocomplete="off" placeholder="For example: Retail Sales Associate">
+      <p class="field-note">The job you are aiming for — not the one you have now.</p>
+
+      <label class="field-label" for="cv-target-companies">Companies you want to apply to <span class="opt">(optional)</span></label>
+      <input id="cv-target-companies" name="target_companies" type="text" maxlength="300" autocomplete="off" placeholder="For example: local, international, start-up — and company size, like 2–10, 11–50, 51–100">
+      <p class="field-note">Tell us your target and the rating is scored against it: your skills, keywords and headline are judged for that job and those companies. Leave both fields empty and you get a general rating instead.</p>
 
       <label class="consent">
         <input type="checkbox" name="consent_newsletter" value="1">
