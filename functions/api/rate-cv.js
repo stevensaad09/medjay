@@ -265,13 +265,20 @@ function isValidEmail(email) {
 // Applicant-typed target context: control characters become spaces
 // and every whitespace run (newlines included) collapses to a single
 // space, so the text can never break out of its delimited block in
-// the scoring prompt or smuggle line breaks into the result email;
-// then it is truncated to the field's cap. The result is used only
-// as prompt context and in the result email — never stored, never
-// logged.
+// the scoring prompt or smuggle line breaks into the result email.
+// The prompt's own BEGIN/END marker strings are stripped out of the
+// value and every run of 3+ hyphens collapses to a single hyphen,
+// so a hand-typed marker can neither spoof the end of the block nor
+// be rebuilt from pieces; then the text is truncated to the field's
+// cap. The result is used only as prompt context and in the result
+// email — never stored, never logged.
 function cleanTargetField(value, max) {
   return String(value || '')
     .replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/--- BEGIN APPLICANT TARGET ---/gi, ' ')
+    .replace(/--- END APPLICANT TARGET ---/gi, ' ')
+    .replace(/-{3,}/g, '-')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, max)
