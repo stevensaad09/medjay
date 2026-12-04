@@ -1,0 +1,219 @@
+// Rate Your CV: the fixed rubric, the Gemini scoring call and the
+// Brevo result email. Not a route: exports no onRequest handlers.
+//
+// The rubric is FIXED (approved plan, 3 Dec 2026): 10 criteria, one
+// point each, score out of 10. The score is computed here from the
+// per-criterion verdicts — never taken from the model's own total.
+//
+// Secrets (Cloudflare Pages environment variables, set at deploy time):
+//   GEMINI_API_KEY — created by Steven in Google AI Studio.
+//   BREVO_API_KEY  — the same key the other endpoints already use.
+//
+// Brevo lists (consent is per list; see functions/api/rate-cv.js):
+//   58 — MEDJAY Jobs Newsletter (jobs newsletter checkbox)
+//   57 — MEDJAY Courses – Level 1 Leads (free courses checkbox)
+
+export const RUBRIC = [
+  { id: 'contact', label: 'Clear contact details', hint: 'Name, phone, email and location are present and easy to find.' },
+  { id: 'summary', label: 'A summary that says what you do', hint: 'A short profile/summary states the person\'s role and value, not a generic objective.' },
+  { id: 'results', label: 'Experience written as results, not duties', hint: 'Experience bullets describe outcomes and achievements, ideally with numbers, not just responsibilities.' },
+  { id: 'skills', label: 'Skills that match real job ads', hint: 'A skills section names concrete skills that real job advertisements for this kind of role ask for.' },
+  { id: 'keywords', label: 'Keywords a recruiter searches for', hint: 'The CV uses the job titles, tools and terms a recruiter or screening system would search for.' },
+  { id: 'formatting', label: 'Readable formatting', hint: 'Clean structure, clear headings, consistent layout that is easy to scan in seconds.' },
+  { id: 'length', label: 'The right length', hint: 'Focused length for the person\'s experience level — not bloated, not empty (roughly 1–2 pages for most job seekers).' },
+  { id: 'verbs', label: 'Strong action verbs', hint: 'Bullets start with strong action verbs (led, built, increased, handled…) rather than weak phrases like "responsible for".' },
+  { id: 'spelling', label: 'No spelling or grammar errors', hint: 'The text is free of obvious spelling and grammar mistakes.' },
+  { id: 'headline', label: 'A headline aimed at the job you want', hint: 'A headline or target title aimed at the job the person wants, not just their last job title.' },
+];
+
+const GEMINI_MODEL = 'gemini-2.0-flash';
+export const NEWSLETTER_LIST_ID = 58;
+export const COURSES_LIST_ID = 57;
+export const SENDER = { name: 'MEDJAY CV Review', email: 'cv@medjayjobs.com' };
+
+export function buildScoringPrompt(cvText) {
+  const list = RUBRIC.map((c, i) => `${i + 1}. id "${c.id}" — ${c.label}: ${c.hint}`).join('\n');
+  return [
+    'You are a strict, fair CV reviewer for job seekers in the UAE. Score the CV below against this FIXED rubric of 10 criteria. Each criterion is worth 1 point: mark it "met" only when the CV clearly satisfies it, otherwise "missing".',
+    '',
+    list,
+    '',
+    'Reply with ONLY a JSON object in exactly this shape, no markdown, no extra text:',
+    '{"criteria":[{"id":"contact","status":"met","note":"one short line of evidence or advice"}, ... one entry per criterion, in the rubric order ...], "top_fixes":["fix 1","fix 2","fix 3"], "rewrite_prompt":"..."}',
+    '',
+    '- "note": one short line per criterion — what you saw, or what is missing.',
+    '- "top_fixes": the 3 changes that would raise this CV\'s score the most, in priority order, each one short and concrete.',
+    '- "rewrite_prompt": a single ready-to-paste prompt the job seeker can give to any AI assistant (ChatGPT, Claude, Gemini) together with their CV text, asking it to rewrite the CV fixing the missing criteria. Write it in the first person, ready to paste as-is.',
+    '',
+    'CV TEXT:',
+    cvText,
+  ].join('\n');
+}
+
+// Validates the model's JSON and computes the score from the verdicts.
+// Returns { score, criteria: [{id, label, met, note}], topFixes, rewritePrompt }
+// or null when the output does not match the required shape.
+export function parseRating(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  let data;
+  try {
+    data = JSON.parse(raw.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, ''));
+  } catch (err) {
+    return null;
+  }
+  if (!data || !Array.isArray(data.criteria)) return null;
+  const byId = new Map();
+  for (const c of data.criteria) {
+    if (c && typeof c.id === 'string') byId.set(c.id, c);
+  }
+  const criteria = [];
+  let score = 0;
+  for (const item of RUBRIC) {
+    const got = byId.get(item.id);
+    if (!got) return null; // every criterion must be judged
+    const met = got.status === 'met';
+    if (met) score++;
+    criteria.push({
+      id: item.id,
+      label: item.label,
+      met,
+      note: String(got.note || '').trim().slice(0, 300),
+    });
+  }
+  const topFixes = Array.isArray(data.top_fixes)
+    ? data.top_fixes.map((f) => String(f || '').trim().slice(0, 300)).filter(Boolean).slice(0, 3)
+    : [];
+  const rewritePrompt = String(data.rewrite_prompt || '').trim().slice(0, 4000);
+  if (!topFixes.length || !rewritePrompt) return null;
+  return { score, criteria, topFixes, rewritePrompt };
+}
+
+// Calls Gemini with the fixed rubric. Throws on transport/API errors;
+// returns null when the model answered but its output was unusable.
+export async function scoreWithGemini(apiKey, cvText) {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: buildScoringPrompt(cvText) }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.2,
+        },
+      }),
+    }
+  );
+  if (!res.ok) {
+    const err = new Error(`Gemini API error ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json().catch(() => null);
+  const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content
+    ? data.candidates[0].content.parts
+    : null;
+  const text = Array.isArray(parts) ? parts.map((p) => p.text || '').join('') : '';
+  return parseRating(text);
+}
+
+export function renderResultEmail(rating, { newsletter = false } = {}) {
+  const lines = rating.criteria.map((c) =>
+    `<p style="margin:0 0 8px;">${c.met ? '✓' : '✗'} <strong>${escapeHtml(c.label)}</strong>${c.note ? ` — ${escapeHtml(c.note)}` : ''}</p>`
+  ).join('\n');
+  const fixes = rating.topFixes.map((f, i) => `<p style="margin:0 0 8px;">${i + 1}. ${escapeHtml(f)}</p>`).join('\n');
+  const welcome = newsletter
+    ? `<p>You also ticked the box for the MEDJAY jobs newsletter, so this email is your welcome to it: one short email a week with real UAE job ads, application emails and CV fixes. It comes from newsletter@medjayjobs.com, and you can unsubscribe from any issue.</p>`
+    : '';
+  const htmlContent = `
+    <p>Here is your CV rating from MEDJAY.</p>
+    <p style="font-size:22px;"><strong>Your score: ${rating.score} / 10</strong></p>
+    <h3 style="margin:20px 0 10px;">The 10-point checklist</h3>
+    ${lines}
+    <h3 style="margin:20px 0 10px;">Your top 3 fixes</h3>
+    ${fixes}
+    <h3 style="margin:20px 0 10px;">Rewrite it with any AI assistant</h3>
+    <p>Copy the prompt below, paste it into ChatGPT, Claude or Gemini, and add your CV text under it:</p>
+    <blockquote style="margin:0; padding:14px 16px; background:#f4f1e8; border-left:3px solid #c9a24b; white-space:pre-wrap;">${escapeHtml(rating.rewritePrompt)}</blockquote>
+    ${welcome}
+    <p>Want the guided version? <a href="https://medjay.pro/job-seekers/first-job/">Your First Job in the UAE</a> is a free 5-day course — Day 2 is the CV that gets interviews.</p>
+    <p>— Steven Saad, MEDJAY</p>
+  `;
+  const textContent = [
+    'Here is your CV rating from MEDJAY.',
+    '',
+    `Your score: ${rating.score} / 10`,
+    '',
+    'The 10-point checklist:',
+    ...rating.criteria.map((c) => `${c.met ? '[met]' : '[missing]'} ${c.label}${c.note ? ` — ${c.note}` : ''}`),
+    '',
+    'Your top 3 fixes:',
+    ...rating.topFixes.map((f, i) => `${i + 1}. ${f}`),
+    '',
+    'Rewrite it with any AI assistant — copy this prompt, paste it into ChatGPT, Claude or Gemini, and add your CV text under it:',
+    rating.rewritePrompt,
+    ...(newsletter ? ['', 'You also ticked the box for the MEDJAY jobs newsletter, so this email is your welcome to it: one short email a week with real UAE job ads, application emails and CV fixes, from newsletter@medjayjobs.com. You can unsubscribe from any issue.'] : []),
+    '',
+    'Want the guided version? Your First Job in the UAE is a free 5-day course: https://medjay.pro/job-seekers/first-job/',
+    '',
+    '— Steven Saad, MEDJAY',
+  ].join('\n');
+  return {
+    subject: `Your CV score: ${rating.score}/10 — MEDJAY`,
+    htmlContent,
+    textContent,
+  };
+}
+
+// Sends the rating email via Brevo transactional. Returns 'ok' or an
+// 'error …' string; never throws.
+export async function sendResultEmail(apiKey, to, rating, opts) {
+  const mail = renderResultEmail(rating, opts);
+  try {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'api-key': apiKey },
+      body: JSON.stringify({
+        sender: SENDER,
+        to: [{ email: to }],
+        subject: mail.subject,
+        htmlContent: mail.htmlContent,
+        textContent: mail.textContent,
+      }),
+    });
+    return res.ok ? 'ok' : `error ${res.status}`;
+  } catch (err) {
+    return 'error network';
+  }
+}
+
+// Adds the email to one Brevo list. Call ONLY for a list whose consent
+// box was ticked. Returns 'ok' or an 'error …' string; never throws.
+export async function addToList(apiKey, email, listId) {
+  try {
+    const res = await fetch('https://api.brevo.com/v3/contacts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'api-key': apiKey },
+      body: JSON.stringify({ email, listIds: [listId], updateEnabled: true }),
+    });
+    if (res.ok || res.status === 204) return 'ok';
+    const data = await res.json().catch(() => ({}));
+    if (data.code === 'duplicate_parameter') return 'ok';
+    return `error ${res.status}${data.code ? ' ' + data.code : ''}`;
+  } catch (err) {
+    return 'error network';
+  }
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}

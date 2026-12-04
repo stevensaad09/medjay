@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 const MIGRATIONS = [
   new URL('../migrations/0003_exams.sql', import.meta.url),
   new URL('../migrations/0005_level2_exams.sql', import.meta.url),
+  new URL('../migrations/0006_cv_ratings.sql', import.meta.url),
 ];
 
 class Stmt {
