@@ -308,6 +308,48 @@ test('parseToUnicodeCMap: bfrange in sequential and array forms', () => {
   assert.equal(map.get(0x0011), 'a');
 });
 
+// Review fix (PR #68): a sequential bfrange whose destination is a
+// multi-unit UTF-16BE value is legal — e.g. an astral-plane start.
+// The destination must be walked as UTF-16 code units with only the
+// LAST unit incremented; reading the whole hex as one code point
+// threw RangeError and killed the file's extraction.
+test('parseToUnicodeCMap: sequential bfrange from a multi-unit destination', () => {
+  const map = parseToUnicodeCMap([
+    '1 beginbfrange', '<0001> <0003> <D83DDE00>', 'endbfrange', // 😀 😁 😂
+    '1 beginbfrange', '<0010> <0011> <00660069>', 'endbfrange', // "fi" "fj" — last unit increments
+  ].join('\n'));
+  assert.equal(map.get(0x0001), '\u{1F600}');
+  assert.equal(map.get(0x0002), '\u{1F601}');
+  assert.equal(map.get(0x0003), '\u{1F602}');
+  assert.equal(map.get(0x0010), 'fi');
+  assert.equal(map.get(0x0011), 'fj');
+});
+
+// A ToUnicode stream that is not a usable CMap at all must degrade
+// to "no map for that font" — the rest of the file still extracts.
+function pdfWithGarbageCMap() {
+  const cmapStream = deflateSync(Buffer.from('this is not a cmap \u0000\u0001\u0002 just bytes', 'latin1'));
+  const content = 'BT /F1 24 Tf <00010002> Tj /F2 12 Tf (Plain fallback text — a retail sales associate with three years of experience in UAE fashion retail stores and strong customer service skills.) Tj ET';
+  const contentStream = deflateSync(Buffer.from(content));
+  return Buffer.concat([
+    Buffer.from('%PDF-1.4\n'),
+    Buffer.from('1 0 obj\n<< /Type /Page /Resources << /Font << /F1 2 0 R /F2 4 0 R >> >> >>\nendobj\n'),
+    Buffer.from('2 0 obj\n<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /ToUnicode 3 0 R >>\nendobj\n'),
+    Buffer.from(`3 0 obj\n<< /Length ${cmapStream.length} /Filter /FlateDecode >>\nstream\n`),
+    cmapStream,
+    Buffer.from('\nendstream\nendobj\n'),
+    Buffer.from('4 0 obj\n<< /Type /Font /Subtype /TrueType /Encoding /WinAnsiEncoding >>\nendobj\n'),
+    Buffer.from(`5 0 obj\n<< /Length ${contentStream.length} /Filter /FlateDecode >>\nstream\n`),
+    contentStream,
+    Buffer.from('\nendstream\nendobj\n%%EOF'),
+  ]);
+}
+
+test('extract: a garbage ToUnicode stream degrades, the file still extracts', async () => {
+  const txt = await extractCvText('cv.pdf', ab(pdfWithGarbageCMap()));
+  assert.ok(txt.includes('Plain fallback text'), `expected the unmapped font's text to survive, got: ${txt.slice(0, 80)}`);
+});
+
 // A minimal PDF whose body font is a Type0/CID font: the shown codes
 // only mean anything through object 3's ToUnicode CMap. A second,
 // simple font without a map must keep the legacy Latin-1 decoding.

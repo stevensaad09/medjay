@@ -305,7 +305,13 @@ async function pdfFonts(bytes, raw) {
     if (!tuObj) { fonts.set(name, null); continue; }
     if (!cmapByTuObj.has(tuObj)) {
       const cmapText = await streamTextByObj(bytes, raw, tuObj);
-      cmapByTuObj.set(tuObj, cmapText ? parseToUnicodeCMap(cmapText) : null);
+      let cmap = null;
+      if (cmapText) {
+        // A malformed CMap must cost only this font's map (it falls
+        // back to legacy decoding), never the whole file.
+        try { cmap = parseToUnicodeCMap(cmapText); } catch (err) { cmap = null; }
+      }
+      cmapByTuObj.set(tuObj, cmap);
     }
     fonts.set(name, cmapByTuObj.get(tuObj));
   }
@@ -372,9 +378,30 @@ export function parseToUnicodeCMap(text) {
     while ((p = seqRe.exec(b[1])) !== null) {
       const lo = parseInt(p[1], 16);
       const hi = parseInt(p[2], 16);
-      const start = parseInt(p[3], 16);
+      // The destination is a UTF-16BE string, not a number: a range
+      // starting at an astral character (<D83DDE00>…) increments the
+      // LAST 16-bit unit, per the PDF spec. Treating the whole hex as
+      // one code point throws RangeError on exactly that legal form.
+      const dstUnits = [];
+      for (let i = 0; i + 4 <= p[3].length; i += 4) {
+        dstUnits.push(parseInt(p[3].slice(i, i + 4), 16));
+      }
+      if (!dstUnits.length) {
+        // Destination shorter than one UTF-16 unit: a plain code
+        // point sequence — keep the numeric walk, range-guarded.
+        const start = parseInt(p[3], 16);
+        for (let code = lo; code <= hi && code - lo < 65536; code++) {
+          const cp = start + (code - lo);
+          if (cp > 0x10ffff) break;
+          add(code, String.fromCodePoint(cp));
+        }
+        continue;
+      }
       for (let code = lo; code <= hi && code - lo < 65536; code++) {
-        add(code, String.fromCodePoint(start + (code - lo)));
+        const units = dstUnits.slice();
+        units[units.length - 1] += code - lo;
+        if (units[units.length - 1] > 0xffff) break; // ran off the final unit
+        add(code, String.fromCharCode(...units));
       }
     }
   }
