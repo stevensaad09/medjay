@@ -10,7 +10,8 @@
 //   cf-turnstile-response, plus a hidden honeypot "website".
 //
 // Flow: validate -> Turnstile -> extract the CV text IN MEMORY ->
-// guards -> score with Gemini against the fixed rubric -> email the
+// guards -> score against the fixed rubric (Gemini first, Groq as the
+// automatic fallback when Gemini fails) -> email the
 // result from cv@medjayjobs.com -> record email + score + date in D1
 // -> subscribe the email ONLY to the lists whose box was ticked
 // (58 = jobs newsletter, 57 = free courses list).
@@ -34,12 +35,15 @@
 // SETUP REQUIRED (one-time, Cloudflare dashboard, Pages project ->
 // Settings -> Environment variables):
 //   GEMINI_API_KEY — created by Steven in Google AI Studio (free tier).
+//   GROQ_API_KEY   — created by Steven in the Groq console (free tier);
+//                    the automatic fallback when Gemini fails. Optional:
+//                    without it, a Gemini failure is just a failure.
 //   BREVO_API_KEY  — already set for /api/subscribe and /api/course-lead.
 //   TURNSTILE_SECRET_KEY — already set for the exam endpoints.
 // And migrations/0006_cv_ratings.sql must be run on D1 once.
 
 import { extractCvText, cvFileKind, MAX_CV_BYTES } from '../_lib/cv-extract.js';
-import { scoreWithGemini, sendResultEmail, addToList, NEWSLETTER_LIST_ID, COURSES_LIST_ID } from '../_lib/cv-rater.js';
+import { scoreCv, sendResultEmail, addToList, NEWSLETTER_LIST_ID, COURSES_LIST_ID } from '../_lib/cv-rater.js';
 import { verifyTurnstile } from '../_lib/turnstile.js';
 import { isProduction, logSkippedWrite } from '../_lib/env.js';
 
@@ -144,15 +148,17 @@ export async function onRequestPost(context) {
     return reply(wantsJson, false, 'Something went wrong. Please try again later.', 500);
   }
 
+  // Gemini scores first; on any failure scoreCv retries automatically
+  // with Groq (same rubric, score computed server-side either way).
   let rating;
   try {
-    rating = await scoreWithGemini(env.GEMINI_API_KEY, cvText);
+    rating = await scoreCv(env.GEMINI_API_KEY, env.GROQ_API_KEY, cvText);
   } catch (err) {
-    console.log(`[rate-cv] Gemini scoring failed${err && err.status ? ` (HTTP ${err.status})` : ''}.`);
+    console.log(`[rate-cv] scoring failed${err && err.status ? ` (HTTP ${err.status})` : ''}.`);
     return reply(wantsJson, false, 'Scoring hit a problem. Nothing was saved — please try again in a few minutes.', 502);
   }
   if (!rating) {
-    console.log('[rate-cv] Gemini returned unusable output.');
+    console.log('[rate-cv] scoring returned unusable output.');
     return reply(wantsJson, false, 'Scoring hit a problem. Nothing was saved — please try again in a few minutes.', 502);
   }
 

@@ -7,6 +7,8 @@
 //
 // Secrets (Cloudflare Pages environment variables, set at deploy time):
 //   GEMINI_API_KEY — created by Steven in Google AI Studio.
+//   GROQ_API_KEY   — created by Steven in the Groq console. Optional:
+//                    without it there is simply no fallback (see scoreCv).
 //   BREVO_API_KEY  — the same key the other endpoints already use.
 //
 // Brevo lists (consent is per list; see functions/api/rate-cv.js):
@@ -27,6 +29,8 @@ export const RUBRIC = [
 ];
 
 const GEMINI_MODEL = 'gemini-2.0-flash';
+const GROQ_MODEL = 'llama-3.3-70b-versatile';
+const SCORE_TIMEOUT_MS = 30000;
 export const NEWSLETTER_LIST_ID = 58;
 export const COURSES_LIST_ID = 57;
 export const SENDER = { name: 'MEDJAY CV Review', email: 'cv@medjayjobs.com' };
@@ -88,6 +92,12 @@ export function parseRating(raw) {
   return { score, criteria, topFixes, rewritePrompt };
 }
 
+function timeoutSignal() {
+  return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(SCORE_TIMEOUT_MS)
+    : undefined;
+}
+
 // Calls Gemini with the fixed rubric. Throws on transport/API errors;
 // returns null when the model answered but its output was unusable.
 export async function scoreWithGemini(apiKey, cvText) {
@@ -95,6 +105,7 @@ export async function scoreWithGemini(apiKey, cvText) {
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
     {
       method: 'POST',
+      signal: timeoutSignal(),
       headers: {
         'Content-Type': 'application/json',
         'x-goog-api-key': apiKey,
@@ -119,6 +130,73 @@ export async function scoreWithGemini(apiKey, cvText) {
     : null;
   const text = Array.isArray(parts) ? parts.map((p) => p.text || '').join('') : '';
   return parseRating(text);
+}
+
+// Calls Groq (OpenAI-compatible chat completions) with the SAME rubric
+// prompt and the SAME output contract as Gemini. Throws on transport/API
+// errors; returns null when the model answered but its output was
+// unusable. Used only as the automatic fallback in scoreCv.
+export async function scoreWithGroq(apiKey, cvText) {
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    signal: timeoutSignal(),
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      messages: [{ role: 'user', content: buildScoringPrompt(cvText) }],
+      response_format: { type: 'json_object' },
+      temperature: 0.2,
+    }),
+  });
+  if (!res.ok) {
+    const err = new Error(`Groq API error ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json().catch(() => null);
+  const text = data && Array.isArray(data.choices) && data.choices[0] && data.choices[0].message
+    ? data.choices[0].message.content
+    : '';
+  return parseRating(typeof text === 'string' ? text : '');
+}
+
+// Scores a CV: Gemini first, Groq as the automatic fallback. The
+// fallback fires on ANY Gemini failure — network error, timeout, HTTP
+// 429, HTTP 5xx (any thrown error, in practice) or unusable output.
+// Whichever provider answers, the score is computed server-side from
+// the per-criterion verdicts (see parseRating), and nothing downstream
+// knows or says which provider scored the CV. When GROQ_API_KEY is not
+// set the fallback is skipped and the Gemini outcome stands. Throws
+// only when scoring failed outright on the provider(s) tried; returns
+// null when the provider(s) answered with unusable output.
+export async function scoreCv(geminiApiKey, groqApiKey, cvText) {
+  let geminiError = null;
+  try {
+    const rating = await scoreWithGemini(geminiApiKey, cvText);
+    if (rating) return rating;
+  } catch (err) {
+    geminiError = err;
+  }
+  if (!groqApiKey) {
+    console.log('[rate-cv] GROQ_API_KEY is not set; skipping the Groq fallback after a Gemini failure.');
+    if (geminiError) throw geminiError;
+    return null;
+  }
+  console.log(`[rate-cv] Gemini ${geminiError ? `failed${geminiError.status ? ` (HTTP ${geminiError.status})` : ''}` : 'returned unusable output'}; falling back to Groq.`);
+  try {
+    const rating = await scoreWithGroq(groqApiKey, cvText);
+    if (rating) return rating;
+    console.log('[rate-cv] Groq returned unusable output.');
+  } catch (err) {
+    console.log(`[rate-cv] Groq fallback failed${err && err.status ? ` (HTTP ${err.status})` : ''}.`);
+    if (geminiError) throw geminiError;
+    throw err;
+  }
+  if (geminiError) throw geminiError;
+  return null;
 }
 
 export function renderResultEmail(rating, { newsletter = false } = {}) {

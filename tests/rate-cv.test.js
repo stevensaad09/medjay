@@ -98,6 +98,12 @@ const RATING_JSON = JSON.stringify({
   rewrite_prompt: 'Please rewrite my CV for a retail sales job in the UAE.',
 });
 
+// Per-test provider behaviour, reset in beforeEach. Knobs:
+//   geminiStatus / groqStatus — answer with that HTTP status instead
+//   geminiText / groqText     — answer 200 with this model output
+//   groqThrows                — the Groq fetch throws (network error)
+let mockBehavior = {};
+
 function mockFetchAll() {
   const calls = [];
   const orig = globalThis.fetch;
@@ -109,8 +115,16 @@ function mockFetchAll() {
       return new Response(JSON.stringify({ success: token !== 'bad' }), { status: 200 });
     }
     if (u.includes('generativelanguage.googleapis.com')) {
+      if (mockBehavior.geminiStatus) return new Response('gemini error', { status: mockBehavior.geminiStatus });
       return new Response(JSON.stringify({
-        candidates: [{ content: { parts: [{ text: RATING_JSON }] } }],
+        candidates: [{ content: { parts: [{ text: mockBehavior.geminiText ?? RATING_JSON }] } }],
+      }), { status: 200 });
+    }
+    if (u.includes('api.groq.com')) {
+      if (mockBehavior.groqThrows) throw new Error('network down');
+      if (mockBehavior.groqStatus) return new Response('groq error', { status: mockBehavior.groqStatus });
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: mockBehavior.groqText ?? RATING_JSON } }],
       }), { status: 200 });
     }
     if (u.includes('api.brevo.com')) return new Response('{}', { status: 201 });
@@ -120,7 +134,7 @@ function mockFetchAll() {
 }
 
 let fx;
-test.beforeEach(() => { fx = mockFetchAll(); });
+test.beforeEach(() => { mockBehavior = {}; fx = mockFetchAll(); });
 test.afterEach(() => fx.restore());
 
 function post(fields, env) {
@@ -146,11 +160,12 @@ function baseFields(extra = {}) {
 
 function setupEnv() {
   const DB = makeD1();
-  return { DB, env: { DB, GEMINI_API_KEY: 'test-gemini', BREVO_API_KEY: 'test-brevo', TURNSTILE_SECRET_KEY: 'test-secret' } };
+  return { DB, env: { DB, GEMINI_API_KEY: 'test-gemini', GROQ_API_KEY: 'test-groq', BREVO_API_KEY: 'test-brevo', TURNSTILE_SECRET_KEY: 'test-secret' } };
 }
 
 const brevoCalls = (path) => fx.calls.filter((c) => c.url.includes('api.brevo.com' + path));
 const geminiCalls = () => fx.calls.filter((c) => c.url.includes('generativelanguage'));
+const groqCalls = () => fx.calls.filter((c) => c.url.includes('api.groq.com'));
 
 // ------------------------------------------------------------- the page
 
@@ -350,6 +365,79 @@ test('endpoint: preview host validates but scores, saves and sends nothing', asy
   const res = await rateCv({ request, env, params: {}, waitUntil: () => {} });
   assert.equal(res.status, 200);
   assert.equal(geminiCalls().length, 0);
+  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
+});
+
+// ------------------------------------------------------------- Groq fallback
+
+test('fallback: Gemini 429 -> Groq scores end to end, email never names a provider', async () => {
+  mockBehavior.geminiStatus = 429;
+  const { DB, env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).ok, true);
+
+  assert.equal(geminiCalls().length, 1);
+  const groq = groqCalls();
+  assert.equal(groq.length, 1);
+  assert.equal(groq[0].url, 'https://api.groq.com/openai/v1/chat/completions');
+  assert.equal(groq[0].init.headers.Authorization, 'Bearer test-groq');
+  assert.equal(groq[0].body.model, 'llama-3.3-70b-versatile');
+  assert.deepEqual(groq[0].body.response_format, { type: 'json_object' });
+  assert.match(groq[0].body.messages[0].content, /FIXED rubric of 10 criteria/);
+  assert.match(groq[0].body.messages[0].content, /Retail Sales Associate/);
+
+  // Same flow after scoring: email sent, score computed from verdicts.
+  const mail = brevoCalls('/v3/smtp/email');
+  assert.equal(mail.length, 1);
+  assert.match(mail[0].body.subject, /7\/10/);
+  // The email must not say which provider scored the CV. (The generic
+  // "paste it into ChatGPT, Claude or Gemini" line is pre-existing copy
+  // about rewriting tools, not a scoring attribution.)
+  assert.ok(!/groq/i.test(mail[0].body.htmlContent + mail[0].body.textContent));
+  assert.ok(!/scored by|rated by|powered by/i.test(mail[0].body.htmlContent + mail[0].body.textContent),
+    'the result email must not name the scoring provider');
+  const rows = DB.raw.prepare('SELECT * FROM cv_ratings').all();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].score, 7);
+});
+
+test('fallback: unusable Gemini output also falls back to Groq', async () => {
+  mockBehavior.geminiText = 'the model rambled instead of returning JSON';
+  const { env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 200);
+  assert.equal(groqCalls().length, 1);
+  assert.equal(brevoCalls('/v3/smtp/email').length, 1);
+});
+
+test('fallback: when Gemini works, Groq is never called', async () => {
+  const { env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 200);
+  assert.equal(groqCalls().length, 0);
+});
+
+test('fallback: both providers fail -> polite 502, nothing emailed or stored', async () => {
+  mockBehavior.geminiStatus = 500;
+  mockBehavior.groqStatus = 503;
+  const { DB, env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 502);
+  assert.match((await res.json()).message, /Nothing was saved/);
+  assert.equal(groqCalls().length, 1);
+  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
+});
+
+test('fallback: GROQ_API_KEY absent -> fallback skipped, Gemini failure stands', async () => {
+  mockBehavior.geminiStatus = 429;
+  const { DB, env } = setupEnv();
+  delete env.GROQ_API_KEY;
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 502);
+  assert.equal(groqCalls().length, 0);
   assert.equal(brevoCalls('/v3/smtp/email').length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
