@@ -28,7 +28,13 @@ export const RUBRIC = [
   { id: 'headline', label: 'A headline aimed at the job you want', hint: 'A headline or target title aimed at the job the person wants, not just their last job title.' },
 ];
 
-const GEMINI_MODEL = 'gemini-2.0-flash';
+// gemini-2.0-flash was shut down by Google on 1 Jun 2026 — every call
+// to it returns 404, including for brand-new AI Studio keys. Google's
+// deprecations page names gemini-3.6-flash as its replacement; it is a
+// current free-tier Flash model with no shutdown date announced
+// (checked 4 Dec 2026). The 2.5 Flash models are NOT an option: they
+// shut down 1 Dec 2026 and were restricted to prior users anyway.
+const GEMINI_MODEL = 'gemini-3.6-flash';
 const GROQ_MODEL = 'llama-3.3-70b-versatile';
 const SCORE_TIMEOUT_MS = 30000;
 export const NEWSLETTER_LIST_ID = 58;
@@ -248,10 +254,11 @@ export function renderResultEmail(rating, { newsletter = false } = {}) {
 }
 
 // Sends the rating email via Brevo transactional. Returns 'ok' or an
-// 'error …' string; never throws.
+// 'error …' string; never throws — the render is inside the try too,
+// so a malformed rating cannot escape as an uncaught throw either.
 export async function sendResultEmail(apiKey, to, rating, opts) {
-  const mail = renderResultEmail(rating, opts);
   try {
+    const mail = renderResultEmail(rating, opts);
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'api-key': apiKey },
