@@ -13,6 +13,9 @@
 //   'type'      — extension is not .pdf / .docx / .txt
 //   'unreadable'— the file could not be parsed, or holds too little
 //                 extractable text (scanned / image-only files)
+//   'garbled'   — PDF only: text was extracted but is mostly unreadable
+//                 symbols (broken font encodings with no usable
+//                 ToUnicode map), so scoring it would be scoring junk
 
 export const MAX_CV_BYTES = 5 * 1024 * 1024;
 const MIN_TEXT_CHARS = 100;
@@ -52,7 +55,48 @@ export async function extractCvText(fileName, arrayBuffer) {
     err.code = 'unreadable';
     throw err;
   }
+  // PDF only: enough characters is not enough — if what came out is
+  // mostly symbol junk (a subset font whose codes we could not map to
+  // Unicode), refuse honestly instead of letting the scorer grade
+  // garbage. DOCX/TXT text comes from real character data, so the
+  // check never applies to them.
+  if (kind === 'pdf' && textReadability(text) < MIN_READABILITY) {
+    const err = new Error('Extracted text is mostly unreadable symbols');
+    err.code = 'garbled';
+    throw err;
+  }
   return text.slice(0, MAX_CV_TEXT_CHARS);
+}
+
+// ------------------------------------------------------------- readability
+// Share of characters that look like real text. A character counts as
+// readable when it is whitespace, a letter, a digit or ordinary
+// punctuation in any script. It counts as junk when it is a control
+// character, the replacement character, a box-drawing / geometric /
+// dingbat symbol, or a private-use code point — private use is where
+// unmapped subset-font glyphs land when their codes are misread as
+// Latin-1, which is exactly the failure this check exists to catch.
+export const MIN_READABILITY = 0.7;
+
+export function textReadability(text) {
+  let good = 0;
+  let bad = 0;
+  for (const ch of String(text)) {
+    if (isReadableChar(ch)) good++;
+    else bad++;
+  }
+  const total = good + bad;
+  return total ? good / total : 0;
+}
+
+function isReadableChar(ch) {
+  if (ch === ' ' || ch === '\n' || ch === '\t' || ch === '\r') return true;
+  const c = ch.codePointAt(0);
+  if (c < 0x20 || (c >= 0x7f && c <= 0x9f)) return false;
+  if (c === 0xfffd) return false;
+  if (c >= 0x2500 && c <= 0x2bff) return false; // box, blocks, geometric, dingbats
+  if (c >= 0xe000 && c <= 0xf8ff) return false; // private use area
+  return true;
 }
 
 function normalize(text) {
@@ -138,6 +182,13 @@ async function inflate(bytes, format) {
 // yield almost nothing and the caller rejects them as unreadable — by
 // design for v1 (see the plan).
 //
+// Shown strings are decoded through the ACTIVE font (tracked via the
+// Tf operator): when that font carries a /ToUnicode CMap — the norm
+// for subset CID fonts from Word / Google Docs / Canva — its codes
+// are mapped to real Unicode; fonts without a map keep the historical
+// Latin-1 decoding. Without this, every Identity-H section of a modern
+// CV extracted as symbol junk and was scored as if it were content.
+//
 // CPU MATTERS: this runs in a Worker with a hard CPU budget, and a real
 // CV PDF is mostly NOT content streams — embedded font programs alone
 // were ~80% of one real 250 KB CV (196 KB compressed, ~460 KB inflated).
@@ -151,6 +202,12 @@ async function inflate(bytes, format) {
 
 async function pdfText(bytes) {
   const raw = latin1(bytes);
+  // Font resource name -> ToUnicode map (or null). Built once per file:
+  // modern PDFs (Word, Google Docs, Canva…) typeset body text in
+  // subset CID fonts whose character codes are meaningless without
+  // the font's ToUnicode CMap — decoding them as Latin-1 is what
+  // turned whole CV sections into symbol junk.
+  const fonts = await pdfFonts(bytes, raw);
   const chunks = [];
   let collected = 0;
   let from = 0;
@@ -193,13 +250,205 @@ async function pdfText(bytes) {
       }
     }
     if (!looksLikeContentStream(content)) continue;
-    const text = textFromContentStream(content);
+    const text = textFromContentStream(content, fonts);
     if (text) {
       chunks.push(text);
       collected += text.length;
     }
   }
   return chunks.join('\n');
+}
+
+// ------------------------------------------------------------- PDF fonts
+// Resolve every font resource name (/F1, /F2, …) to the ToUnicode map
+// of the font object it points at. Returns a Map: name -> Map(code ->
+// string) for fonts that carry a /ToUnicode stream, name -> null for
+// fonts that do not (those keep the legacy Latin-1 decoding). Heuristic
+// like the rest of this parser: font dictionaries are found by
+// scanning the raw file, so fonts buried in object streams are missed
+// — a miss costs the old behaviour for that font, never a crash.
+
+async function pdfFonts(bytes, raw) {
+  // Font object number -> ToUnicode stream object number.
+  const tuRefByFontObj = new Map();
+  const objRe = /(\d+)\s+\d+\s+obj\b/g;
+  let m;
+  while ((m = objRe.exec(raw)) !== null) {
+    const end = raw.indexOf('endobj', m.index);
+    if (end < 0) break;
+    const body = raw.slice(m.index, Math.min(end, m.index + 8192));
+    if (!/\/Type\s*\/Font\b/.test(body)) continue;
+    const tu = body.match(/\/ToUnicode\s+(\d+)\s+\d+\s+R/);
+    if (tu) tuRefByFontObj.set(Number(m[1]), Number(tu[1]));
+  }
+  if (!tuRefByFontObj.size) return new Map();
+
+  // Resource name -> font object number, from every /Font<<…>> dict
+  // (pages and form XObjects each carry one; in practice the names
+  // are consistent across a document, so the first sighting wins).
+  const fontObjByName = new Map();
+  const resRe = /\/Font\s*<<([\s\S]*?)>>/g;
+  while ((m = resRe.exec(raw)) !== null) {
+    const entryRe = /\/([A-Za-z0-9]+)\s+(\d+)\s+\d+\s+R/g;
+    let e;
+    while ((e = entryRe.exec(m[1])) !== null) {
+      if (!fontObjByName.has(e[1])) fontObjByName.set(e[1], Number(e[2]));
+    }
+  }
+
+  // Parse each referenced ToUnicode stream once, however many font
+  // objects or resource names point at it.
+  const cmapByTuObj = new Map();
+  const fonts = new Map();
+  for (const [name, fontObj] of fontObjByName) {
+    const tuObj = tuRefByFontObj.get(fontObj);
+    if (!tuObj) { fonts.set(name, null); continue; }
+    if (!cmapByTuObj.has(tuObj)) {
+      const cmapText = await streamTextByObj(bytes, raw, tuObj);
+      let cmap = null;
+      if (cmapText) {
+        // A malformed CMap must cost only this font's map (it falls
+        // back to legacy decoding), never the whole file.
+        try { cmap = parseToUnicodeCMap(cmapText); } catch (err) { cmap = null; }
+      }
+      cmapByTuObj.set(tuObj, cmap);
+    }
+    fonts.set(name, cmapByTuObj.get(tuObj));
+  }
+  return fonts;
+}
+
+// The decoded text of one object's stream (used for ToUnicode CMaps,
+// which are small — a few KB — so this never threatens the CPU budget
+// the way font programs did).
+async function streamTextByObj(bytes, raw, objNum) {
+  const m = new RegExp(`\\b${objNum}\\s+\\d+\\s+obj\\b`).exec(raw);
+  if (!m) return null;
+  const s = raw.indexOf('stream', m.index);
+  const e = raw.indexOf('endobj', m.index);
+  if (s < 0 || (e >= 0 && s > e)) return null;
+  const dict = streamDict(raw, s);
+  let start = s + 6;
+  if (raw[start] === '\r' && raw[start + 1] === '\n') start += 2;
+  else if (raw[start] === '\n' || raw[start] === '\r') start += 1;
+  const end = raw.indexOf('endstream', start);
+  if (end < 0) return null;
+  let data = bytes.subarray(start, end);
+  if (data.length && data[data.length - 1] === 0x0a) data = data.subarray(0, data.length - 1);
+  if (data.length && data[data.length - 1] === 0x0d) data = data.subarray(0, data.length - 1);
+  if (dict && /\/Filter\b/.test(dict)) {
+    if (!streamMayHoldText(dict)) return null; // a non-Flate CMap is not a thing
+    try {
+      return latin1(await inflate(data, 'deflate'));
+    } catch (err) {
+      return null;
+    }
+  }
+  return latin1(data);
+}
+
+// Parse a ToUnicode CMap into a Map of character code -> Unicode
+// string. Handles beginbfchar pairs and both beginbfrange forms
+// (sequential destination and destination array). Values are UTF-16BE
+// hex, so one entry can yield a surrogate pair or several characters.
+export function parseToUnicodeCMap(text) {
+  const map = new Map();
+  const add = (code, value) => {
+    if (map.size < 65536) map.set(code, value);
+  };
+  let b;
+  const charRe = /beginbfchar([\s\S]*?)endbfchar/g;
+  while ((b = charRe.exec(text)) !== null) {
+    const pairRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    let p;
+    while ((p = pairRe.exec(b[1])) !== null) {
+      add(parseInt(p[1], 16), hexToUnicode(p[2]));
+    }
+  }
+  const rangeRe = /beginbfrange([\s\S]*?)endbfrange/g;
+  while ((b = rangeRe.exec(text)) !== null) {
+    const arrRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([^\]]*)\]/g;
+    let p;
+    while ((p = arrRe.exec(b[1])) !== null) {
+      const lo = parseInt(p[1], 16);
+      const vals = [...p[3].matchAll(/<([0-9A-Fa-f]+)>/g)];
+      vals.forEach((v, i) => add(lo + i, hexToUnicode(v[1])));
+    }
+    const seqRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    while ((p = seqRe.exec(b[1])) !== null) {
+      const lo = parseInt(p[1], 16);
+      const hi = parseInt(p[2], 16);
+      // The destination is a UTF-16BE string, not a number: a range
+      // starting at an astral character (<D83DDE00>…) increments the
+      // LAST 16-bit unit, per the PDF spec. Treating the whole hex as
+      // one code point throws RangeError on exactly that legal form.
+      const dstUnits = [];
+      for (let i = 0; i + 4 <= p[3].length; i += 4) {
+        dstUnits.push(parseInt(p[3].slice(i, i + 4), 16));
+      }
+      if (!dstUnits.length) {
+        // Destination shorter than one UTF-16 unit: a plain code
+        // point sequence — keep the numeric walk, range-guarded.
+        const start = parseInt(p[3], 16);
+        for (let code = lo; code <= hi && code - lo < 65536; code++) {
+          const cp = start + (code - lo);
+          if (cp > 0x10ffff) break;
+          add(code, String.fromCodePoint(cp));
+        }
+        continue;
+      }
+      for (let code = lo; code <= hi && code - lo < 65536; code++) {
+        const units = dstUnits.slice();
+        units[units.length - 1] += code - lo;
+        if (units[units.length - 1] > 0xffff) break; // ran off the final unit
+        add(code, String.fromCharCode(...units));
+      }
+    }
+  }
+  return map;
+}
+
+function hexToUnicode(hex) {
+  let out = '';
+  for (let i = 0; i + 4 <= hex.length; i += 4) {
+    out += String.fromCodePoint(parseInt(hex.slice(i, i + 4), 16));
+  }
+  if (hex.length % 4) {
+    // Not UTF-16BE after all: fall back to byte-wise code points for
+    // the tail rather than dropping characters.
+    for (let i = hex.length - (hex.length % 4); i + 2 <= hex.length; i += 2) {
+      out += String.fromCodePoint(parseInt(hex.slice(i, i + 2), 16));
+    }
+  }
+  return out;
+}
+
+// Decode the raw bytes of a shown string through a ToUnicode map.
+// Identity-H codes are two bytes, big-endian. Codes with no map entry
+// are dropped: an unmapped glyph is a bullet or symbol the scorer does
+// not need, and inventing a Latin-1 character for it is how the old
+// extractor filled CVs with junk.
+function decodeCidBytes(bs, cmap) {
+  let out = '';
+  for (let i = 0; i + 2 <= bs.length; i += 2) {
+    const u = cmap.get((bs[i] << 8) | bs[i + 1]);
+    if (u !== undefined) out += u;
+  }
+  return out;
+}
+
+function literalBytes(decoded) {
+  const bs = new Uint8Array(decoded.length);
+  for (let i = 0; i < decoded.length; i++) bs[i] = decoded.charCodeAt(i) & 0xff;
+  return bs;
+}
+
+function hexBytes(hex) {
+  const clean = String(hex).replace(/\s+/g, '');
+  const bs = [];
+  for (let i = 0; i + 2 <= clean.length; i += 2) bs.push(parseInt(clean.slice(i, i + 2), 16));
+  if (clean.length % 2) bs.push(parseInt(clean.slice(-1) + '0', 16));
+  return bs;
 }
 
 // The dictionary immediately before a stream keyword ('' when it cannot
@@ -238,29 +487,51 @@ function looksLikeContentStream(content) {
   return content.includes('Tj') || content.includes('TJ') || content.includes('BT');
 }
 
-function textFromContentStream(content) {
+function textFromContentStream(content, fonts) {
   const out = [];
-  // [ (a) 120 (b) ] TJ  and  (a) Tj  /  (a) '  /  (a) "
-  const re = /\[(?:[^\[\]\\]|\\.|\((?:\\.|[^\\()])*\)|<[^>]*>)*\]\s*TJ|\((?:\\.|[^\\()])*\)\s*(?:Tj|'|")|<([0-9A-Fa-f\s]+)>\s*(?:Tj|'|")/g;
+  // The active font's ToUnicode map, set by the Tf operator and used
+  // for every string shown until the next Tf. Null means the active
+  // font has no map (or none was selected): legacy Latin-1 decoding.
+  let cmap = null;
+  // /F1 12 Tf  |  [ (a) 120 (b) ] TJ  |  (a) Tj / ' / "  |  <AB12> Tj
+  const re = /\/([A-Za-z0-9]+)\s+[-0-9.]+\s+Tf|\[(?:[^\[\]\\]|\\.|\((?:\\.|[^\\()])*\)|<[^>]*>)*\]\s*TJ|\((?:\\.|[^\\()])*\)\s*(?:Tj|'|")|<([0-9A-Fa-f\s]+)>\s*(?:Tj|'|")/g;
   let m;
   while ((m = re.exec(content)) !== null) {
     const token = m[0];
+    if (m[1] !== undefined) {
+      cmap = fonts && fonts.has(m[1]) ? fonts.get(m[1]) : null;
+      continue;
+    }
     if (token.startsWith('[')) {
       const parts = [];
       const inner = /\((?:\\.|[^\\()])*\)|<([0-9A-Fa-f\s]+)>/g;
       let im;
       while ((im = inner.exec(token)) !== null) {
-        parts.push(im[0].startsWith('(') ? decodePdfString(im[0]) : decodeHexString(im[1]));
+        parts.push(im[0].startsWith('(') ? decodeShownLiteral(im[0], cmap) : decodeShownHex(im[1], cmap));
       }
       out.push(parts.join(''));
     } else if (token.startsWith('(')) {
-      out.push(decodePdfString(token));
-    } else if (m[1]) {
-      out.push(decodeHexString(m[1]));
+      out.push(decodeShownLiteral(token, cmap));
+    } else if (m[2]) {
+      out.push(decodeShownHex(m[2], cmap));
     }
     out.push('\n');
   }
   return out.join('');
+}
+
+// A shown literal string: decoded as PDF string bytes first (escapes
+// resolved), then either mapped through the active font's ToUnicode
+// CMap or read as Latin-1, exactly as before, when there is no map.
+function decodeShownLiteral(token, cmap) {
+  const decoded = decodePdfString(token);
+  if (!cmap) return decoded;
+  return decodeCidBytes(literalBytes(decoded), cmap);
+}
+
+function decodeShownHex(hex, cmap) {
+  if (!cmap) return decodeHexString(hex);
+  return decodeCidBytes(hexBytes(hex), cmap);
 }
 
 function decodePdfString(token) {
