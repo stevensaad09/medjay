@@ -12,7 +12,7 @@ import { deflateRawSync, deflateSync, crc32 } from 'node:zlib';
 import { makeD1 } from './d1-shim.js';
 import { onRequestPost as rateCv } from '../functions/api/rate-cv.js';
 import { onRequestGet as sitemap } from '../functions/sitemap.xml.js';
-import { extractCvText } from '../functions/_lib/cv-extract.js';
+import { extractCvText, parseToUnicodeCMap, textReadability } from '../functions/_lib/cv-extract.js';
 import { parseRating, RUBRIC, sendResultEmail } from '../functions/_lib/cv-rater.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -273,6 +273,109 @@ test('extract: scanned/image-only PDF and bad types are rejected', async () => {
   await assert.rejects(() => extractCvText('cv.txt', new TextEncoder().encode('too short').buffer), (e) => e.code === 'unreadable');
 });
 
+// ------------------------------------------------ ToUnicode CMap support
+// Regression (4 Dec 2026): real CVs from Word / Google Docs typeset
+// body text in subset CID fonts (Identity-H). Without the font's
+// ToUnicode CMap those codes decode as Latin-1 symbol junk — on the
+// owner's own CV every job bullet and the skills section came out as
+// garbage and four different AI scorers all flagged it as the top
+// problem. These tests pin the CMap parsing, the font-tracked
+// decoding, and the honest rejection of PDFs that stay unreadable.
+
+test('parseToUnicodeCMap: bfchar pairs, surrogate pairs, ligatures', () => {
+  const map = parseToUnicodeCMap([
+    '1 begincodespacerange', '<0000> <FFFF>', 'endcodespacerange',
+    '3 beginbfchar',
+    '<0001> <0041>', // A
+    '<0002> <D83DDE00>', // U+1F600 as a UTF-16 surrogate pair
+    '<0020> <00660069>', // "fi" — one code, two characters
+    'endbfchar',
+  ].join('\n'));
+  assert.equal(map.get(0x0001), 'A');
+  assert.equal(map.get(0x0002), '\u{1F600}');
+  assert.equal(map.get(0x0020), 'fi');
+});
+
+test('parseToUnicodeCMap: bfrange in sequential and array forms', () => {
+  const map = parseToUnicodeCMap([
+    '1 beginbfrange', '<0003> <0005> <0021>', 'endbfrange', // ! " #
+    '1 beginbfrange', '<0010> <0011> [<0059> <0061>]', 'endbfrange', // Y a
+  ].join('\n'));
+  assert.equal(map.get(0x0003), '!');
+  assert.equal(map.get(0x0004), '"');
+  assert.equal(map.get(0x0005), '#');
+  assert.equal(map.get(0x0010), 'Y');
+  assert.equal(map.get(0x0011), 'a');
+});
+
+// A minimal PDF whose body font is a Type0/CID font: the shown codes
+// only mean anything through object 3's ToUnicode CMap. A second,
+// simple font without a map must keep the legacy Latin-1 decoding.
+function pdfWithCidFont() {
+  const cmap = [
+    '/CIDInit /ProcSet findresource begin', 'begincmap',
+    '1 begincodespacerange', '<0000> <FFFF>', 'endcodespacerange',
+    '2 beginbfchar', '<0001> <0048>', '<0002> <0069>', 'endbfchar', // H i
+    '1 beginbfrange', '<0003> <0005> <0021>', 'endbfrange', // ! " #
+    '1 beginbfrange', '<0010> <0011> [<0059> <0061>]', 'endbfrange', // Y a
+    'endcmap', 'end',
+  ].join('\n');
+  const cmapStream = deflateSync(Buffer.from(cmap));
+  const content = 'BT /F1 24 Tf <00010002> Tj [<0003> 20 <00100011>] TJ /F2 12 Tf (Plain) Tj ( — retail sales associate with three years of experience in UAE fashion retail stores.) Tj ET';
+  const contentStream = deflateSync(Buffer.from(content));
+  return Buffer.concat([
+    Buffer.from('%PDF-1.4\n'),
+    Buffer.from('1 0 obj\n<< /Type /Page /Resources << /Font << /F1 2 0 R /F2 4 0 R >> >> >>\nendobj\n'),
+    Buffer.from('2 0 obj\n<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /ToUnicode 3 0 R >>\nendobj\n'),
+    Buffer.from(`3 0 obj\n<< /Length ${cmapStream.length} /Filter /FlateDecode >>\nstream\n`),
+    cmapStream,
+    Buffer.from('\nendstream\nendobj\n'),
+    Buffer.from('4 0 obj\n<< /Type /Font /Subtype /TrueType /Encoding /WinAnsiEncoding >>\nendobj\n'),
+    Buffer.from(`5 0 obj\n<< /Length ${contentStream.length} /Filter /FlateDecode >>\nstream\n`),
+    contentStream,
+    Buffer.from('\nendstream\nendobj\n%%EOF'),
+  ]);
+}
+
+test('extract: Identity-H text is decoded through the font ToUnicode CMap', async () => {
+  const txt = await extractCvText('cv.pdf', ab(pdfWithCidFont()));
+  assert.ok(txt.includes('Hi'), `expected the CID codes to become "Hi", got: ${txt.slice(0, 80)}`);
+  assert.ok(txt.includes('!Ya'), 'bfrange forms must decode inside TJ arrays too');
+  assert.ok(txt.includes('Plain'), 'fonts without a map keep Latin-1 decoding');
+});
+
+// 120 control-range characters: what an unmapped subset font's codes
+// look like after Latin-1 mis-decoding (Steven's CV, before the fix).
+const JUNK = '\u0081\u0093\u008b\u009f'.repeat(30);
+
+function pdfJunkBytes() {
+  const content = `BT /F1 12 Tf (${JUNK}) Tj ET`;
+  const stream = deflateSync(Buffer.from(content, 'latin1'));
+  return Buffer.concat([
+    Buffer.from(`%PDF-1.4\n1 0 obj\n<< /Length ${stream.length} /Filter /FlateDecode >>\nstream\n`),
+    stream,
+    Buffer.from('\nendstream\nendobj\n%%EOF'),
+  ]);
+}
+
+test('textReadability: real text scores 1, symbol junk scores 0', () => {
+  assert.equal(textReadability('Hello world, this is a normal CV sentence.'), 1);
+  assert.equal(textReadability('محمد — مهندس مبيعات في دبي'), 1); // Arabic is real text
+  assert.equal(textReadability(JUNK), 0);
+  assert.equal(textReadability('Hello \u0081\u0093'), 0.75);
+});
+
+test('extract: a mostly-unreadable PDF is rejected as garbled, never scored', async () => {
+  await assert.rejects(() => extractCvText('cv.pdf', ab(pdfJunkBytes())), (e) => e.code === 'garbled');
+  // The same junk in a DOCX is NOT rejected: the readability check is
+  // PDF-only, because DOCX/TXT carry real character data by format.
+  const docx = await extractCvText('cv.docx', ab(docxBytes(JUNK)));
+  assert.ok(docx.includes(JUNK.slice(0, 4)));
+  // A mostly-good PDF with a few junk glyphs still extracts fine.
+  const mixed = await extractCvText('cv.pdf', ab(pdfBytes(`${CV_TEXT} \u0081\u0093\u008b`)));
+  assert.ok(mixed.includes('Retail Sales Associate'));
+});
+
 // ------------------------------------------------------------- rubric parsing
 
 test('parseRating: score is computed from the verdicts, not the model total', () => {
@@ -383,6 +486,18 @@ test('endpoint: validation — bad email, bad type, oversize, unreadable, honeyp
   assert.equal(hp.status, 200);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
   assert.equal(geminiCalls().length, 0);
+});
+
+test('endpoint: a garbled PDF gets its own honest 422 and is never scored', async () => {
+  const { DB, env } = setupEnv();
+  const res = await post(baseFields({ cv: new File([pdfJunkBytes()], 'cv.pdf') }), env);
+  assert.equal(res.status, 422);
+  const data = await res.json();
+  assert.match(data.message, /garbled/);
+  assert.match(data.message, /DOCX/);
+  assert.equal(geminiCalls().length, 0);
+  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
 
 test('endpoint: Turnstile failure blocks before any work', async () => {

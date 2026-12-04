@@ -119,6 +119,9 @@ async function handlePost(context, wantsJson) {
     if (err && err.code === 'type') {
       return reply(wantsJson, false, 'Please upload a PDF, DOCX or TXT file.', 400);
     }
+    if (err && err.code === 'garbled') {
+      return reply(wantsJson, false, 'We could not read that PDF properly — its text came out garbled, which usually means it was exported with unusual fonts. Please upload the original DOCX, or save the PDF again from Word or Google Docs and try that.', 422);
+    }
     return reply(wantsJson, false, 'We could not read any text from that file. If it is a scanned or image-only PDF, please upload the original DOCX or a text-based PDF instead.', 422);
   }
 
