@@ -49,9 +49,24 @@ import { isProduction, logSkippedWrite } from '../_lib/env.js';
 
 const DAILY_CAP = 100;
 
+// The wrapper exists so that NO failure in this endpoint can escape as
+// an uncaught throw: Cloudflare answers those with a platform-level
+// HTML error page (observed in production as a 502 with no JSON body,
+// which the form can only show as a generic "Something went wrong").
+// Any unexpected error becomes the JSON 500 below instead.
 export async function onRequestPost(context) {
-  const { request, env } = context;
+  const { request } = context;
   const wantsJson = (request.headers.get('Accept') || '').includes('application/json');
+  try {
+    return await handlePost(context, wantsJson);
+  } catch (err) {
+    console.log(`[rate-cv] unexpected error: ${err && err.message ? err.message : 'unknown'}.`);
+    return reply(wantsJson, false, 'Something went wrong. Please try again later.', 500);
+  }
+}
+
+async function handlePost(context, wantsJson) {
+  const { request, env } = context;
 
   let form;
   try {

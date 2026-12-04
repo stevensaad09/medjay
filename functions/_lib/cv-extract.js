@@ -132,15 +132,27 @@ async function inflate(bytes, format) {
 }
 
 // ---------------------------------------------------------------- PDF
-// Best-effort text extraction with no library: inflate every stream,
-// then collect the strings shown by the Tj / TJ / ' text operators.
-// Image-only (scanned) PDFs contain no such strings, so they yield
-// almost nothing and the caller rejects them as unreadable — by design
-// for v1 (see the plan).
+// Best-effort text extraction with no library: inflate the page content
+// streams, then collect the strings shown by the Tj / TJ / ' text
+// operators. Image-only (scanned) PDFs contain no such strings, so they
+// yield almost nothing and the caller rejects them as unreadable — by
+// design for v1 (see the plan).
+//
+// CPU MATTERS: this runs in a Worker with a hard CPU budget, and a real
+// CV PDF is mostly NOT content streams — embedded font programs alone
+// were ~80% of one real 250 KB CV (196 KB compressed, ~460 KB inflated).
+// Inflating them and scanning the binary for text operators cost ~400 ms
+// of pure CPU in Node and got the production request killed mid-flight
+// (platform 502, 4 Dec 2026). So streams are classified by their
+// dictionary first and only plausible content streams are touched:
+// font programs (/Length1), image XObjects, metadata and xref/object
+// streams are skipped without inflating, non-Flate filters are never
+// decoded, and scanning stops once enough text is collected.
 
 async function pdfText(bytes) {
   const raw = latin1(bytes);
   const chunks = [];
+  let collected = 0;
   let from = 0;
   for (;;) {
     const s = raw.indexOf('stream', from);
@@ -153,20 +165,77 @@ async function pdfText(bytes) {
     const end = raw.indexOf('endstream', start);
     if (end < 0) break;
     from = end + 9;
+    // The scorer never sees more than MAX_CV_TEXT_CHARS; stop early.
+    if (collected >= MAX_CV_TEXT_CHARS) break;
+    const dict = streamDict(raw, s);
+    if (!streamMayHoldText(dict)) continue;
     let data = bytes.subarray(start, end);
     // Drop a trailing newline that belongs to the container, not the stream.
     if (data.length && data[data.length - 1] === 0x0a) data = data.subarray(0, data.length - 1);
     if (data.length && data[data.length - 1] === 0x0d) data = data.subarray(0, data.length - 1);
     let content = null;
-    try {
-      content = latin1(await inflate(data, 'deflate'));
-    } catch (err) {
+    if (dict && /\/Filter\b/.test(dict)) {
+      // streamMayHoldText has already rejected every non-Flate filter.
+      try {
+        content = latin1(await inflate(data, 'deflate'));
+      } catch (err) {
+        continue; // compressed data that will not inflate holds no readable text
+      }
+    } else if (dict) {
       content = latin1(data); // uncompressed stream: read it as-is
+    } else {
+      // Dictionary not found: fall back to the original behaviour —
+      // try to inflate, and read the bytes as-is when that fails.
+      try {
+        content = latin1(await inflate(data, 'deflate'));
+      } catch (err) {
+        content = latin1(data);
+      }
     }
+    if (!looksLikeContentStream(content)) continue;
     const text = textFromContentStream(content);
-    if (text) chunks.push(text);
+    if (text) {
+      chunks.push(text);
+      collected += text.length;
+    }
   }
   return chunks.join('\n');
+}
+
+// The dictionary immediately before a stream keyword ('' when it cannot
+// be located nearby). Heuristic, like the rest of this parser: it only
+// drives skip decisions, so a miss costs CPU, never correctness of the
+// streams that are read.
+function streamDict(raw, s) {
+  const open = raw.lastIndexOf('<<', s);
+  if (open < 0 || s - open > 2048) return '';
+  return raw.slice(open, s);
+}
+
+// False for streams that cannot carry shown text: embedded font
+// programs (/Length1 is theirs alone), image XObjects, XML metadata,
+// cross-reference and object streams, and any stream filtered with
+// something other than FlateDecode (JPEG/JBIG2/etc. are binary).
+function streamMayHoldText(dict) {
+  if (!dict) return true;
+  if (/\/Length1\b/.test(dict)) return false;
+  if (/\/Subtype\s*\/Image\b/.test(dict)) return false;
+  if (/\/Subtype\s*\/XML\b/.test(dict)) return false;
+  if (/\/Type\s*\/(?:XRef|ObjStm|Metadata)\b/.test(dict)) return false;
+  const filter = dict.match(/\/Filter\s*(?:\/([A-Za-z0-9]+)|\[\s*\/([A-Za-z0-9]+))/);
+  if (filter) {
+    const name = filter[1] || filter[2];
+    if (name && name !== 'FlateDecode' && name !== 'Fl') return false;
+  }
+  return true;
+}
+
+// Cheap gate before the text-operator regex: a real content stream
+// shows text, so it names a text operator or a BT block. Binary that
+// survived the dictionary checks is dropped here instead of being
+// scanned end to end.
+function looksLikeContentStream(content) {
+  return content.includes('Tj') || content.includes('TJ') || content.includes('BT');
 }
 
 function textFromContentStream(content) {

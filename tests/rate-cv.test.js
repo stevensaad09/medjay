@@ -13,7 +13,7 @@ import { makeD1 } from './d1-shim.js';
 import { onRequestPost as rateCv } from '../functions/api/rate-cv.js';
 import { onRequestGet as sitemap } from '../functions/sitemap.xml.js';
 import { extractCvText } from '../functions/_lib/cv-extract.js';
-import { parseRating, RUBRIC } from '../functions/_lib/cv-rater.js';
+import { parseRating, RUBRIC, sendResultEmail } from '../functions/_lib/cv-rater.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -219,6 +219,53 @@ test('extract: TXT, DOCX and PDF all yield the CV text', async () => {
   assert.ok(pdf.includes('Retail Sales Associate'));
 });
 
+function pdfWithStreams(streams) {
+  const parts = [Buffer.from('%PDF-1.4\n')];
+  streams.forEach((st, i) => {
+    parts.push(Buffer.from(`${i + 1} 0 obj\n<< ${st.dict} >>\nstream\n`));
+    parts.push(st.data);
+    parts.push(Buffer.from('\nendstream\nendobj\n'));
+  });
+  parts.push(Buffer.from('%%EOF'));
+  return Buffer.concat(parts);
+}
+
+test('extract: font programs and image streams are skipped, content still read', async () => {
+  // Regression (4 Dec 2026): a real CV PDF is mostly embedded font
+  // programs. The old extractor inflated and regex-scanned every one of
+  // them; the text-like junk inside must never reach the scorer, and
+  // skipping them is what keeps extraction inside the Worker CPU budget.
+  const fontJunk = deflateSync(Buffer.from('BT (FONTSECRETZZZ) Tj ET'));
+  const imageJunk = Buffer.from('\xff\xd8\xff\xe0 (IMAGESECRETZZZ) Tj \xff\xd9', 'latin1');
+  const content = deflateSync(Buffer.from(
+    `BT /F1 12 Tf 72 720 Td (${CV_TEXT.replace(/([()\\])/g, '\\$1')}) Tj ET`));
+  const pdf = pdfWithStreams([
+    { dict: `/Length ${fontJunk.length} /Length1 123456 /Filter /FlateDecode`, data: fontJunk },
+    { dict: `/Length ${imageJunk.length} /Subtype /Image /Type /XObject /Filter /DCTDecode`, data: imageJunk },
+    { dict: `/Length ${content.length} /Filter /FlateDecode`, data: content },
+  ]);
+  const txt = await extractCvText('cv.pdf', ab(pdf));
+  assert.ok(txt.includes('Retail Sales Associate'));
+  assert.ok(!txt.includes('FONTSECRETZZZ'), 'font program bytes must not be scanned');
+  assert.ok(!txt.includes('IMAGESECRETZZZ'), 'image bytes must not be scanned');
+});
+
+test('extract: a font-heavy PDF stays fast (Workers CPU budget)', async () => {
+  const fontBlob = deflateSync(Buffer.alloc(300 * 1024, 0x61)); // 300 KB once inflated
+  const content = deflateSync(Buffer.from(
+    `BT /F1 12 Tf 72 720 Td (${CV_TEXT.replace(/([()\\])/g, '\\$1')}) Tj ET`));
+  const streams = [];
+  for (let i = 0; i < 6; i++) {
+    streams.push({ dict: `/Length ${fontBlob.length} /Length1 307200 /Filter /FlateDecode`, data: fontBlob });
+  }
+  streams.push({ dict: `/Length ${content.length} /Filter /FlateDecode`, data: content });
+  const t0 = performance.now();
+  const txt = await extractCvText('cv.pdf', ab(pdfWithStreams(streams)));
+  const elapsed = performance.now() - t0;
+  assert.ok(txt.includes('Retail Sales Associate'));
+  assert.ok(elapsed < 2000, `extraction took ${elapsed.toFixed(0)}ms — too slow for the Worker CPU budget`);
+});
+
 test('extract: scanned/image-only PDF and bad types are rejected', async () => {
   const scanned = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF');
   await assert.rejects(() => extractCvText('cv.pdf', ab(scanned)), (e) => e.code === 'unreadable');
@@ -343,6 +390,36 @@ test('endpoint: Turnstile failure blocks before any work', async () => {
   const res = await post(baseFields({ 'cf-turnstile-response': 'bad' }), env);
   assert.equal(res.status, 403);
   assert.equal(geminiCalls().length, 0);
+});
+
+test('endpoint: Gemini is called with a current, non-retired model', async () => {
+  const { env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 200);
+  const url = geminiCalls()[0].url;
+  // gemini-2.0-flash was shut down by Google on 1 Jun 2026 and 404s for
+  // every key, including new ones; 3.6-flash is its documented
+  // replacement (checked against Google's deprecations page, 4 Dec 2026).
+  assert.match(url, /\/models\/gemini-3\.6-flash:generateContent/);
+  assert.ok(!url.includes('gemini-2.0-flash'));
+});
+
+test('endpoint: a broken environment still returns JSON 500, never an uncaught throw', async () => {
+  // env missing entirely makes verifyTurnstile throw before its own try
+  // block. Production showed what an uncaught throw becomes: a
+  // platform-level HTML error page the form cannot parse. The endpoint
+  // must convert any unexpected error into a JSON 500 instead.
+  const res = await post(baseFields(), undefined);
+  assert.equal(res.status, 500);
+  const data = await res.json();
+  assert.equal(data.ok, false);
+  assert.match(data.message, /Something went wrong\. Please try again later\./);
+});
+
+test('sendResultEmail: a malformed rating returns an error string, never throws', async () => {
+  const r = await sendResultEmail('test-brevo', 'jane@example.com', null, {});
+  assert.match(r, /^error/);
+  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
 });
 
 test('endpoint: missing GEMINI_API_KEY fails gracefully and stores nothing', async () => {
