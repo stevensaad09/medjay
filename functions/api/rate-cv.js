@@ -5,6 +5,10 @@
 // /job-seekers/rate-your-cv/ posts multipart form data:
 //   cv                 — the CV file (PDF, DOCX or TXT, max 5 MB)
 //   email              — where the rating is sent
+//   target_job         — optional: the job the applicant WANTS (their
+//                        target title, not the current one), max 80 chars
+//   target_companies   — optional: the companies they want to apply
+//                        to (type / size, free text), max 300 chars
 //   consent_newsletter — "1" when the jobs newsletter box was ticked
 //   consent_courses    — "1" when the free courses box was ticked
 //   cf-turnstile-response, plus a hidden honeypot "website".
@@ -18,7 +22,9 @@
 //
 // PRIVACY: the uploaded file and its text are never stored anywhere —
 // no D1, no KV, no logs. D1 keeps only email, score and date
-// (table cv_ratings, migrations/0006_cv_ratings.sql).
+// (table cv_ratings, migrations/0006_cv_ratings.sql). The two target
+// fields are applicant context for the scoring prompt and the result
+// email only — they are never stored and never logged either.
 //
 // GUARDS: hard cap of 100 ratings per day across the site, and one
 // rating per email per week. Both are checked against cv_ratings.
@@ -48,6 +54,8 @@ import { verifyTurnstile } from '../_lib/turnstile.js';
 import { isProduction, logSkippedWrite } from '../_lib/env.js';
 
 const DAILY_CAP = 100;
+const TARGET_JOB_MAX = 80;
+const TARGET_COMPANIES_MAX = 300;
 
 // The wrapper exists so that NO failure in this endpoint can escape as
 // an uncaught throw: Cloudflare answers those with a platform-level
@@ -80,6 +88,14 @@ async function handlePost(context, wantsJson) {
   const consentNewsletter = form.get('consent_newsletter') === '1';
   const consentCourses = form.get('consent_courses') === '1';
   const honeypot = String(form.get('website') || '').trim();
+
+  // Optional applicant target: sanitised and capped here, used only
+  // as scoring context (see cleanTargetField). Null when both fields
+  // are empty, which keeps the scoring prompt and the email exactly
+  // as they were before the fields existed.
+  const targetJob = cleanTargetField(form.get('target_job'), TARGET_JOB_MAX);
+  const targetCompanies = cleanTargetField(form.get('target_companies'), TARGET_COMPANIES_MAX);
+  const target = (targetJob || targetCompanies) ? { job: targetJob, companies: targetCompanies } : null;
 
   // Honeypot filled in: pretend it worked, do nothing at all.
   if (honeypot) {
@@ -168,9 +184,10 @@ async function handlePost(context, wantsJson) {
 
   // Gemini scores first; on any failure scoreCv retries automatically
   // with Groq (same rubric, score computed server-side either way).
+  // The applicant target, when given, goes to both providers alike.
   let rating;
   try {
-    rating = await scoreCv(env.GEMINI_API_KEY, env.GROQ_API_KEY, cvText);
+    rating = await scoreCv(env.GEMINI_API_KEY, env.GROQ_API_KEY, cvText, target);
   } catch (err) {
     console.log(`[rate-cv] scoring failed${err && err.status ? ` (HTTP ${err.status})` : ''}.`);
     return reply(wantsJson, false, 'Scoring hit a problem. Nothing was saved — please try again in a few minutes.', 502);
@@ -182,7 +199,7 @@ async function handlePost(context, wantsJson) {
 
   // The email IS the product: send first, and only record the rating
   // (which starts the weekly guard) once the email actually went out.
-  const sent = await sendResultEmail(env.BREVO_API_KEY, email, rating, { newsletter: consentNewsletter });
+  const sent = await sendResultEmail(env.BREVO_API_KEY, email, rating, { newsletter: consentNewsletter, target });
   if (sent !== 'ok') {
     console.log(`[rate-cv] result email failed: ${sent}.`);
     return reply(wantsJson, false, 'We scored your CV but the email did not go out. Nothing was saved — please try again in a few minutes.', 502);
@@ -243,6 +260,29 @@ function reply(wantsJson, ok, message, status) {
 
 function isValidEmail(email) {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+// Applicant-typed target context: control characters become spaces
+// and every whitespace run (newlines included) collapses to a single
+// space, so the text can never break out of its delimited block in
+// the scoring prompt or smuggle line breaks into the result email.
+// The prompt's own BEGIN/END marker strings are stripped out of the
+// value and every run of 3+ hyphens collapses to a single hyphen,
+// so a hand-typed marker can neither spoof the end of the block nor
+// be rebuilt from pieces; then the text is truncated to the field's
+// cap. The result is used only as prompt context and in the result
+// email — never stored, never logged.
+function cleanTargetField(value, max) {
+  return String(value || '')
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/--- BEGIN APPLICANT TARGET ---/gi, ' ')
+    .replace(/--- END APPLICANT TARGET ---/gi, ' ')
+    .replace(/-{3,}/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max)
+    .trim();
 }
 
 function escapeHtml(str) {
