@@ -1,0 +1,443 @@
+// For Rate Your CV (Job Seekers Phase 2): the page, the two-box
+// consent, text extraction, the /api/rate-cv endpoint, its guards and
+// the Brevo wiring. No live Gemini or Brevo calls: fetch is mocked.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { deflateRawSync, deflateSync, crc32 } from 'node:zlib';
+
+import { makeD1 } from './d1-shim.js';
+import { onRequestPost as rateCv } from '../functions/api/rate-cv.js';
+import { onRequestGet as sitemap } from '../functions/sitemap.xml.js';
+import { extractCvText } from '../functions/_lib/cv-extract.js';
+import { parseRating, RUBRIC } from '../functions/_lib/cv-rater.js';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+const URL_ = 'https://medjay.pro/api/rate-cv';
+
+const CV_TEXT = [
+  'Jane Doe — Retail Sales Associate',
+  'Phone +971 50 000 0000 · jane@example.com · Dubai, UAE',
+  'Summary: Retail sales associate with three years in UAE fashion retail.',
+  'Experience: Increased basket size by 18% at a Dubai Mall store; trained 4 new joiners; handled cash and POS daily.',
+  'Skills: POS systems, upselling, stock counts, customer service, Arabic and English.',
+].join('\n');
+
+// ------------------------------------------------------------- fixtures
+
+function zipBytes(entries) {
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  for (const [name, data] of entries) {
+    const nameBuf = Buffer.from(name);
+    const comp = deflateRawSync(data);
+    const crc = crc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(8, 8); // method: deflate
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(comp.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    chunks.push(local, nameBuf, comp);
+    const cen = Buffer.alloc(46);
+    cen.writeUInt32LE(0x02014b50, 0);
+    cen.writeUInt16LE(20, 4);
+    cen.writeUInt16LE(20, 6);
+    cen.writeUInt16LE(8, 10); // method: deflate
+    cen.writeUInt32LE(crc, 16);
+    cen.writeUInt32LE(comp.length, 20);
+    cen.writeUInt32LE(data.length, 24);
+    cen.writeUInt16LE(nameBuf.length, 28);
+    cen.writeUInt32LE(offset, 42);
+    central.push(cen, nameBuf);
+    offset += 30 + nameBuf.length + comp.length;
+  }
+  const centralBuf = Buffer.concat(central);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...chunks, centralBuf, eocd]);
+}
+
+function docxBytes(text) {
+  const paras = text.split('\n').map((line) =>
+    `<w:p><w:r><w:t>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</w:t></w:r></w:p>`).join('');
+  const xml = `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paras}</w:body></w:document>`;
+  return zipBytes([['word/document.xml', Buffer.from(xml)]]);
+}
+
+function pdfBytes(text) {
+  const content = `BT /F1 12 Tf 72 720 Td (${text.replace(/([()\\])/g, '\\$1')}) Tj ET`;
+  const stream = deflateSync(Buffer.from(content));
+  return Buffer.concat([
+    Buffer.from(`%PDF-1.4\n1 0 obj\n<< /Length ${stream.length} /Filter /FlateDecode >>\nstream\n`),
+    stream,
+    Buffer.from('\nendstream\nendobj\n%%EOF'),
+  ]);
+}
+
+// ------------------------------------------------------------- fetch mock
+
+const RATING_JSON = JSON.stringify({
+  criteria: RUBRIC.map((c, i) => ({
+    id: c.id,
+    status: i < 7 ? 'met' : 'missing',
+    note: i < 7 ? 'Present.' : 'Not found.',
+  })),
+  top_fixes: ['Add a headline', 'Turn duties into results', 'Add a skills section'],
+  rewrite_prompt: 'Please rewrite my CV for a retail sales job in the UAE.',
+});
+
+// Per-test provider behaviour, reset in beforeEach. Knobs:
+//   geminiStatus / groqStatus — answer with that HTTP status instead
+//   geminiText / groqText     — answer 200 with this model output
+//   groqThrows                — the Groq fetch throws (network error)
+let mockBehavior = {};
+
+function mockFetchAll() {
+  const calls = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    calls.push({ url: u, init, body: typeof init.body === 'string' && init.body.startsWith('{') ? JSON.parse(init.body) : null });
+    if (u.includes('turnstile')) {
+      const token = new URLSearchParams(init.body).get('response');
+      return new Response(JSON.stringify({ success: token !== 'bad' }), { status: 200 });
+    }
+    if (u.includes('generativelanguage.googleapis.com')) {
+      if (mockBehavior.geminiStatus) return new Response('gemini error', { status: mockBehavior.geminiStatus });
+      return new Response(JSON.stringify({
+        candidates: [{ content: { parts: [{ text: mockBehavior.geminiText ?? RATING_JSON }] } }],
+      }), { status: 200 });
+    }
+    if (u.includes('api.groq.com')) {
+      if (mockBehavior.groqThrows) throw new Error('network down');
+      if (mockBehavior.groqStatus) return new Response('groq error', { status: mockBehavior.groqStatus });
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: mockBehavior.groqText ?? RATING_JSON } }],
+      }), { status: 200 });
+    }
+    if (u.includes('api.brevo.com')) return new Response('{}', { status: 201 });
+    throw new Error('unexpected fetch ' + u);
+  };
+  return { calls, restore: () => { globalThis.fetch = orig; } };
+}
+
+let fx;
+test.beforeEach(() => { mockBehavior = {}; fx = mockFetchAll(); });
+test.afterEach(() => fx.restore());
+
+function post(fields, env) {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) fd.set(k, v);
+  const request = new Request(URL_, {
+    method: 'POST',
+    body: fd,
+    headers: { Accept: 'application/json', 'CF-Connecting-IP': '203.0.113.9' },
+  });
+  const waits = [];
+  return rateCv({ request, env, params: {}, waitUntil: (p) => waits.push(p) });
+}
+
+function baseFields(extra = {}) {
+  return {
+    email: 'jane@example.com',
+    cv: new File([CV_TEXT], 'cv.txt', { type: 'text/plain' }),
+    'cf-turnstile-response': 'ok',
+    ...extra,
+  };
+}
+
+function setupEnv() {
+  const DB = makeD1();
+  return { DB, env: { DB, GEMINI_API_KEY: 'test-gemini', GROQ_API_KEY: 'test-groq', BREVO_API_KEY: 'test-brevo', TURNSTILE_SECRET_KEY: 'test-secret' } };
+}
+
+const brevoCalls = (path) => fx.calls.filter((c) => c.url.includes('api.brevo.com' + path));
+const geminiCalls = () => fx.calls.filter((c) => c.url.includes('generativelanguage'));
+const groqCalls = () => fx.calls.filter((c) => c.url.includes('api.groq.com'));
+
+// ------------------------------------------------------------- the page
+
+test('rate-your-cv page: SEO basics, form, TWO unticked consent boxes, privacy wording', () => {
+  const h = read('job-seekers/rate-your-cv/index.html');
+  assert.ok(h.includes('<link rel="canonical" href="https://medjay.pro/job-seekers/rate-your-cv/">'));
+  assert.ok(h.includes('<meta name="robots" content="index, follow">'));
+  assert.equal((h.match(/<h1[\s>]/g) || []).length, 1);
+  for (const m of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(m[1]);
+
+  assert.ok(h.includes('<form class="cv-form reveal" id="cv-form" action="/api/rate-cv" method="post" enctype="multipart/form-data">'));
+  assert.ok(h.includes('name="cv" type="file" accept=".pdf,.docx,.txt"'));
+  assert.ok(h.includes('name="email" type="email"'));
+
+  // Two separate consent boxes, neither pre-ticked.
+  const boxes = [...h.matchAll(/<input type="checkbox" name="(consent_[a-z]+)" value="1"([^>]*)>/g)];
+  assert.deepEqual(boxes.map((b) => b[1]), ['consent_newsletter', 'consent_courses']);
+  for (const b of boxes) assert.ok(!/checked/.test(b[2]), `${b[1]} must not be pre-ticked`);
+  assert.match(h, /MEDJAY jobs newsletter/);
+  assert.match(h, /Send me free courses and training/);
+  assert.ok(!/offers/i.test(h), 'the word "offers" must never appear on this page');
+
+  // Rating comes by email; privacy in plain words; nothing scored live.
+  assert.match(h, /rating is on its way/i);
+  assert.match(h, /deleted immediately after/);
+  assert.match(h, /No CV text is kept, ever/);
+  assert.match(h, /We keep only your email address, your score and the date/);
+});
+
+test('hub teaser links to the rater; sitemap and llms.txt list it', async () => {
+  const hub = read('job-seekers/index.html');
+  assert.ok(hub.includes('<a href="/job-seekers/rate-your-cv/">Rate your CV free →</a>'));
+  assert.ok(!hub.includes('Coming Soon'));
+  const res = await sitemap({ request: new Request('https://medjay.pro/sitemap.xml'), env: {}, params: {} });
+  const xml = await res.text();
+  assert.ok(xml.includes('<loc>https://medjay.pro/job-seekers/rate-your-cv/</loc>'));
+  assert.ok(read('llms.txt').includes('[Rate Your CV](https://medjay.pro/job-seekers/rate-your-cv/)'));
+});
+
+// ------------------------------------------------------------- extraction
+
+// Exact ArrayBuffer for a Buffer (Buffers can sit inside a pooled slab).
+const ab = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+
+test('extract: TXT, DOCX and PDF all yield the CV text', async () => {
+  const txt = await extractCvText('cv.txt', new TextEncoder().encode(CV_TEXT).buffer);
+  assert.ok(txt.includes('Retail Sales Associate'));
+  const docx = await extractCvText('cv.docx', ab(docxBytes(CV_TEXT)));
+  assert.ok(docx.includes('Increased basket size by 18%'));
+  const pdf = await extractCvText('cv.pdf', ab(pdfBytes(CV_TEXT)));
+  assert.ok(pdf.includes('Retail Sales Associate'));
+});
+
+test('extract: scanned/image-only PDF and bad types are rejected', async () => {
+  const scanned = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF');
+  await assert.rejects(() => extractCvText('cv.pdf', ab(scanned)), (e) => e.code === 'unreadable');
+  await assert.rejects(() => extractCvText('cv.exe', new ArrayBuffer(10)), (e) => e.code === 'type');
+  await assert.rejects(() => extractCvText('cv.txt', new TextEncoder().encode('too short').buffer), (e) => e.code === 'unreadable');
+});
+
+// ------------------------------------------------------------- rubric parsing
+
+test('parseRating: score is computed from the verdicts, not the model total', () => {
+  const r = parseRating(RATING_JSON);
+  assert.equal(r.score, 7);
+  assert.equal(r.criteria.length, 10);
+  assert.equal(r.topFixes.length, 3);
+  const missing = JSON.parse(RATING_JSON);
+  missing.criteria = missing.criteria.slice(0, 9);
+  assert.equal(parseRating(JSON.stringify(missing)), null);
+  assert.equal(parseRating('not json'), null);
+});
+
+// ------------------------------------------------------------- endpoint
+
+test('endpoint: happy path scores, emails from cv@, records email+score+date only', async () => {
+  const { DB, env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.ok, true);
+  assert.match(data.message, /on its way to your email/);
+
+  assert.equal(geminiCalls().length, 1);
+  const mail = brevoCalls('/v3/smtp/email');
+  assert.equal(mail.length, 1);
+  assert.equal(mail[0].body.sender.email, 'cv@medjayjobs.com');
+  assert.equal(mail[0].body.sender.name, 'MEDJAY CV Review');
+  assert.equal(mail[0].body.to[0].email, 'jane@example.com');
+  assert.match(mail[0].body.subject, /7\/10/);
+  assert.match(mail[0].body.htmlContent, /Your top 3 fixes/);
+  assert.match(mail[0].body.textContent, /rewrite my CV/i);
+
+  // No consent ticked: no subscription calls at all.
+  assert.equal(brevoCalls('/v3/contacts').length, 0);
+
+  const rows = DB.raw.prepare('SELECT * FROM cv_ratings').all();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].email, 'jane@example.com');
+  assert.equal(rows[0].score, 7);
+  const cols = DB.raw.prepare('PRAGMA table_info(cv_ratings)').all().map((c) => c.name);
+  assert.deepEqual(cols, ['id', 'email', 'score', 'created_at']);
+  assert.ok(!JSON.stringify(rows).includes('Retail'), 'no CV text in D1');
+});
+
+test('endpoint: each consent tick subscribes ONLY to its own list', async () => {
+  // Newsletter only -> list 58, and the email carries the welcome line.
+  let s = setupEnv();
+  let res = await post(baseFields({ consent_newsletter: '1' }), s.env);
+  assert.equal(res.status, 200);
+  let contacts = brevoCalls('/v3/contacts');
+  assert.equal(contacts.length, 1);
+  assert.deepEqual(contacts[0].body.listIds, [58]);
+  assert.match(brevoCalls('/v3/smtp/email')[0].body.htmlContent, /welcome to it/);
+  fx.calls.length = 0;
+
+  // Courses only -> list 57, no newsletter welcome line.
+  s = setupEnv();
+  res = await post(baseFields({ consent_courses: '1' }), s.env);
+  assert.equal(res.status, 200);
+  contacts = brevoCalls('/v3/contacts');
+  assert.equal(contacts.length, 1);
+  assert.deepEqual(contacts[0].body.listIds, [57]);
+  assert.ok(!/welcome to it/.test(brevoCalls('/v3/smtp/email')[0].body.htmlContent));
+  fx.calls.length = 0;
+
+  // Both ticked -> two separate subscriptions.
+  s = setupEnv();
+  res = await post(baseFields({ consent_newsletter: '1', consent_courses: '1' }), s.env);
+  assert.equal(res.status, 200);
+  contacts = brevoCalls('/v3/contacts');
+  assert.equal(contacts.length, 2);
+  assert.deepEqual(contacts.map((c) => c.body.listIds[0]).sort(), [57, 58]);
+});
+
+test('endpoint: DOCX upload works end to end', async () => {
+  const { env } = setupEnv();
+  const res = await post(baseFields({
+    cv: new File([docxBytes(CV_TEXT)], 'cv.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
+  }), env);
+  assert.equal(res.status, 200);
+  assert.equal(geminiCalls().length, 1);
+});
+
+test('endpoint: guards — one per email per week, and 100 a day', async () => {
+  const { DB, env } = setupEnv();
+  const now = new Date().toISOString();
+  DB.raw.prepare('INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)').run('jane@example.com', 5, now);
+  let res = await post(baseFields(), env);
+  assert.equal(res.status, 429);
+  assert.match((await res.json()).message, /last 7 days/);
+  assert.equal(geminiCalls().length, 0);
+
+  const ins = DB.raw.prepare('INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)');
+  for (let i = 0; i < 100; i++) ins.run(`user${i}@example.com`, 5, now);
+  res = await post(baseFields({ email: 'other@example.com' }), env);
+  assert.equal(res.status, 429);
+  assert.match((await res.json()).message, /tomorrow/);
+});
+
+test('endpoint: validation — bad email, bad type, oversize, unreadable, honeypot', async () => {
+  const { DB, env } = setupEnv();
+  assert.equal((await post(baseFields({ email: 'nope' }), env)).status, 400);
+  assert.equal((await post(baseFields({ cv: new File(['x'.repeat(200)], 'cv.exe') }), env)).status, 400);
+  assert.equal((await post(baseFields({ cv: new File(['x'.repeat(5 * 1024 * 1024 + 1)], 'cv.txt') }), env)).status, 400);
+  assert.equal((await post(baseFields({ cv: new File([pdfBytes('')], 'cv.pdf') }), env)).status, 422);
+  const hp = await post(baseFields({ website: 'http://spam.example' }), env);
+  assert.equal(hp.status, 200);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
+  assert.equal(geminiCalls().length, 0);
+});
+
+test('endpoint: Turnstile failure blocks before any work', async () => {
+  const { env } = setupEnv();
+  const res = await post(baseFields({ 'cf-turnstile-response': 'bad' }), env);
+  assert.equal(res.status, 403);
+  assert.equal(geminiCalls().length, 0);
+});
+
+test('endpoint: missing GEMINI_API_KEY fails gracefully and stores nothing', async () => {
+  const { DB, env } = setupEnv();
+  delete env.GEMINI_API_KEY;
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 500);
+  assert.match((await res.json()).message, /not switched on yet/);
+  assert.equal(geminiCalls().length, 0);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
+});
+
+test('endpoint: preview host validates but scores, saves and sends nothing', async () => {
+  const { DB, env } = setupEnv();
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(baseFields())) fd.set(k, v);
+  const request = new Request('https://abc123.medjay.pages.dev/api/rate-cv', {
+    method: 'POST', body: fd, headers: { Accept: 'application/json' },
+  });
+  const res = await rateCv({ request, env, params: {}, waitUntil: () => {} });
+  assert.equal(res.status, 200);
+  assert.equal(geminiCalls().length, 0);
+  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
+});
+
+// ------------------------------------------------------------- Groq fallback
+
+test('fallback: Gemini 429 -> Groq scores end to end, email never names a provider', async () => {
+  mockBehavior.geminiStatus = 429;
+  const { DB, env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).ok, true);
+
+  assert.equal(geminiCalls().length, 1);
+  const groq = groqCalls();
+  assert.equal(groq.length, 1);
+  assert.equal(groq[0].url, 'https://api.groq.com/openai/v1/chat/completions');
+  assert.equal(groq[0].init.headers.Authorization, 'Bearer test-groq');
+  assert.equal(groq[0].body.model, 'llama-3.3-70b-versatile');
+  assert.deepEqual(groq[0].body.response_format, { type: 'json_object' });
+  assert.match(groq[0].body.messages[0].content, /FIXED rubric of 10 criteria/);
+  assert.match(groq[0].body.messages[0].content, /Retail Sales Associate/);
+
+  // Same flow after scoring: email sent, score computed from verdicts.
+  const mail = brevoCalls('/v3/smtp/email');
+  assert.equal(mail.length, 1);
+  assert.match(mail[0].body.subject, /7\/10/);
+  // The email must not say which provider scored the CV. (The generic
+  // "paste it into ChatGPT, Claude or Gemini" line is pre-existing copy
+  // about rewriting tools, not a scoring attribution.)
+  assert.ok(!/groq/i.test(mail[0].body.htmlContent + mail[0].body.textContent));
+  assert.ok(!/scored by|rated by|powered by/i.test(mail[0].body.htmlContent + mail[0].body.textContent),
+    'the result email must not name the scoring provider');
+  const rows = DB.raw.prepare('SELECT * FROM cv_ratings').all();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].score, 7);
+});
+
+test('fallback: unusable Gemini output also falls back to Groq', async () => {
+  mockBehavior.geminiText = 'the model rambled instead of returning JSON';
+  const { env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 200);
+  assert.equal(groqCalls().length, 1);
+  assert.equal(brevoCalls('/v3/smtp/email').length, 1);
+});
+
+test('fallback: when Gemini works, Groq is never called', async () => {
+  const { env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 200);
+  assert.equal(groqCalls().length, 0);
+});
+
+test('fallback: both providers fail -> polite 502, nothing emailed or stored', async () => {
+  mockBehavior.geminiStatus = 500;
+  mockBehavior.groqStatus = 503;
+  const { DB, env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 502);
+  assert.match((await res.json()).message, /Nothing was saved/);
+  assert.equal(groqCalls().length, 1);
+  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
+});
+
+test('fallback: GROQ_API_KEY absent -> fallback skipped, Gemini failure stands', async () => {
+  mockBehavior.geminiStatus = 429;
+  const { DB, env } = setupEnv();
+  delete env.GROQ_API_KEY;
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 502);
+  assert.equal(groqCalls().length, 0);
+  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
+});

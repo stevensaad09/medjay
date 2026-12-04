@@ -119,3 +119,15 @@ CREATE TABLE IF NOT EXISTS certificates (
 );
 CREATE INDEX IF NOT EXISTS idx_certificates_attempt ON certificates(attempt_id);
 CREATE INDEX IF NOT EXISTS idx_certificates_purge_after ON certificates(purge_after);
+
+-- Rate Your CV log (also in migrations/0006_cv_ratings.sql).
+-- Only email, score and date — the uploaded file and its text are
+-- never stored anywhere.
+CREATE TABLE IF NOT EXISTS cv_ratings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL,
+  score INTEGER NOT NULL CHECK (score BETWEEN 0 AND 10),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_cv_ratings_email_created ON cv_ratings(email, created_at);
+CREATE INDEX IF NOT EXISTS idx_cv_ratings_created ON cv_ratings(created_at);

@@ -1,0 +1,237 @@
+// Cloudflare Pages Function
+// Handles POST /api/rate-cv
+//
+// "Rate Your CV" (Job Seekers section, Phase 2). The form on
+// /job-seekers/rate-your-cv/ posts multipart form data:
+//   cv                 — the CV file (PDF, DOCX or TXT, max 5 MB)
+//   email              — where the rating is sent
+//   consent_newsletter — "1" when the jobs newsletter box was ticked
+//   consent_courses    — "1" when the free courses box was ticked
+//   cf-turnstile-response, plus a hidden honeypot "website".
+//
+// Flow: validate -> Turnstile -> extract the CV text IN MEMORY ->
+// guards -> score against the fixed rubric (Gemini first, Groq as the
+// automatic fallback when Gemini fails) -> email the
+// result from cv@medjayjobs.com -> record email + score + date in D1
+// -> subscribe the email ONLY to the lists whose box was ticked
+// (58 = jobs newsletter, 57 = free courses list).
+//
+// PRIVACY: the uploaded file and its text are never stored anywhere —
+// no D1, no KV, no logs. D1 keeps only email, score and date
+// (table cv_ratings, migrations/0006_cv_ratings.sql).
+//
+// GUARDS: hard cap of 100 ratings per day across the site, and one
+// rating per email per week. Both are checked against cv_ratings.
+//
+// CONSENT: the two boxes are separate and both start unticked. The
+// rating email is sent either way — it is the thing the visitor asked
+// for. A tick subscribes the email to that box's list only; no tick,
+// no subscription.
+//
+// On preview / non-production hosts the request is validated (file
+// included) but nothing is scored, saved or sent — the normal success
+// response is returned, as with /api/course-lead.
+//
+// SETUP REQUIRED (one-time, Cloudflare dashboard, Pages project ->
+// Settings -> Environment variables):
+//   GEMINI_API_KEY — created by Steven in Google AI Studio (free tier).
+//   GROQ_API_KEY   — created by Steven in the Groq console (free tier);
+//                    the automatic fallback when Gemini fails. Optional:
+//                    without it, a Gemini failure is just a failure.
+//   BREVO_API_KEY  — already set for /api/subscribe and /api/course-lead.
+//   TURNSTILE_SECRET_KEY — already set for the exam endpoints.
+// And migrations/0006_cv_ratings.sql must be run on D1 once.
+
+import { extractCvText, cvFileKind, MAX_CV_BYTES } from '../_lib/cv-extract.js';
+import { scoreCv, sendResultEmail, addToList, NEWSLETTER_LIST_ID, COURSES_LIST_ID } from '../_lib/cv-rater.js';
+import { verifyTurnstile } from '../_lib/turnstile.js';
+import { isProduction, logSkippedWrite } from '../_lib/env.js';
+
+const DAILY_CAP = 100;
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  const wantsJson = (request.headers.get('Accept') || '').includes('application/json');
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch (err) {
+    return reply(wantsJson, false, 'Invalid request.', 400);
+  }
+
+  const email = String(form.get('email') || '').trim().toLowerCase();
+  const file = form.get('cv');
+  const consentNewsletter = form.get('consent_newsletter') === '1';
+  const consentCourses = form.get('consent_courses') === '1';
+  const honeypot = String(form.get('website') || '').trim();
+
+  // Honeypot filled in: pretend it worked, do nothing at all.
+  if (honeypot) {
+    return reply(wantsJson, true, 'Your rating is on its way to your email.', 200);
+  }
+
+  if (!isValidEmail(email)) {
+    return reply(wantsJson, false, 'Please enter a valid email address.', 400);
+  }
+  if (!file || typeof file === 'string' || typeof file.arrayBuffer !== 'function') {
+    return reply(wantsJson, false, 'Please choose your CV file.', 400);
+  }
+  if (!cvFileKind(file.name)) {
+    return reply(wantsJson, false, 'Please upload a PDF, DOCX or TXT file.', 400);
+  }
+  if (file.size > MAX_CV_BYTES) {
+    return reply(wantsJson, false, 'That file is over 5 MB. Please upload a smaller CV.', 400);
+  }
+
+  const turnstile = await verifyTurnstile(request, env, form.get('cf-turnstile-response'));
+  if (turnstile === 'missing') {
+    return reply(wantsJson, false, 'Please complete the quick human check and try again.', 400);
+  }
+  if (turnstile === 'failed' || turnstile === 'error') {
+    return reply(wantsJson, false, 'The human check did not pass. Please try again.', 403);
+  }
+  if (turnstile === 'unconfigured') {
+    console.log('[rate-cv] TURNSTILE_SECRET_KEY is not set; cannot verify the human check.');
+    return reply(wantsJson, false, 'Something went wrong. Please try again later.', 500);
+  }
+
+  // Extract in memory. The bytes and text are never stored or logged.
+  let cvText;
+  try {
+    cvText = await extractCvText(file.name, await file.arrayBuffer());
+  } catch (err) {
+    if (err && err.code === 'type') {
+      return reply(wantsJson, false, 'Please upload a PDF, DOCX or TXT file.', 400);
+    }
+    return reply(wantsJson, false, 'We could not read any text from that file. If it is a scanned or image-only PDF, please upload the original DOCX or a text-based PDF instead.', 422);
+  }
+
+  // Preview / non-production: validated, but no scoring, no D1, no email.
+  if (!isProduction(request)) {
+    logSkippedWrite(request, 'CV rating');
+    return reply(wantsJson, true, 'Your rating is on its way to your email.', 200);
+  }
+
+  if (!env.DB) {
+    console.log('[rate-cv] D1 binding DB is missing.');
+    return reply(wantsJson, false, 'Something went wrong. Please try again later.', 500);
+  }
+  if (!env.GEMINI_API_KEY) {
+    // Deploy-time secret, created by Steven in Google AI Studio.
+    console.log('[rate-cv] GEMINI_API_KEY is not set; the CV rater cannot score yet.');
+    return reply(wantsJson, false, 'The CV rater is not switched on yet. Please try again later.', 500);
+  }
+  if (!env.BREVO_API_KEY) {
+    console.log('[rate-cv] BREVO_API_KEY is not set; the rating email cannot be sent.');
+    return reply(wantsJson, false, 'Something went wrong. Please try again later.', 500);
+  }
+
+  // Guards: one rating per email per week, and 100 ratings a day.
+  try {
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const recent = await env.DB.prepare(
+      'SELECT id FROM cv_ratings WHERE email = ? AND created_at >= ? LIMIT 1'
+    ).bind(email, weekAgo).first();
+    if (recent) {
+      return reply(wantsJson, false, 'This email already had a CV rated in the last 7 days. One rating per email per week — please come back after that week is up.', 429);
+    }
+    const dayStart = new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z';
+    const today = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM cv_ratings WHERE created_at >= ?'
+    ).bind(dayStart).first();
+    if (today && today.n >= DAILY_CAP) {
+      return reply(wantsJson, false, 'Today\'s free ratings are all used up. Please come back tomorrow.', 429);
+    }
+  } catch (err) {
+    console.log('[rate-cv] guard check failed (is migrations/0006_cv_ratings.sql applied?)');
+    return reply(wantsJson, false, 'Something went wrong. Please try again later.', 500);
+  }
+
+  // Gemini scores first; on any failure scoreCv retries automatically
+  // with Groq (same rubric, score computed server-side either way).
+  let rating;
+  try {
+    rating = await scoreCv(env.GEMINI_API_KEY, env.GROQ_API_KEY, cvText);
+  } catch (err) {
+    console.log(`[rate-cv] scoring failed${err && err.status ? ` (HTTP ${err.status})` : ''}.`);
+    return reply(wantsJson, false, 'Scoring hit a problem. Nothing was saved — please try again in a few minutes.', 502);
+  }
+  if (!rating) {
+    console.log('[rate-cv] scoring returned unusable output.');
+    return reply(wantsJson, false, 'Scoring hit a problem. Nothing was saved — please try again in a few minutes.', 502);
+  }
+
+  // The email IS the product: send first, and only record the rating
+  // (which starts the weekly guard) once the email actually went out.
+  const sent = await sendResultEmail(env.BREVO_API_KEY, email, rating, { newsletter: consentNewsletter });
+  if (sent !== 'ok') {
+    console.log(`[rate-cv] result email failed: ${sent}.`);
+    return reply(wantsJson, false, 'We scored your CV but the email did not go out. Nothing was saved — please try again in a few minutes.', 502);
+  }
+
+  try {
+    await env.DB.prepare(
+      'INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)'
+    ).bind(email, rating.score, new Date().toISOString()).run();
+  } catch (err) {
+    // The visitor already has their rating; a missing guard row must
+    // not turn their success into an error.
+    console.log('[rate-cv] could not record the rating row after a successful send.');
+  }
+
+  // Subscriptions: each tick stands alone, and a Brevo problem here
+  // never fails a rating that has already been delivered.
+  if (consentNewsletter) {
+    const r = await addToList(env.BREVO_API_KEY, email, NEWSLETTER_LIST_ID);
+    if (r !== 'ok') console.log(`[rate-cv] newsletter subscribe failed: ${r}.`);
+  }
+  if (consentCourses) {
+    const r = await addToList(env.BREVO_API_KEY, email, COURSES_LIST_ID);
+    if (r !== 'ok') console.log(`[rate-cv] courses subscribe failed: ${r}.`);
+  }
+
+  return reply(wantsJson, true, 'Your rating is on its way to your email.', 200);
+}
+
+function reply(wantsJson, ok, message, status) {
+  if (wantsJson) {
+    return new Response(JSON.stringify({ ok, message }), {
+      status,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  }
+  const page = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>${ok ? 'Done' : 'Please try again'} | MEDJAY</title>
+</head>
+<body style="margin:0; background:#0a1428; color:#f7f4ec; font-family:Inter, system-ui, sans-serif;">
+<main style="max-width:560px; margin:0 auto; padding:64px 20px;">
+<h1 style="font-family:Georgia, serif; font-size:30px; margin:0 0 16px;">${escapeHtml(message)}</h1>
+<p style="color:#b7bccb;">${ok ? 'Check your inbox in a few minutes — and your spam folder, just in case.' : 'Nothing was sent or saved.'}</p>
+<p><a href="/job-seekers/rate-your-cv/" style="color:#e8c572;">Back to Rate Your CV</a></p>
+</main>
+</body>
+</html>`;
+  return new Response(page, {
+    status,
+    headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store' },
+  });
+}
+
+function isValidEmail(email) {
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}

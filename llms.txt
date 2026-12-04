@@ -16,6 +16,7 @@
 - [Programs](https://medjay.pro/programs/): All MEDJAY programs — self-study, enterprise and video courses.
 - [Job Seekers](https://medjay.pro/job-seekers/): Free help for job seekers in the UAE — a 5-day first-job course, guides on CVs, application emails and LinkedIn, and free courses for the first months at work.
 - [Your First Job in the UAE](https://medjay.pro/job-seekers/first-job/): The free 5-day course — Day 1: Choose Your Target. Day 2: The CV That Gets Interviews. Day 3: Applications That Get Replies. Day 4: Win the Interview. Day 5: Close the Deal.
+- [Rate Your CV](https://medjay.pro/job-seekers/rate-your-cv/): Free CV scoring tool — upload a CV (PDF, DOCX or TXT) and receive a score out of 10 against a fixed 10-point checklist, the top 3 fixes, and a ready-to-paste AI prompt to rewrite it, delivered by email. The uploaded file is scored and deleted, never stored.
 - [About the founder](https://medjay.pro/info/stevensaad/): Steven Saad, founder of MEDJAY — IBCT Associate Trainer. He also teaches on Udemy, where his Arabic and English courses have reached more than 2,500 learners: https://www.udemy.com/user/steven-saad-3/
 
 ## Articles
