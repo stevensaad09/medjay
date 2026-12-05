@@ -15,10 +15,11 @@
 //
 // Flow: validate -> Turnstile -> extract the CV text IN MEMORY ->
 // guards -> score against the fixed rubric (Gemini first, Groq as the
-// automatic fallback when Gemini fails) -> email the
-// result from cv@medjayjobs.com -> record email + score + date in D1
-// -> subscribe the email ONLY to the lists whose box was ticked
-// (58 = jobs newsletter, 57 = free courses list).
+// automatic fallback when Gemini fails) -> email the result from
+// cv@medjayjobs.com via ZeptoMail -> record email + score + date in
+// D1 -> subscribe the email ONLY to the lists whose box was ticked
+// (58 = jobs newsletter, 57 = free courses list — still Brevo lists,
+// added via the Brevo API; only the result email moved to ZeptoMail).
 //
 // PRIVACY: the uploaded file and its text are never stored anywhere —
 // no D1, no KV, no logs. D1 keeps only email, score and date
@@ -26,8 +27,9 @@
 // fields are applicant context for the scoring prompt and the result
 // email only — they are never stored and never logged either.
 //
-// GUARDS: hard cap of 100 ratings per day across the site, and one
-// rating per email per week. Both are checked against cv_ratings.
+// GUARDS: a cap on ratings per day across the site (env
+// RATE_CV_SITE_CAP, default 100), and up to 3 ratings per email per
+// rolling 24 hours. Both are checked against cv_ratings.
 //
 // CONSENT: the two boxes are separate and both start unticked. The
 // rating email is sent either way — it is the thing the visitor asked
@@ -44,7 +46,14 @@
 //   GROQ_API_KEY   — created by Steven in the Groq console (free tier);
 //                    the automatic fallback when Gemini fails. Optional:
 //                    without it, a Gemini failure is just a failure.
-//   BREVO_API_KEY  — already set for /api/subscribe and /api/course-lead.
+//   ZEPTOMAIL_API_KEY — the Send Mail Token of the MEDJAY-CV-Rating
+//                    mail agent in Zoho CPaaS (ZeptoMail); sends the
+//                    result email. Without it the send fails (502 to
+//                    the visitor, nothing recorded), like any send error.
+//   BREVO_API_KEY  — already set for /api/subscribe and /api/course-lead;
+//                    here it only powers the consent list adds.
+//   RATE_CV_SITE_CAP — optional: max ratings per day across the site.
+//                    Defaults to 100 when unset or not a positive number.
 //   TURNSTILE_SECRET_KEY — already set for the exam endpoints.
 // And migrations/0006_cv_ratings.sql must be run on D1 once.
 
@@ -53,7 +62,8 @@ import { scoreCv, sendResultEmail, addToList, NEWSLETTER_LIST_ID, COURSES_LIST_I
 import { verifyTurnstile } from '../_lib/turnstile.js';
 import { isProduction, logSkippedWrite } from '../_lib/env.js';
 
-const DAILY_CAP = 100;
+const PER_EMAIL_DAILY_LIMIT = 3;
+const DEFAULT_SITE_DAILY_CAP = 100;
 const TARGET_JOB_MAX = 80;
 const TARGET_COMPANIES_MAX = 300;
 
@@ -156,25 +166,27 @@ async function handlePost(context, wantsJson) {
     console.log('[rate-cv] GEMINI_API_KEY is not set; the CV rater cannot score yet.');
     return reply(wantsJson, false, 'The CV rater is not switched on yet. Please try again later.', 500);
   }
-  if (!env.BREVO_API_KEY) {
-    console.log('[rate-cv] BREVO_API_KEY is not set; the rating email cannot be sent.');
-    return reply(wantsJson, false, 'Something went wrong. Please try again later.', 500);
-  }
+  // No hard pre-check for the email keys any more: the result email
+  // goes out via ZeptoMail and a missing ZEPTOMAIL_API_KEY is a send
+  // failure like any other (see sendResultEmail), while BREVO_API_KEY
+  // now only powers the consent list adds at the end, whose failures
+  // have never failed a rating.
 
-  // Guards: one rating per email per week, and 100 ratings a day.
+  // Guards: up to 3 ratings per email per rolling 24 hours, and a
+  // site-wide daily cap (env RATE_CV_SITE_CAP, default 100).
   try {
-    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const recent = await env.DB.prepare(
-      'SELECT id FROM cv_ratings WHERE email = ? AND created_at >= ? LIMIT 1'
-    ).bind(email, weekAgo).first();
-    if (recent) {
-      return reply(wantsJson, false, 'This email already had a CV rated in the last 7 days. One rating per email per week — please come back after that week is up.', 429);
+      'SELECT COUNT(*) AS n FROM cv_ratings WHERE email = ? AND created_at >= ?'
+    ).bind(email, dayAgo).first();
+    if (recent && recent.n >= PER_EMAIL_DAILY_LIMIT) {
+      return reply(wantsJson, false, 'This email has already had 3 CV ratings in the last 24 hours. You can rate a CV up to 3 times a day per email — please come back tomorrow.', 429);
     }
     const dayStart = new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z';
     const today = await env.DB.prepare(
       'SELECT COUNT(*) AS n FROM cv_ratings WHERE created_at >= ?'
     ).bind(dayStart).first();
-    if (today && today.n >= DAILY_CAP) {
+    if (today && today.n >= siteDailyCap(env)) {
       return reply(wantsJson, false, 'Today\'s free ratings are all used up. Please come back tomorrow.', 429);
     }
   } catch (err) {
@@ -198,8 +210,8 @@ async function handlePost(context, wantsJson) {
   }
 
   // The email IS the product: send first, and only record the rating
-  // (which starts the weekly guard) once the email actually went out.
-  const sent = await sendResultEmail(env.BREVO_API_KEY, email, rating, { newsletter: consentNewsletter, target });
+  // (which starts the daily guards) once the email actually went out.
+  const sent = await sendResultEmail(env.ZEPTOMAIL_API_KEY, email, rating, { newsletter: consentNewsletter, target });
   if (sent !== 'ok') {
     console.log(`[rate-cv] result email failed: ${sent}.`);
     return reply(wantsJson, false, 'We scored your CV but the email did not go out. Nothing was saved — please try again in a few minutes.', 502);
@@ -256,6 +268,15 @@ function reply(wantsJson, ok, message, status) {
     status,
     headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store' },
   });
+}
+
+// The site-wide daily cap comes from env RATE_CV_SITE_CAP so it can
+// be raised (or lowered) from the Cloudflare dashboard without a
+// deploy. Anything that is not a positive whole number — unset
+// included — falls back to the default.
+function siteDailyCap(env) {
+  const n = Number.parseInt(env && env.RATE_CV_SITE_CAP, 10);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_SITE_DAILY_CAP;
 }
 
 function isValidEmail(email) {

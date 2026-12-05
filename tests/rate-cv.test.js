@@ -1,6 +1,7 @@
 // For Rate Your CV (Job Seekers Phase 2): the page, the two-box
-// consent, text extraction, the /api/rate-cv endpoint, its guards and
-// the Brevo wiring. No live Gemini or Brevo calls: fetch is mocked.
+// consent, text extraction, the /api/rate-cv endpoint, its guards,
+// the ZeptoMail result email and the Brevo list wiring. No live
+// Gemini, ZeptoMail or Brevo calls: fetch is mocked.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -102,6 +103,7 @@ const RATING_JSON = JSON.stringify({
 //   geminiStatus / groqStatus — answer with that HTTP status instead
 //   geminiText / groqText     — answer 200 with this model output
 //   groqThrows                — the Groq fetch throws (network error)
+//   zeptoStatus               — ZeptoMail answers with this HTTP status
 let mockBehavior = {};
 
 function mockFetchAll() {
@@ -126,6 +128,15 @@ function mockFetchAll() {
       return new Response(JSON.stringify({
         choices: [{ message: { content: mockBehavior.groqText ?? RATING_JSON } }],
       }), { status: 200 });
+    }
+    if (u.includes('api.zeptomail.com')) {
+      if (mockBehavior.zeptoStatus) return new Response('zepto error', { status: mockBehavior.zeptoStatus });
+      // The documented success shape (Zoho CPaaS API reference).
+      return new Response(JSON.stringify({
+        data: [{ code: 'EM_104', additional_info: [], message: 'OK' }],
+        message: 'OK',
+        request_id: 'req-test',
+      }), { status: 201 });
     }
     if (u.includes('api.brevo.com')) return new Response('{}', { status: 201 });
     throw new Error('unexpected fetch ' + u);
@@ -160,10 +171,11 @@ function baseFields(extra = {}) {
 
 function setupEnv() {
   const DB = makeD1();
-  return { DB, env: { DB, GEMINI_API_KEY: 'test-gemini', GROQ_API_KEY: 'test-groq', BREVO_API_KEY: 'test-brevo', TURNSTILE_SECRET_KEY: 'test-secret' } };
+  return { DB, env: { DB, GEMINI_API_KEY: 'test-gemini', GROQ_API_KEY: 'test-groq', ZEPTOMAIL_API_KEY: 'test-zepto', BREVO_API_KEY: 'test-brevo', TURNSTILE_SECRET_KEY: 'test-secret' } };
 }
 
 const brevoCalls = (path) => fx.calls.filter((c) => c.url.includes('api.brevo.com' + path));
+const zeptoCalls = () => fx.calls.filter((c) => c.url.includes('api.zeptomail.com'));
 const geminiCalls = () => fx.calls.filter((c) => c.url.includes('generativelanguage'));
 const groqCalls = () => fx.calls.filter((c) => c.url.includes('api.groq.com'));
 
@@ -187,6 +199,10 @@ test('rate-your-cv page: SEO basics, form, TWO unticked consent boxes, privacy w
   assert.match(h, /MEDJAY jobs newsletter/);
   assert.match(h, /Send me free courses and training/);
   assert.ok(!/offers/i.test(h), 'the word "offers" must never appear on this page');
+
+  // The limit copy matches the endpoint guard: 3 per email per day.
+  assert.match(h, /Up to 3 ratings per email per day/);
+  assert.ok(!/per email per week/.test(h), 'the old weekly limit must not be promised');
 
   // Rating comes by email; privacy in plain words; nothing scored live.
   assert.match(h, /rating is on its way/i);
@@ -433,7 +449,7 @@ test('parseRating: score is computed from the verdicts, not the model total', ()
 
 // ------------------------------------------------------------- endpoint
 
-test('endpoint: happy path scores, emails from cv@, records email+score+date only', async () => {
+test('endpoint: happy path scores, emails from cv@ via ZeptoMail, records email+score+date only', async () => {
   const { DB, env } = setupEnv();
   const res = await post(baseFields(), env);
   assert.equal(res.status, 200);
@@ -442,14 +458,23 @@ test('endpoint: happy path scores, emails from cv@, records email+score+date onl
   assert.match(data.message, /on its way to your email/);
 
   assert.equal(geminiCalls().length, 1);
-  const mail = brevoCalls('/v3/smtp/email');
+  // The ZeptoMail request shape, per Zoho's official API reference:
+  // POST /v1.1/email, "Authorization: Zoho-enczapikey <token>",
+  // from {address, name}, to [{email_address: {address}}],
+  // subject, htmlbody, textbody.
+  const mail = zeptoCalls();
   assert.equal(mail.length, 1);
-  assert.equal(mail[0].body.sender.email, 'cv@medjayjobs.com');
-  assert.equal(mail[0].body.sender.name, 'MEDJAY CV Review');
-  assert.equal(mail[0].body.to[0].email, 'jane@example.com');
+  assert.equal(mail[0].url, 'https://api.zeptomail.com/v1.1/email');
+  assert.equal(mail[0].init.method, 'POST');
+  assert.equal(mail[0].init.headers.Authorization, 'Zoho-enczapikey test-zepto');
+  assert.equal(mail[0].body.from.address, 'cv@medjayjobs.com');
+  assert.equal(mail[0].body.from.name, 'MEDJAY CV Review');
+  assert.equal(mail[0].body.to[0].email_address.address, 'jane@example.com');
   assert.match(mail[0].body.subject, /7\/10/);
-  assert.match(mail[0].body.htmlContent, /Your top 3 fixes/);
-  assert.match(mail[0].body.textContent, /rewrite my CV/i);
+  assert.match(mail[0].body.htmlbody, /Your top 3 fixes/);
+  assert.match(mail[0].body.textbody, /rewrite my CV/i);
+  // The result email must not go out through Brevo any more.
+  assert.equal(fx.calls.filter((c) => c.url.includes('api.brevo.com/v3/smtp')).length, 0);
 
   // No consent ticked: no subscription calls at all.
   assert.equal(brevoCalls('/v3/contacts').length, 0);
@@ -471,7 +496,7 @@ test('endpoint: each consent tick subscribes ONLY to its own list', async () => 
   let contacts = brevoCalls('/v3/contacts');
   assert.equal(contacts.length, 1);
   assert.deepEqual(contacts[0].body.listIds, [58]);
-  assert.match(brevoCalls('/v3/smtp/email')[0].body.htmlContent, /welcome to it/);
+  assert.match(zeptoCalls()[0].body.htmlbody, /welcome to it/);
   fx.calls.length = 0;
 
   // Courses only -> list 57, no newsletter welcome line.
@@ -481,7 +506,7 @@ test('endpoint: each consent tick subscribes ONLY to its own list', async () => 
   contacts = brevoCalls('/v3/contacts');
   assert.equal(contacts.length, 1);
   assert.deepEqual(contacts[0].body.listIds, [57]);
-  assert.ok(!/welcome to it/.test(brevoCalls('/v3/smtp/email')[0].body.htmlContent));
+  assert.ok(!/welcome to it/.test(zeptoCalls()[0].body.htmlbody));
   fx.calls.length = 0;
 
   // Both ticked -> two separate subscriptions.
@@ -493,6 +518,20 @@ test('endpoint: each consent tick subscribes ONLY to its own list', async () => 
   assert.deepEqual(contacts.map((c) => c.body.listIds[0]).sort(), [57, 58]);
 });
 
+test('endpoint: a missing BREVO_API_KEY never fails a rating (list adds stay non-fatal)', async () => {
+  const s = setupEnv();
+  delete s.env.BREVO_API_KEY;
+  const res = await post(baseFields({ consent_newsletter: '1' }), s.env);
+  assert.equal(res.status, 200);
+  // The result email still went out via ZeptoMail…
+  assert.equal(zeptoCalls().length, 1);
+  // …and the rating was still recorded.
+  const rows = s.DB.raw.prepare('SELECT * FROM cv_ratings').all();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].email, 'jane@example.com');
+  assert.equal(rows[0].score, 7);
+});
+
 test('endpoint: DOCX upload works end to end', async () => {
   const { env } = setupEnv();
   const res = await post(baseFields({
@@ -502,20 +541,82 @@ test('endpoint: DOCX upload works end to end', async () => {
   assert.equal(geminiCalls().length, 1);
 });
 
-test('endpoint: guards — one per email per week, and 100 a day', async () => {
+test('endpoint: guard — 3 ratings per email per rolling 24 hours', async () => {
+  const seed = (DB, email, msAgo) => DB.raw.prepare(
+    'INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)'
+  ).run(email, 5, new Date(Date.now() - msAgo).toISOString());
+  const MIN = 60 * 1000;
+  const HOUR = 60 * MIN;
+
+  // Two ratings inside the window: the third still goes through.
+  let s = setupEnv();
+  seed(s.DB, 'jane@example.com', 1 * MIN);
+  seed(s.DB, 'jane@example.com', 2 * MIN);
+  let res = await post(baseFields(), s.env);
+  assert.equal(res.status, 200);
+  fx.calls.length = 0;
+
+  // Three inside the window: the fourth is refused before any scoring.
+  s = setupEnv();
+  seed(s.DB, 'jane@example.com', 1 * MIN);
+  seed(s.DB, 'jane@example.com', 2 * MIN);
+  seed(s.DB, 'jane@example.com', 3 * MIN);
+  res = await post(baseFields(), s.env);
+  assert.equal(res.status, 429);
+  const msg = (await res.json()).message;
+  assert.match(msg, /3 times a day/);
+  assert.match(msg, /tomorrow/);
+  assert.equal(geminiCalls().length, 0);
+  assert.equal(zeptoCalls().length, 0);
+  fx.calls.length = 0;
+
+  // Ratings older than 24 hours no longer count against the limit.
+  s = setupEnv();
+  seed(s.DB, 'jane@example.com', 25 * HOUR);
+  seed(s.DB, 'jane@example.com', 26 * HOUR);
+  seed(s.DB, 'jane@example.com', 27 * HOUR);
+  res = await post(baseFields(), s.env);
+  assert.equal(res.status, 200);
+});
+
+test('endpoint: guard — the site cap defaults to 100 ratings a day', async () => {
   const { DB, env } = setupEnv();
   const now = new Date().toISOString();
-  DB.raw.prepare('INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)').run('jane@example.com', 5, now);
-  let res = await post(baseFields(), env);
-  assert.equal(res.status, 429);
-  assert.match((await res.json()).message, /last 7 days/);
-  assert.equal(geminiCalls().length, 0);
-
   const ins = DB.raw.prepare('INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)');
   for (let i = 0; i < 100; i++) ins.run(`user${i}@example.com`, 5, now);
-  res = await post(baseFields({ email: 'other@example.com' }), env);
+  const res = await post(baseFields({ email: 'other@example.com' }), env);
   assert.equal(res.status, 429);
   assert.match((await res.json()).message, /tomorrow/);
+  assert.equal(geminiCalls().length, 0);
+});
+
+test('endpoint: guard — RATE_CV_SITE_CAP overrides the site cap; junk falls back to 100', async () => {
+  const seed = (DB, n) => {
+    const now = new Date().toISOString();
+    const ins = DB.raw.prepare('INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)');
+    for (let i = 0; i < n; i++) ins.run(`user${i}@example.com`, 5, now);
+  };
+
+  // A lower cap binds earlier than the default.
+  let s = setupEnv();
+  s.env.RATE_CV_SITE_CAP = '3';
+  seed(s.DB, 3);
+  let res = await post(baseFields({ email: 'other@example.com' }), s.env);
+  assert.equal(res.status, 429);
+
+  // A higher cap lets the 101st rating of the day through.
+  s = setupEnv();
+  s.env.RATE_CV_SITE_CAP = '250';
+  seed(s.DB, 100);
+  res = await post(baseFields({ email: 'other@example.com' }), s.env);
+  assert.equal(res.status, 200);
+
+  // A value that is not a positive number is ignored — default 100.
+  s = setupEnv();
+  s.env.RATE_CV_SITE_CAP = 'lots';
+  seed(s.DB, 100);
+  res = await post(baseFields({ email: 'other@example.com' }), s.env);
+  assert.equal(res.status, 429);
 });
 
 test('endpoint: validation — bad email, bad type, oversize, unreadable, honeypot', async () => {
@@ -538,7 +639,7 @@ test('endpoint: a garbled PDF gets its own honest 422 and is never scored', asyn
   assert.match(data.message, /garbled/);
   assert.match(data.message, /DOCX/);
   assert.equal(geminiCalls().length, 0);
-  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
+  assert.equal(zeptoCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
 
@@ -574,9 +675,40 @@ test('endpoint: a broken environment still returns JSON 500, never an uncaught t
 });
 
 test('sendResultEmail: a malformed rating returns an error string, never throws', async () => {
-  const r = await sendResultEmail('test-brevo', 'jane@example.com', null, {});
+  const r = await sendResultEmail('test-zepto', 'jane@example.com', null, {});
   assert.match(r, /^error/);
-  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
+  assert.equal(zeptoCalls().length, 0);
+});
+
+test('sendResultEmail: a missing token is a send failure — error string, no API call', async () => {
+  const rating = parseRating(RATING_JSON);
+  assert.match(await sendResultEmail('', 'jane@example.com', rating, {}), /^error/);
+  assert.match(await sendResultEmail(undefined, 'jane@example.com', rating, {}), /^error/);
+  assert.equal(zeptoCalls().length, 0);
+});
+
+test('endpoint: missing ZEPTOMAIL_API_KEY — scored, but the email fails and nothing is stored', async () => {
+  // Same user-facing behaviour as any other send failure: HTTP 502
+  // with the "email did not go out" message, and no D1 row (the row
+  // is only written after a successful send).
+  const { DB, env } = setupEnv();
+  delete env.ZEPTOMAIL_API_KEY;
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 502);
+  assert.match((await res.json()).message, /email did not go out/);
+  assert.equal(geminiCalls().length, 1);
+  assert.equal(zeptoCalls().length, 0);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
+});
+
+test('endpoint: a ZeptoMail send error — 502 and nothing is stored', async () => {
+  mockBehavior.zeptoStatus = 500;
+  const { DB, env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 502);
+  assert.match((await res.json()).message, /Nothing was saved/);
+  assert.equal(zeptoCalls().length, 1);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
 
 test('endpoint: missing GEMINI_API_KEY fails gracefully and stores nothing', async () => {
@@ -599,7 +731,7 @@ test('endpoint: preview host validates but scores, saves and sends nothing', asy
   const res = await rateCv({ request, env, params: {}, waitUntil: () => {} });
   assert.equal(res.status, 200);
   assert.equal(geminiCalls().length, 0);
-  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
+  assert.equal(zeptoCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
 
@@ -695,11 +827,11 @@ test('endpoint: target fields reach the scorer and the email, and are never stor
   const promptSent = geminiCalls()[0].body.contents[0].parts[0].text;
   assert.ok(promptSent.includes('Target job: "Retail Sales Associate"'));
   assert.ok(promptSent.includes('Target companies: "international, 51–100"'));
-  const mail = brevoCalls('/v3/smtp/email');
+  const mail = zeptoCalls();
   assert.equal(mail.length, 1);
-  assert.match(mail[0].body.textContent, /Scored against your target: Retail Sales Associate — target companies: international, 51–100/);
-  assert.match(mail[0].body.htmlContent, /Scored against your target/);
-  assert.ok(!/next time, add the job you want/.test(mail[0].body.textContent), 'no tip line when a target was given');
+  assert.match(mail[0].body.textbody, /Scored against your target: Retail Sales Associate — target companies: international, 51–100/);
+  assert.match(mail[0].body.htmlbody, /Scored against your target/);
+  assert.ok(!/next time, add the job you want/.test(mail[0].body.textbody), 'no tip line when a target was given');
   const rows = DB.raw.prepare('SELECT * FROM cv_ratings').all();
   assert.equal(rows.length, 1);
   assert.ok(!JSON.stringify(rows).includes('Retail Sales Associate'), 'target text must never be stored in D1');
@@ -767,12 +899,12 @@ test('endpoint: no target -> general prompt, and the email carries the sharper-n
   assert.equal(res.status, 200);
   const promptSent = geminiCalls()[0].body.contents[0].parts[0].text;
   assert.ok(!promptSent.includes('APPLICANT TARGET'));
-  const mail = brevoCalls('/v3/smtp/email');
+  const mail = zeptoCalls();
   assert.equal(mail.length, 1);
-  assert.match(mail[0].body.textContent, /next time, add the job you want/);
-  assert.match(mail[0].body.textContent, /sharper/);
-  assert.match(mail[0].body.htmlContent, /next time, add the job you want/);
-  assert.ok(!/Scored against your target/.test(mail[0].body.textContent + mail[0].body.htmlContent));
+  assert.match(mail[0].body.textbody, /next time, add the job you want/);
+  assert.match(mail[0].body.textbody, /sharper/);
+  assert.match(mail[0].body.htmlbody, /next time, add the job you want/);
+  assert.ok(!/Scored against your target/.test(mail[0].body.textbody + mail[0].body.htmlbody));
 });
 
 test('renderResultEmail: target line when a target was given, tip line when not', () => {
@@ -820,14 +952,14 @@ test('fallback: Gemini 429 -> Groq scores end to end, email never names a provid
   assert.match(groq[0].body.messages[0].content, /Retail Sales Associate/);
 
   // Same flow after scoring: email sent, score computed from verdicts.
-  const mail = brevoCalls('/v3/smtp/email');
+  const mail = zeptoCalls();
   assert.equal(mail.length, 1);
   assert.match(mail[0].body.subject, /7\/10/);
   // The email must not say which provider scored the CV. (The generic
   // "paste it into ChatGPT, Claude or Gemini" line is pre-existing copy
   // about rewriting tools, not a scoring attribution.)
-  assert.ok(!/groq/i.test(mail[0].body.htmlContent + mail[0].body.textContent));
-  assert.ok(!/scored by|rated by|powered by/i.test(mail[0].body.htmlContent + mail[0].body.textContent),
+  assert.ok(!/groq/i.test(mail[0].body.htmlbody + mail[0].body.textbody));
+  assert.ok(!/scored by|rated by|powered by/i.test(mail[0].body.htmlbody + mail[0].body.textbody),
     'the result email must not name the scoring provider');
   const rows = DB.raw.prepare('SELECT * FROM cv_ratings').all();
   assert.equal(rows.length, 1);
@@ -840,7 +972,7 @@ test('fallback: unusable Gemini output also falls back to Groq', async () => {
   const res = await post(baseFields(), env);
   assert.equal(res.status, 200);
   assert.equal(groqCalls().length, 1);
-  assert.equal(brevoCalls('/v3/smtp/email').length, 1);
+  assert.equal(zeptoCalls().length, 1);
 });
 
 test('fallback: when Gemini works, Groq is never called', async () => {
@@ -858,7 +990,7 @@ test('fallback: both providers fail -> polite 502, nothing emailed or stored', a
   assert.equal(res.status, 502);
   assert.match((await res.json()).message, /Nothing was saved/);
   assert.equal(groqCalls().length, 1);
-  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
+  assert.equal(zeptoCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
 
@@ -869,6 +1001,6 @@ test('fallback: GROQ_API_KEY absent -> fallback skipped, Gemini failure stands',
   const res = await post(baseFields(), env);
   assert.equal(res.status, 502);
   assert.equal(groqCalls().length, 0);
-  assert.equal(brevoCalls('/v3/smtp/email').length, 0);
+  assert.equal(zeptoCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
