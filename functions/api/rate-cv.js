@@ -190,6 +190,8 @@ async function handlePost(context, wantsJson) {
     return reply(wantsJson, false, 'We could not read any text from that file. If it is a scanned or image-only PDF, please upload the original DOCX or a text-based PDF instead.', 422);
   }
   if (probe === 'gate') return probeReply({ probe: 'gate-ok' }); // PROBE:
+  if (probe === 'early502') return reply(wantsJson, false, 'probe-early-502-marker', 502); // PROBE:
+  if (probe === 'early500') return reply(wantsJson, false, 'probe-early-500-marker', 500); // PROBE:
 
   // Preview / non-production: validated, but no scoring, no D1, no email.
   if (!isProduction(request)) {
@@ -285,7 +287,7 @@ async function handlePost(context, wantsJson) {
 }
 
 // PROBE: begin probe helpers
-const PROBE_STAGES = new Set(['gate', 'limits', 'scoring', 'send']); // PROBE:
+const PROBE_STAGES = new Set(['gate', 'limits', 'scoring', 'send', 'early502', 'early500']); // PROBE:
 function probeReply(body) { // PROBE:
   return new Response(JSON.stringify(body), { // PROBE:
     status: 200, // PROBE:
