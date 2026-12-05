@@ -104,6 +104,7 @@ const RATING_JSON = JSON.stringify({
 //   geminiText / groqText     — answer 200 with this model output
 //   groqThrows                — the Groq fetch throws (network error)
 //   zeptoStatus               — ZeptoMail answers with this HTTP status
+//   zeptoBody                 — ZeptoMail answers with this body text
 let mockBehavior = {};
 
 function mockFetchAll() {
@@ -129,8 +130,8 @@ function mockFetchAll() {
         choices: [{ message: { content: mockBehavior.groqText ?? RATING_JSON } }],
       }), { status: 200 });
     }
-    if (u.includes('api.zeptomail.com')) {
-      if (mockBehavior.zeptoStatus) return new Response('zepto error', { status: mockBehavior.zeptoStatus });
+    if (u.includes('cpaas.zoho.com')) {
+      if (mockBehavior.zeptoStatus) return new Response(mockBehavior.zeptoBody ?? 'zepto error', { status: mockBehavior.zeptoStatus });
       // The documented success shape (Zoho CPaaS API reference).
       return new Response(JSON.stringify({
         data: [{ code: 'EM_104', additional_info: [], message: 'OK' }],
@@ -175,7 +176,7 @@ function setupEnv() {
 }
 
 const brevoCalls = (path) => fx.calls.filter((c) => c.url.includes('api.brevo.com' + path));
-const zeptoCalls = () => fx.calls.filter((c) => c.url.includes('api.zeptomail.com'));
+const zeptoCalls = () => fx.calls.filter((c) => c.url.includes('cpaas.zoho.com'));
 const geminiCalls = () => fx.calls.filter((c) => c.url.includes('generativelanguage'));
 const groqCalls = () => fx.calls.filter((c) => c.url.includes('api.groq.com'));
 
@@ -464,7 +465,7 @@ test('endpoint: happy path scores, emails from cv@ via ZeptoMail, records email+
   // subject, htmlbody, textbody.
   const mail = zeptoCalls();
   assert.equal(mail.length, 1);
-  assert.equal(mail[0].url, 'https://api.zeptomail.com/v1.1/email');
+  assert.equal(mail[0].url, 'https://cpaas.zoho.com/v1.1/email');
   assert.equal(mail[0].init.method, 'POST');
   assert.equal(mail[0].init.headers.Authorization, 'Zoho-enczapikey test-zepto');
   assert.equal(mail[0].body.from.address, 'cv@medjayjobs.com');
@@ -709,6 +710,42 @@ test('endpoint: a ZeptoMail send error — 502 and nothing is stored', async () 
   assert.match((await res.json()).message, /Nothing was saved/);
   assert.equal(zeptoCalls().length, 1);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
+});
+
+test('sendResultEmail: a non-2xx response puts Zoho\'s error body in the returned string, truncated', async () => {
+  const rating = parseRating(RATING_JSON);
+  mockBehavior.zeptoStatus = 401;
+  mockBehavior.zeptoBody = '{"code":"UNAUTHORIZED","message":"Invalid API key for this agent"}';
+  const r = await sendResultEmail('test-zepto', 'jane@example.com', rating, {});
+  assert.equal(r, 'error 401: {"code":"UNAUTHORIZED","message":"Invalid API key for this agent"}');
+
+  // A long body is cut to 300 characters of detail.
+  mockBehavior.zeptoBody = 'x'.repeat(500);
+  const r2 = await sendResultEmail('test-zepto', 'jane@example.com', rating, {});
+  assert.equal(r2, `error 401: ${'x'.repeat(300)}`);
+});
+
+test('endpoint: Zoho\'s error detail reaches the server log, never the visitor response', async () => {
+  mockBehavior.zeptoStatus = 401;
+  mockBehavior.zeptoBody = '{"code":"UNAUTHORIZED","message":"Invalid API key for this agent"}';
+  const { env } = setupEnv();
+  const lines = [];
+  const origLog = console.log;
+  console.log = (...args) => lines.push(args.join(' '));
+  let res;
+  try {
+    res = await post(baseFields(), env);
+  } finally {
+    console.log = origLog;
+  }
+  assert.equal(res.status, 502);
+  const data = await res.json();
+  assert.match(data.message, /email did not go out/);
+  assert.ok(!JSON.stringify(data).includes('Invalid API key'), 'Zoho detail must not leak to the visitor');
+  const logged = lines.find((l) => l.includes('[rate-cv] result email failed:'));
+  assert.ok(logged, 'the send failure is logged');
+  assert.ok(logged.includes('error 401:'), 'the log carries the status');
+  assert.ok(logged.includes('Invalid API key for this agent'), 'the log carries Zoho\'s error body');
 });
 
 test('endpoint: missing GEMINI_API_KEY fails gracefully and stores nothing', async () => {
