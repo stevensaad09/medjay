@@ -58,7 +58,7 @@
 //                    without it, a Gemini failure is just a failure.
 //   ZEPTOMAIL_API_KEY — the Send Mail Token of the MEDJAY-CV-Rating
 //                    mail agent in Zoho CPaaS (ZeptoMail); sends the
-//                    result email. Without it the send fails (502 to
+//                    result email. Without it the send fails (500 to
 //                    the visitor, nothing recorded), like any send error.
 //   BREVO_API_KEY  — already set for /api/subscribe and /api/course-lead;
 //                    here it only powers the consent list adds.
@@ -245,11 +245,14 @@ async function handlePost(context, wantsJson) {
     rating = await scoreCv(env.GEMINI_API_KEY, env.GROQ_API_KEY, cvText, target);
   } catch (err) {
     console.log(`[rate-cv] scoring failed${err && err.status ? ` (HTTP ${err.status})` : ''}.`);
-    return reply(wantsJson, false, 'Scoring hit a problem. Nothing was saved — please try again in a few minutes.', 502);
+    // Cloudflare replaces 502 responses from this function with its own
+    // plain "error code: 502" page (visitor never sees our message), so
+    // handled failures use 500, which passes through untouched.
+    return reply(wantsJson, false, 'Scoring hit a problem. Nothing was saved — please try again in a few minutes.', 500);
   }
   if (!rating) {
     console.log('[rate-cv] scoring returned unusable output.');
-    return reply(wantsJson, false, 'Scoring hit a problem. Nothing was saved — please try again in a few minutes.', 502);
+    return reply(wantsJson, false, 'Scoring hit a problem. Nothing was saved — please try again in a few minutes.', 500);
   }
   if (probe === 'scoring') return probeReply({ probe: 'scoring-ok', score: rating.score }); // PROBE:
 
@@ -259,7 +262,7 @@ async function handlePost(context, wantsJson) {
   if (probe === 'send') return probeReply({ probe: 'send-done', result: sent }); // PROBE: returns whatever sendResultEmail gave, ok or not; skips D1 insert + Brevo
   if (sent !== 'ok') {
     console.log(`[rate-cv] result email failed: ${sent}.`);
-    return reply(wantsJson, false, 'We scored your CV but the email did not go out. Nothing was saved — please try again in a few minutes.', 502);
+    return reply(wantsJson, false, 'We scored your CV but the email did not go out. Nothing was saved — please try again in a few minutes.', 500);
   }
 
   try {

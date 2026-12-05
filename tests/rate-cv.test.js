@@ -691,24 +691,24 @@ test('sendResultEmail: a missing token is a send failure — error string, no AP
 });
 
 test('endpoint: missing ZEPTOMAIL_API_KEY — scored, but the email fails and nothing is stored', async () => {
-  // Same user-facing behaviour as any other send failure: HTTP 502
+  // Same user-facing behaviour as any other send failure: HTTP 500
   // with the "email did not go out" message, and no D1 row (the row
   // is only written after a successful send).
   const { DB, env } = setupEnv();
   delete env.ZEPTOMAIL_API_KEY;
   const res = await post(baseFields(), env);
-  assert.equal(res.status, 502);
+  assert.equal(res.status, 500);
   assert.match((await res.json()).message, /email did not go out/);
   assert.equal(geminiCalls().length, 1);
   assert.equal(zeptoCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
 
-test('endpoint: a ZeptoMail send error — 502 and nothing is stored', async () => {
+test('endpoint: a ZeptoMail send error — 500 and nothing is stored', async () => {
   mockBehavior.zeptoStatus = 500;
   const { DB, env } = setupEnv();
   const res = await post(baseFields(), env);
-  assert.equal(res.status, 502);
+  assert.equal(res.status, 500);
   assert.match((await res.json()).message, /Nothing was saved/);
   assert.equal(zeptoCalls().length, 1);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
@@ -727,6 +727,25 @@ test('sendResultEmail: a non-2xx response puts Zoho\'s error body in the returne
   assert.equal(r2, `error 401: ${'x'.repeat(300)}`);
 });
 
+test('sendResultEmail: token pasted with the "Zoho-enczapikey" prefix or stray whitespace sends the same header as the clean token', async () => {
+  const rating = parseRating(RATING_JSON);
+  const variants = [
+    'test-zepto',
+    'Zoho-enczapikey test-zepto',
+    'zoho-ENCZAPIKEY   test-zepto',
+    '  test-zepto\n',
+    '\n\tZoho-enczapikey test-zepto \r\n',
+  ];
+  for (const key of variants) {
+    assert.equal(await sendResultEmail(key, 'jane@example.com', rating, {}), 'ok');
+  }
+  const mail = zeptoCalls();
+  assert.equal(mail.length, variants.length);
+  for (const call of mail) {
+    assert.equal(call.init.headers.Authorization, 'Zoho-enczapikey test-zepto');
+  }
+});
+
 test('endpoint: Zoho\'s error detail reaches the server log, never the visitor response', async () => {
   mockBehavior.zeptoStatus = 401;
   mockBehavior.zeptoBody = '{"code":"UNAUTHORIZED","message":"Invalid API key for this agent"}';
@@ -740,7 +759,7 @@ test('endpoint: Zoho\'s error detail reaches the server log, never the visitor r
   } finally {
     console.log = origLog;
   }
-  assert.equal(res.status, 502);
+  assert.equal(res.status, 500);
   const data = await res.json();
   assert.match(data.message, /email did not go out/);
   assert.ok(!JSON.stringify(data).includes('Invalid API key'), 'Zoho detail must not leak to the visitor');
@@ -1021,12 +1040,12 @@ test('fallback: when Gemini works, Groq is never called', async () => {
   assert.equal(groqCalls().length, 0);
 });
 
-test('fallback: both providers fail -> polite 502, nothing emailed or stored', async () => {
+test('fallback: both providers fail -> polite 500, nothing emailed or stored', async () => {
   mockBehavior.geminiStatus = 500;
   mockBehavior.groqStatus = 503;
   const { DB, env } = setupEnv();
   const res = await post(baseFields(), env);
-  assert.equal(res.status, 502);
+  assert.equal(res.status, 500);
   assert.match((await res.json()).message, /Nothing was saved/);
   assert.equal(groqCalls().length, 1);
   assert.equal(zeptoCalls().length, 0);
@@ -1038,7 +1057,7 @@ test('fallback: GROQ_API_KEY absent -> fallback skipped, Gemini failure stands',
   const { DB, env } = setupEnv();
   delete env.GROQ_API_KEY;
   const res = await post(baseFields(), env);
-  assert.equal(res.status, 502);
+  assert.equal(res.status, 500);
   assert.equal(groqCalls().length, 0);
   assert.equal(zeptoCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
