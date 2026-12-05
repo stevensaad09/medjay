@@ -95,6 +95,9 @@ export async function onRequestPost(context) {
 
 async function handlePost(context, wantsJson) {
   const { request, env } = context;
+  // PROBE: stage-probe mode. Unknown/absent X-Probe values leave probe null = normal behaviour.
+  const probeRaw = String(request.headers.get('X-Probe') || '').trim().toLowerCase(); // PROBE:
+  const probe = PROBE_STAGES.has(probeRaw) ? probeRaw : null; // PROBE:
 
   let form;
   try {
@@ -186,6 +189,7 @@ async function handlePost(context, wantsJson) {
     }
     return reply(wantsJson, false, 'We could not read any text from that file. If it is a scanned or image-only PDF, please upload the original DOCX or a text-based PDF instead.', 422);
   }
+  if (probe === 'gate') return probeReply({ probe: 'gate-ok' }); // PROBE:
 
   // Preview / non-production: validated, but no scoring, no D1, no email.
   if (!isProduction(request)) {
@@ -229,6 +233,7 @@ async function handlePost(context, wantsJson) {
     console.log('[rate-cv] guard check failed (is migrations/0006_cv_ratings.sql applied?)');
     return reply(wantsJson, false, 'Something went wrong. Please try again later.', 500);
   }
+  if (probe === 'limits') return probeReply({ probe: 'limits-ok' }); // PROBE:
 
   // Gemini scores first; on any failure scoreCv retries automatically
   // with Groq (same rubric, score computed server-side either way).
@@ -244,10 +249,12 @@ async function handlePost(context, wantsJson) {
     console.log('[rate-cv] scoring returned unusable output.');
     return reply(wantsJson, false, 'Scoring hit a problem. Nothing was saved — please try again in a few minutes.', 502);
   }
+  if (probe === 'scoring') return probeReply({ probe: 'scoring-ok', score: rating.score }); // PROBE:
 
   // The email IS the product: send first, and only record the rating
   // (which starts the daily guards) once the email actually went out.
   const sent = await sendResultEmail(env.ZEPTOMAIL_API_KEY, email, rating, { newsletter: consentNewsletter, target });
+  if (probe === 'send') return probeReply({ probe: 'send-done', result: sent }); // PROBE: returns whatever sendResultEmail gave, ok or not; skips D1 insert + Brevo
   if (sent !== 'ok') {
     console.log(`[rate-cv] result email failed: ${sent}.`);
     return reply(wantsJson, false, 'We scored your CV but the email did not go out. Nothing was saved — please try again in a few minutes.', 502);
@@ -276,6 +283,16 @@ async function handlePost(context, wantsJson) {
 
   return reply(wantsJson, true, 'Your rating is on its way to your email.', 200);
 }
+
+// PROBE: begin probe helpers
+const PROBE_STAGES = new Set(['gate', 'limits', 'scoring', 'send']); // PROBE:
+function probeReply(body) { // PROBE:
+  return new Response(JSON.stringify(body), { // PROBE:
+    status: 200, // PROBE:
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, // PROBE:
+  }); // PROBE:
+} // PROBE:
+// PROBE: end probe helpers
 
 function reply(wantsJson, ok, message, status) {
   if (wantsJson) {
