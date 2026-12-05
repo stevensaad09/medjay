@@ -328,10 +328,12 @@ export function renderResultEmail(rating, { newsletter = false, target = null } 
   };
 }
 
-// Sends the rating email via the ZeptoMail API (Zoho CPaaS):
-// POST https://api.zeptomail.com/v1.1/email with the mail agent's
-// Send Mail Token as "Authorization: Zoho-enczapikey <token>". The
-// request/response shape follows Zoho's official API reference
+// Sends the rating email via the ZeptoMail API. This account is a
+// Zoho CPaaS account, so the host is the one shown in the mail
+// agent's own SMTP/API sample code: POST https://cpaas.zoho.com/v1.1/email
+// with the mail agent's Send Mail Token as
+// "Authorization: Zoho-enczapikey <token>". The request/response
+// shape follows Zoho's official API reference
 // (zoho.com/cpaas/help/api/email-sending.html): from {address, name},
 // to [{email_address: {address}}], subject, htmlbody, textbody; a
 // successful send answers HTTP 201 with a "message": "OK" body.
@@ -344,7 +346,7 @@ export async function sendResultEmail(apiKey, to, rating, opts) {
   try {
     if (!apiKey) return 'error unconfigured';
     const mail = renderResultEmail(rating, opts);
-    const res = await fetch('https://api.zeptomail.com/v1.1/email', {
+    const res = await fetch('https://cpaas.zoho.com/v1.1/email', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -359,7 +361,17 @@ export async function sendResultEmail(apiKey, to, rating, opts) {
         textbody: mail.textContent,
       }),
     });
-    return res.ok ? 'ok' : `error ${res.status}`;
+    if (res.ok) return 'ok';
+    // Diagnostics: keep Zoho's own error body (truncated) in the
+    // returned string. The endpoint only logs this string — visitors
+    // always get a fixed message — so the body never leaks to them.
+    let detail = '';
+    try {
+      detail = (await res.text()).slice(0, 300);
+    } catch (err) {
+      detail = '';
+    }
+    return detail ? `error ${res.status}: ${detail}` : `error ${res.status}`;
   } catch (err) {
     return 'error network';
   }
