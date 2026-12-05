@@ -455,7 +455,8 @@
 
       <p hidden aria-hidden="true"><label>Leave this field empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>
 
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAEdGei9y6nHiNLdP"></div>
+      <!-- TEMP: Turnstile removed for diagnosis, restore after -->
+      <!-- <div class="cf-turnstile" data-sitekey="0x4AAAAAAEdGei9y6nHiNLdP"></div> -->
 
       <button type="submit" id="cv-submit">Rate my CV — free</button>
       <p class="cv-status" id="cv-status" role="status" aria-live="polite"></p>
@@ -546,7 +547,8 @@
   </div>
 </footer>
 
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<!-- TEMP: Turnstile removed for diagnosis, restore after -->
+<!-- <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script> -->
 <script>
   const revealEls = document.querySelectorAll('.reveal');
   const io = new IntersectionObserver((entries)=>{
@@ -619,11 +621,14 @@
     e.preventDefault();
     const status = document.getElementById('cv-status');
     const btn = document.getElementById('cv-submit');
+    // TEMP: Turnstile removed for diagnosis, restore after (uncomment this gate).
+    /*
     const token = cvForm.querySelector('[name="cf-turnstile-response"]');
     if(!token || !token.value){
       status.textContent = 'Please complete the quick human check and try again.';
       return;
     }
+    */
     const file = cvFile.files && cvFile.files[0];
     const body = new FormData(cvForm);
     if(isPdf(file) && file.size > MAX_CV_BYTES){

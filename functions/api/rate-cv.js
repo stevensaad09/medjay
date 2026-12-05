@@ -153,7 +153,10 @@ async function handlePost(context, wantsJson) {
     }
   }
 
-  const turnstile = await verifyTurnstile(request, env, form.get('cf-turnstile-response'));
+  // TEMP-DIAG: Turnstile siteverify bypassed for end-to-end diagnosis (owner-ordered).
+  // Restore by replacing the next line with:
+  //   const turnstile = await verifyTurnstile(request, env, form.get('cf-turnstile-response'));
+  const turnstile = 'ok'; // TEMP-DIAG
   if (turnstile === 'missing') {
     return reply(wantsJson, false, 'Please complete the quick human check and try again.', 400);
   }
