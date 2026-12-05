@@ -342,6 +342,14 @@ export function renderResultEmail(rating, { newsletter = false, target = null } 
 // any other. Returns 'ok' or an 'error …' string; never throws — the
 // render is inside the try too, so a malformed rating cannot escape
 // as an uncaught throw either.
+// The CPaaS page shows the token as "Zoho-enczapikey ********", so a
+// pasted secret may carry that literal prefix or stray whitespace /
+// newlines. Trim, then strip ONE leading case-insensitive prefix.
+// A clean token comes back unchanged.
+export function normalizeZeptoToken(apiKey) {
+  return String(apiKey).trim().replace(/^Zoho-enczapikey\s+/i, '').trim();
+}
+
 export async function sendResultEmail(apiKey, to, rating, opts) {
   try {
     if (!apiKey) return 'error unconfigured';
@@ -351,7 +359,7 @@ export async function sendResultEmail(apiKey, to, rating, opts) {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'Authorization': `Zoho-enczapikey ${apiKey}`,
+        'Authorization': `Zoho-enczapikey ${normalizeZeptoToken(apiKey)}`,
       },
       body: JSON.stringify({
         from: { address: SENDER.email, name: SENDER.name },
