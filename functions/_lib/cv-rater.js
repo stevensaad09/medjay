@@ -1,5 +1,5 @@
 // Rate Your CV: the fixed rubric, the Gemini scoring call and the
-// Brevo result email. Not a route: exports no onRequest handlers.
+// ZeptoMail result email. Not a route: exports no onRequest handlers.
 //
 // The rubric is FIXED (approved plan, 3 Dec 2026): 10 criteria, one
 // point each, score out of 10. The score is computed here from the
@@ -9,7 +9,12 @@
 //   GEMINI_API_KEY — created by Steven in Google AI Studio.
 //   GROQ_API_KEY   — created by Steven in the Groq console. Optional:
 //                    without it there is simply no fallback (see scoreCv).
-//   BREVO_API_KEY  — the same key the other endpoints already use.
+//   ZEPTOMAIL_API_KEY — the Send Mail Token of the MEDJAY-CV-Rating
+//                    mail agent in Zoho CPaaS (ZeptoMail); it sends
+//                    the result email from cv@medjayjobs.com.
+//   BREVO_API_KEY  — the same key the other endpoints already use;
+//                    here it ONLY adds consented emails to Brevo
+//                    lists (see addToList) — never the result email.
 //
 // Brevo lists (consent is per list; see functions/api/rate-cv.js):
 //   58 — MEDJAY Jobs Newsletter (jobs newsletter checkbox)
@@ -323,21 +328,35 @@ export function renderResultEmail(rating, { newsletter = false, target = null } 
   };
 }
 
-// Sends the rating email via Brevo transactional. Returns 'ok' or an
-// 'error …' string; never throws — the render is inside the try too,
-// so a malformed rating cannot escape as an uncaught throw either.
+// Sends the rating email via the ZeptoMail API (Zoho CPaaS):
+// POST https://api.zeptomail.com/v1.1/email with the mail agent's
+// Send Mail Token as "Authorization: Zoho-enczapikey <token>". The
+// request/response shape follows Zoho's official API reference
+// (zoho.com/cpaas/help/api/email-sending.html): from {address, name},
+// to [{email_address: {address}}], subject, htmlbody, textbody; a
+// successful send answers HTTP 201 with a "message": "OK" body.
+// There is NO Brevo fallback for this email — Brevo only handles the
+// consent list adds below. A missing token is a send failure like
+// any other. Returns 'ok' or an 'error …' string; never throws — the
+// render is inside the try too, so a malformed rating cannot escape
+// as an uncaught throw either.
 export async function sendResultEmail(apiKey, to, rating, opts) {
   try {
+    if (!apiKey) return 'error unconfigured';
     const mail = renderResultEmail(rating, opts);
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    const res = await fetch('https://api.zeptomail.com/v1.1/email', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'api-key': apiKey },
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': `Zoho-enczapikey ${apiKey}`,
+      },
       body: JSON.stringify({
-        sender: SENDER,
-        to: [{ email: to }],
+        from: { address: SENDER.email, name: SENDER.name },
+        to: [{ email_address: { address: to } }],
         subject: mail.subject,
-        htmlContent: mail.htmlContent,
-        textContent: mail.textContent,
+        htmlbody: mail.htmlContent,
+        textbody: mail.textContent,
       }),
     });
     return res.ok ? 'ok' : `error ${res.status}`;
