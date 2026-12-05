@@ -21,6 +21,9 @@ export const MAX_CV_BYTES = 5 * 1024 * 1024;
 const MIN_TEXT_CHARS = 100;
 // What the scorer sees; longer CVs are cut so one request stays cheap.
 export const MAX_CV_TEXT_CHARS = 40000;
+// The most browser-extracted text (`cv_text`) the endpoint accepts.
+// Longer submissions are refused outright, never truncated.
+export const MAX_CV_TEXT_INPUT_CHARS = 60000;
 
 export function cvFileKind(fileName) {
   const name = String(fileName || '').toLowerCase();
@@ -49,6 +52,22 @@ export async function extractCvText(fileName, arrayBuffer) {
     wrapped.code = 'unreadable';
     throw wrapped;
   }
+  return gateCvText(text, kind);
+}
+
+// Text the visitor's browser already extracted from their PDF (the
+// form's `cv_text` field). The server does no file work at all; the
+// text goes through the very same gate as a server-extracted PDF, so
+// junk or near-empty text is refused exactly as it would be from the
+// file. Throws the same 'unreadable' / 'garbled' errors.
+export function gateBrowserPdfText(text) {
+  return gateCvText(text, 'pdf');
+}
+
+// The one readability gate, shared by every path: normalise, refuse
+// too-little text, refuse mostly-junk PDF text, cut to what the scorer
+// sees.
+function gateCvText(text, kind) {
   text = normalize(text);
   if (text.length < MIN_TEXT_CHARS) {
     const err = new Error('Too little extractable text');
