@@ -559,7 +559,62 @@
   }, {threshold:0.12});
   revealEls.forEach(el=>io.observe(el));
 
+  // PDF CVs are read HERE, in the visitor's browser, with PDF.js, and
+  // only their text is sent (field cv_text, no file). Parsing PDFs on
+  // the server burned the Worker CPU budget and got requests killed.
+  // DOCX and TXT still upload as files. PDF.js is pinned to one
+  // version (module + worker from the same release; the legacy build
+  // for wider browser support) and only loaded once a PDF is chosen.
+  const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/';
+  const MAX_CV_BYTES = 5 * 1024 * 1024;
+  let pdfjsPromise = null;
+  function loadPdfjs(){
+    if(!pdfjsPromise){
+      pdfjsPromise = import(PDFJS_BASE + 'legacy/build/pdf.min.mjs').then((lib)=>{
+        lib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'legacy/build/pdf.worker.min.mjs';
+        return lib;
+      });
+      // A failed load (offline, blocked CDN) may be retried next time.
+      pdfjsPromise.catch(()=>{ pdfjsPromise = null; });
+    }
+    return pdfjsPromise;
+  }
+  const isPdf = (file)=> !!file && /\.pdf$/i.test(file.name || '');
+  async function pdfToText(file){
+    const lib = await loadPdfjs();
+    const task = lib.getDocument({
+      data: new Uint8Array(await file.arrayBuffer()),
+      cMapUrl: PDFJS_BASE + 'cmaps/',
+      cMapPacked: true,
+      isEvalSupported: false
+    });
+    try{
+      const doc = await task.promise;
+      const pages = [];
+      for(let i = 1; i <= doc.numPages; i++){
+        const page = await doc.getPage(i);
+        const content = await page.getTextContent();
+        let text = '';
+        for(const item of content.items){
+          if(typeof item.str === 'string'){
+            text += item.str;
+            if(item.hasEOL) text += '\n';
+          }
+        }
+        pages.push(text);
+        page.cleanup();
+      }
+      return pages.join('\n');
+    } finally {
+      task.destroy();
+    }
+  }
+
   const cvForm = document.getElementById('cv-form');
+  const cvFile = document.getElementById('cv-file');
+  cvFile.addEventListener('change', ()=>{
+    if(isPdf(cvFile.files && cvFile.files[0])) loadPdfjs().catch(()=>{});
+  });
   cvForm.addEventListener('submit', async (e)=>{
     e.preventDefault();
     const status = document.getElementById('cv-status');
@@ -569,12 +624,36 @@
       status.textContent = 'Please complete the quick human check and try again.';
       return;
     }
+    const file = cvFile.files && cvFile.files[0];
+    const body = new FormData(cvForm);
+    if(isPdf(file) && file.size > MAX_CV_BYTES){
+      status.textContent = 'That file is over 5 MB. Please upload a smaller CV.';
+      return;
+    }
     btn.disabled = true;
     status.textContent = 'Reading your CV and scoring it — this can take up to a minute.';
+    if(isPdf(file)){
+      let text = '';
+      // A stalled CDN or a pathological PDF must not leave the button
+      // stuck: give up after 45 s and offer the DOCX route instead.
+      try{
+        text = await Promise.race([
+          pdfToText(file),
+          new Promise((_, reject)=> setTimeout(()=> reject(new Error('timeout')), 45000))
+        ]);
+      }catch(err){ text = ''; }
+      if(!text.trim()){
+        status.textContent = 'We could not read the text in that PDF here. Please upload your CV as a DOCX file instead.';
+        btn.disabled = false;
+        return;
+      }
+      body.delete('cv');
+      body.set('cv_text', text);
+    }
     try{
       const res = await fetch('/api/rate-cv', {
         method: 'POST',
-        body: new FormData(cvForm),
+        body: body,
         headers: { 'Accept': 'application/json' }
       });
       const data = await res.json().catch(()=>({}));

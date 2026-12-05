@@ -1041,3 +1041,204 @@ test('fallback: GROQ_API_KEY absent -> fallback skipped, Gemini failure stands',
   assert.equal(zeptoCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
+
+// ------------------------------------------- browser-extracted PDF text
+// PDFs are read in the visitor's browser with PDF.js and only their
+// text is posted (field cv_text, no file), so the Worker never parses
+// PDF bytes. The text path must run the same gate and the identical
+// pipeline as a file upload; the file path is untouched.
+
+function textFields(extra = {}) {
+  const f = baseFields(extra);
+  delete f.cv;
+  if (!('cv_text' in extra)) f.cv_text = CV_TEXT;
+  return f;
+}
+
+const ratingRows = (DB) => DB.raw.prepare('SELECT * FROM cv_ratings').all();
+
+test('rate-your-cv page: PDF.js is pinned, lazy-loaded for PDFs only, and sends cv_text', () => {
+  const h = read('job-seekers/rate-your-cv/index.html');
+  // One pinned release for both the module and its worker.
+  const pins = [...h.matchAll(/pdfjs-dist@([0-9.]+)\//g)].map((m) => m[1]);
+  assert.ok(pins.length >= 1);
+  assert.ok(pins.every((v) => v === '6.5.438'), 'every PDF.js URL uses the same pinned version');
+  assert.match(h, /legacy\/build\/pdf\.min\.mjs/);
+  assert.match(h, /legacy\/build\/pdf\.worker\.min\.mjs/);
+  // Never loaded up front: no <script> tag for it, only a dynamic import().
+  assert.ok(!/<script[^>]+pdfjs-dist/.test(h), 'PDF.js must not load with the page');
+  assert.match(h, /import\(PDFJS_BASE/);
+  assert.match(h, /body\.delete\('cv'\)/);
+  assert.match(h, /body\.set\('cv_text', text\)/);
+  // The status flow and the DOCX fallback message are both there.
+  assert.ok(h.includes('Reading your CV and scoring it — this can take up to a minute.'));
+  assert.match(h, /Please upload your CV as a DOCX file instead\./);
+  // The file input itself still accepts all three types.
+  assert.ok(h.includes('accept=".pdf,.docx,.txt"'));
+});
+
+test('text path: cv_text scores, emails and records a row — no file needed', async () => {
+  const { DB, env } = setupEnv();
+  const res = await post(textFields(), env);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true, message: 'Your rating is on its way to your email.' });
+  assert.equal(geminiCalls().length, 1);
+  assert.equal(zeptoCalls().length, 1);
+  assert.equal(zeptoCalls()[0].body.to[0].email_address.address, 'jane@example.com');
+  const rows = ratingRows(DB);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].email, 'jane@example.com');
+  assert.equal(rows[0].score, 7);
+  assert.ok(!JSON.stringify(rows).includes('Retail'), 'no CV text in D1');
+});
+
+test('text path: identical scoring request and email to the file path for the same CV', async () => {
+  const target = { target_job: 'Store Manager', target_companies: 'international retail, 51–100', consent_newsletter: '1', consent_courses: '1' };
+  let s = setupEnv();
+  assert.equal((await post(baseFields(target), s.env)).status, 200);
+  const fileGemini = geminiCalls()[0].body;
+  const fileMail = zeptoCalls()[0].body;
+  const fileLists = brevoCalls('/v3/contacts').map((c) => c.body.listIds);
+  fx.calls.length = 0;
+
+  s = setupEnv();
+  assert.equal((await post(textFields(target), s.env)).status, 200);
+  assert.deepEqual(geminiCalls()[0].body, fileGemini, 'same prompt, target block included');
+  assert.deepEqual(zeptoCalls()[0].body, fileMail, 'same email');
+  assert.deepEqual(brevoCalls('/v3/contacts').map((c) => c.body.listIds), fileLists, 'same list adds');
+  assert.ok(JSON.stringify(fileGemini).includes('Store Manager'));
+});
+
+test('text path: garbled or near-empty text gets exactly the file path\'s 422s, never scored', async () => {
+  // Garbled: same text as the junk PDF fixture.
+  let s = setupEnv();
+  const fileRes = await post(baseFields({ cv: new File([pdfJunkBytes()], 'cv.pdf') }), s.env);
+  s = setupEnv();
+  const textRes = await post(textFields({ cv_text: JUNK }), s.env);
+  assert.equal(textRes.status, 422);
+  assert.equal(fileRes.status, 422);
+  assert.deepEqual(await textRes.json(), await fileRes.json());
+
+  // Mostly junk with a little real text still trips the readability gate.
+  s = setupEnv();
+  const mostlyJunk = await post(textFields({ cv_text: `Jane Doe ${JUNK}${JUNK}` }), s.env);
+  assert.equal(mostlyJunk.status, 422);
+  assert.match((await mostlyJunk.json()).message, /garbled/);
+
+  // Too little text: same 422 as an empty PDF upload.
+  s = setupEnv();
+  const emptyFile = await post(baseFields({ cv: new File([pdfBytes('')], 'cv.pdf') }), s.env);
+  s = setupEnv();
+  const shortText = await post(textFields({ cv_text: 'Jane Doe, sales.' }), s.env);
+  assert.equal(shortText.status, 422);
+  assert.deepEqual(await shortText.json(), await emptyFile.json());
+
+  assert.equal(geminiCalls().length, 0);
+  assert.equal(zeptoCalls().length, 0);
+  assert.equal(ratingRows(s.DB).length, 0);
+});
+
+test('text path: empty / whitespace cv_text is refused like a missing file', async () => {
+  for (const cv_text of ['', '   \n\t  ']) {
+    const { DB, env } = setupEnv();
+    const res = await post(textFields({ cv_text }), env);
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { ok: false, message: 'Please choose your CV file.' });
+    assert.equal(ratingRows(DB).length, 0);
+  }
+  // Neither a file nor cv_text: unchanged response.
+  const { env } = setupEnv();
+  const none = baseFields();
+  delete none.cv;
+  const res = await post(none, env);
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).message, 'Please choose your CV file.');
+  assert.equal(geminiCalls().length, 0);
+  assert.equal(fx.calls.filter((c) => c.url.includes('turnstile')).length, 0, 'refused before Turnstile');
+});
+
+test('text path: over 60,000 characters is rejected, never truncated', async () => {
+  const filler = (n) => (CV_TEXT + '\n').repeat(Math.ceil(n / (CV_TEXT.length + 1))).slice(0, n);
+  let s = setupEnv();
+  const over = await post(textFields({ cv_text: filler(60001) }), s.env);
+  assert.equal(over.status, 400);
+  const data = await over.json();
+  assert.equal(data.ok, false);
+  assert.match(data.message, /60,000 characters/);
+  assert.equal(geminiCalls().length, 0);
+  assert.equal(zeptoCalls().length, 0);
+  assert.equal(fx.calls.filter((c) => c.url.includes('turnstile')).length, 0, 'refused before Turnstile');
+  assert.equal(ratingRows(s.DB).length, 0);
+
+  // Exactly at the cap is accepted.
+  s = setupEnv();
+  const at = await post(textFields({ cv_text: filler(60000) }), s.env);
+  assert.equal(at.status, 200);
+  assert.equal(ratingRows(s.DB).length, 1);
+});
+
+test('text path: 3-per-email and the site cap are enforced exactly as for files', async () => {
+  const seed = (DB, email, n, msAgo = 60 * 1000) => {
+    const ins = DB.raw.prepare('INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)');
+    for (let i = 0; i < n; i++) ins.run(email(i), 5, new Date(Date.now() - msAgo).toISOString());
+  };
+
+  // Per email: a 4th rating in 24 hours is refused with the same message.
+  let s = setupEnv();
+  seed(s.DB, () => 'jane@example.com', 3);
+  const fileRes = await post(baseFields(), s.env);
+  s = setupEnv();
+  seed(s.DB, () => 'jane@example.com', 3);
+  const textRes = await post(textFields(), s.env);
+  assert.equal(textRes.status, 429);
+  assert.deepEqual(await textRes.json(), await fileRes.json());
+  assert.equal(geminiCalls().length, 0);
+
+  // A text rating counts toward the limit like any other.
+  s = setupEnv();
+  for (let i = 0; i < 3; i++) assert.equal((await post(textFields(), s.env)).status, 200);
+  assert.equal((await post(textFields(), s.env)).status, 429);
+  assert.equal((await post(baseFields(), s.env)).status, 429, 'shared with the file path');
+
+  // Site cap.
+  fx.calls.length = 0;
+  s = setupEnv();
+  s.env.RATE_CV_SITE_CAP = '3';
+  seed(s.DB, (i) => `user${i}@example.com`, 3);
+  const capped = await post(textFields({ email: 'other@example.com' }), s.env);
+  assert.equal(capped.status, 429);
+  assert.match((await capped.json()).message, /all used up/);
+  assert.equal(geminiCalls().length, 0);
+});
+
+test('text path: Turnstile still gates it, and preview hosts score nothing', async () => {
+  let s = setupEnv();
+  const bad = await post(textFields({ 'cf-turnstile-response': 'bad' }), s.env);
+  assert.equal(bad.status, 403);
+  assert.equal(geminiCalls().length, 0);
+
+  s = setupEnv();
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(textFields())) fd.set(k, v);
+  const request = new Request('https://abc123.medjay.pages.dev/api/rate-cv', {
+    method: 'POST', body: fd, headers: { Accept: 'application/json' },
+  });
+  const res = await rateCv({ request, env: s.env, params: {}, waitUntil: () => {} });
+  assert.equal(res.status, 200);
+  assert.equal(geminiCalls().length, 0);
+  assert.equal(zeptoCalls().length, 0);
+  assert.equal(ratingRows(s.DB).length, 0);
+});
+
+test('text path: a file in the request wins — cv_text alongside it is ignored', async () => {
+  const { env } = setupEnv();
+  // Junk cv_text with a good file: the file is what gets read and scored.
+  const res = await post(baseFields({ cv_text: JUNK }), env);
+  assert.equal(res.status, 200);
+  assert.ok(JSON.stringify(geminiCalls()[0].body).includes('Increased basket size by 18%'));
+  // And a bad file is still refused on its own terms, whatever cv_text says.
+  const { env: env2 } = setupEnv();
+  const bad = await post(baseFields({ cv: new File(['x'.repeat(200)], 'cv.exe'), cv_text: CV_TEXT }), env2);
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).message, 'Please upload a PDF, DOCX or TXT file.');
+});

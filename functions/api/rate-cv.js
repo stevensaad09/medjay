@@ -3,7 +3,16 @@
 //
 // "Rate Your CV" (Job Seekers section, Phase 2). The form on
 // /job-seekers/rate-your-cv/ posts multipart form data:
-//   cv                 — the CV file (PDF, DOCX or TXT, max 5 MB)
+//   cv                 — the CV file (DOCX or TXT, max 5 MB; a PDF
+//                        is still accepted here too, see cv_text)
+//   cv_text            — instead of `cv`: the text of a PDF CV, already
+//                        extracted in the visitor's browser with PDF.js
+//                        (max 60,000 characters). The page sends this
+//                        for every PDF so the server never parses PDF
+//                        bytes: PDF parsing here burned the Free plan's
+//                        Worker CPU budget and got requests killed
+//                        mid-flight. The text runs through the same
+//                        readability gate as a server-extracted PDF.
 //   email              — where the rating is sent
 //   target_job         — optional: the job the applicant WANTS (their
 //                        target title, not the current one), max 80 chars
@@ -13,7 +22,8 @@
 //   consent_courses    — "1" when the free courses box was ticked
 //   cf-turnstile-response, plus a hidden honeypot "website".
 //
-// Flow: validate -> Turnstile -> extract the CV text IN MEMORY ->
+// Flow: validate -> Turnstile -> extract the CV text IN MEMORY (or
+// gate the browser-extracted cv_text) ->
 // guards -> score against the fixed rubric (Gemini first, Groq as the
 // automatic fallback when Gemini fails) -> email the result from
 // cv@medjayjobs.com via ZeptoMail -> record email + score + date in
@@ -21,7 +31,7 @@
 // (58 = jobs newsletter, 57 = free courses list — still Brevo lists,
 // added via the Brevo API; only the result email moved to ZeptoMail).
 //
-// PRIVACY: the uploaded file and its text are never stored anywhere —
+// PRIVACY: the uploaded file, any cv_text and the CV text are never stored anywhere —
 // no D1, no KV, no logs. D1 keeps only email, score and date
 // (table cv_ratings, migrations/0006_cv_ratings.sql). The two target
 // fields are applicant context for the scoring prompt and the result
@@ -36,8 +46,8 @@
 // for. A tick subscribes the email to that box's list only; no tick,
 // no subscription.
 //
-// On preview / non-production hosts the request is validated (file
-// included) but nothing is scored, saved or sent — the normal success
+// On preview / non-production hosts the request is validated (file or
+// cv_text included) but nothing is scored, saved or sent — the normal success
 // response is returned, as with /api/course-lead.
 //
 // SETUP REQUIRED (one-time, Cloudflare dashboard, Pages project ->
@@ -57,7 +67,7 @@
 //   TURNSTILE_SECRET_KEY — already set for the exam endpoints.
 // And migrations/0006_cv_ratings.sql must be run on D1 once.
 
-import { extractCvText, cvFileKind, MAX_CV_BYTES } from '../_lib/cv-extract.js';
+import { extractCvText, gateBrowserPdfText, cvFileKind, MAX_CV_BYTES, MAX_CV_TEXT_INPUT_CHARS } from '../_lib/cv-extract.js';
 import { scoreCv, sendResultEmail, addToList, NEWSLETTER_LIST_ID, COURSES_LIST_ID } from '../_lib/cv-rater.js';
 import { verifyTurnstile } from '../_lib/turnstile.js';
 import { isProduction, logSkippedWrite } from '../_lib/env.js';
@@ -95,6 +105,7 @@ async function handlePost(context, wantsJson) {
 
   const email = String(form.get('email') || '').trim().toLowerCase();
   const file = form.get('cv');
+  const browserText = form.get('cv_text');
   const consentNewsletter = form.get('consent_newsletter') === '1';
   const consentCourses = form.get('consent_courses') === '1';
   const honeypot = String(form.get('website') || '').trim();
@@ -115,14 +126,31 @@ async function handlePost(context, wantsJson) {
   if (!isValidEmail(email)) {
     return reply(wantsJson, false, 'Please enter a valid email address.', 400);
   }
-  if (!file || typeof file === 'string' || typeof file.arrayBuffer !== 'function') {
-    return reply(wantsJson, false, 'Please choose your CV file.', 400);
-  }
-  if (!cvFileKind(file.name)) {
-    return reply(wantsJson, false, 'Please upload a PDF, DOCX or TXT file.', 400);
-  }
-  if (file.size > MAX_CV_BYTES) {
-    return reply(wantsJson, false, 'That file is over 5 MB. Please upload a smaller CV.', 400);
+  // Two ways in: a file upload (unchanged), or — only when no file
+  // came with the request — the text of a PDF the browser already
+  // extracted. Both then share every later step.
+  const hasFile = !!file && typeof file !== 'string' && typeof file.arrayBuffer === 'function';
+  const textPath = !hasFile && typeof browserText === 'string';
+  if (textPath) {
+    if (!browserText.trim()) {
+      return reply(wantsJson, false, 'Please choose your CV file.', 400);
+    }
+    // Counted with line breaks as one character each: multipart form
+    // encoding turns every "\n" the browser sends into "\r\n", which
+    // must not push a CV over the cap.
+    if (browserText.replace(/\r\n?/g, '\n').length > MAX_CV_TEXT_INPUT_CHARS) {
+      return reply(wantsJson, false, 'That CV is too long to rate — its text is over 60,000 characters. Please upload a shorter CV.', 400);
+    }
+  } else {
+    if (!hasFile) {
+      return reply(wantsJson, false, 'Please choose your CV file.', 400);
+    }
+    if (!cvFileKind(file.name)) {
+      return reply(wantsJson, false, 'Please upload a PDF, DOCX or TXT file.', 400);
+    }
+    if (file.size > MAX_CV_BYTES) {
+      return reply(wantsJson, false, 'That file is over 5 MB. Please upload a smaller CV.', 400);
+    }
   }
 
   const turnstile = await verifyTurnstile(request, env, form.get('cf-turnstile-response'));
@@ -138,9 +166,14 @@ async function handlePost(context, wantsJson) {
   }
 
   // Extract in memory. The bytes and text are never stored or logged.
+  // Browser-extracted PDF text skips extraction but not the gate: it
+  // is held to the same readability check as a server-read PDF, and
+  // fails with the same 422s below.
   let cvText;
   try {
-    cvText = await extractCvText(file.name, await file.arrayBuffer());
+    cvText = textPath
+      ? gateBrowserPdfText(browserText)
+      : await extractCvText(file.name, await file.arrayBuffer());
   } catch (err) {
     if (err && err.code === 'type') {
       return reply(wantsJson, false, 'Please upload a PDF, DOCX or TXT file.', 400);
