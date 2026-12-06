@@ -110,6 +110,7 @@ const RATING_JSON = JSON.stringify({
 //   zohoTokenBody             — token refresh answers 200 with this JSON object
 //   campaignsStatus           — listsubscribe answers with this JSON "status" value
 //   campaignsThrows           — the listsubscribe fetch throws (network error)
+//   campaignsBody             — listsubscribe answers 200 with this raw body text (e.g. non-JSON)
 let mockBehavior = {};
 
 function mockFetchAll() {
@@ -150,6 +151,7 @@ function mockFetchAll() {
     }
     if (u.startsWith('https://campaigns.zoho.com/api/v1.1/json/listsubscribe')) {
       if (mockBehavior.campaignsThrows) throw new Error('network down');
+      if (mockBehavior.campaignsBody !== undefined) return new Response(mockBehavior.campaignsBody, { status: 200 });
       const status = mockBehavior.campaignsStatus ?? 'success';
       return new Response(JSON.stringify({ status, message: 'mock', code: status === 'success' ? '0' : '2501' }), { status: 200 });
     }
@@ -670,6 +672,8 @@ test('addToCampaignsList: "success" in any case is true; anything else false', a
   }
   mockBehavior = { campaignsThrows: true };
   assert.equal(await addToCampaignsList(s.env, 'courses', 'a@example.com'), false);
+  mockBehavior = { campaignsBody: '<html>not json</html>' };
+  assert.equal(await addToCampaignsList(s.env, 'jobs', 'a@example.com'), false);
 });
 
 test('endpoint: DOCX upload works end to end', async () => {
