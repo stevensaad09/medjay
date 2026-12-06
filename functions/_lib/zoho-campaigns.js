@@ -41,14 +41,25 @@ async function readRow(env) {
   }
 }
 
-// Returns a Zoho access token string, or null on any failure.
-export async function getZohoAccessToken(env) {
+// Zoho-supplied strings (status / message / error code) for the
+// diagnostic only; capped, and never a token (token values are not in
+// error bodies, and redactSecrets strips them anyway).
+function zohoString(v) {
+  if (typeof v === 'string') return v.slice(0, 300);
+  if (typeof v === 'number') return String(v);
+  return null;
+}
+
+// The token refresh with its outcome. { token } on success, else
+// { token: null, http, zoho_status, zoho_message }. Never throws.
+async function refreshAccessToken(env) {
+  const fail = (http = null, zoho_status = null, zoho_message = null) => ({ token: null, http, zoho_status, zoho_message });
   try {
-    if (cached && Date.now() < cached.expiresAt) return cached.token;
+    if (cached && Date.now() < cached.expiresAt) return { token: cached.token, http: null, zoho_status: null, zoho_message: null };
     cached = null;
-    if (!env || !env.ZOHO_CLIENT_ID || !env.ZOHO_CLIENT_SECRET) return null;
+    if (!env || !env.ZOHO_CLIENT_ID || !env.ZOHO_CLIENT_SECRET) return fail(null, null, 'ZOHO_CLIENT_ID / ZOHO_CLIENT_SECRET missing');
     const row = await readRow(env);
-    if (!row || !row.refresh_token) return null;
+    if (!row || !row.refresh_token) return fail(null, null, 'no stored refresh token');
     const res = await fetch(TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -59,18 +70,25 @@ export async function getZohoAccessToken(env) {
         client_secret: env.ZOHO_CLIENT_SECRET,
       }).toString(),
     });
-    if (!res.ok) return null;
     const data = await res.json().catch(() => null);
+    const errStatus = redactSecrets(data ? zohoString(data.status) : null, row.refresh_token, env);
+    const errMessage = redactSecrets(data ? (zohoString(data.error) ?? zohoString(data.message)) : 'non-JSON response', row.refresh_token, env);
+    if (!res.ok) return fail(res.status, errStatus, errMessage);
     const token = data && typeof data.access_token === 'string' ? data.access_token : '';
-    if (!token) return null;
+    if (!token) return fail(res.status, errStatus, errMessage ?? 'no access_token');
     const expiresIn = Number(data.expires_in);
     const lifeMs = (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600) * 1000;
     // A lifetime shorter than the margin is used once and not cached.
     if (lifeMs > EXPIRY_MARGIN_MS) cached = { token, expiresAt: Date.now() + lifeMs - EXPIRY_MARGIN_MS };
-    return token;
+    return { token, http: res.status, zoho_status: null, zoho_message: null };
   } catch (err) {
-    return null;
+    return fail(null, null, 'request failed');
   }
+}
+
+// Returns a Zoho access token string, or null on any failure.
+export async function getZohoAccessToken(env) {
+  return (await refreshAccessToken(env)).token;
 }
 
 // 'jobs' -> CAMPAIGNS_JOBS_LISTKEY, else the stored jobs_listkey;
@@ -89,14 +107,21 @@ export async function resolveListKey(env, which) {
   }
 }
 
-// Subscribes one email to one Campaigns list. Call ONLY for a list
-// whose consent box was ticked. Returns true/false; never throws.
-export async function addToCampaignsList(env, which, email) {
+// The full list-add chain with its outcome — the ONE implementation
+// behind both addToCampaignsList and diagnoseAdd. Returns
+// { ok, stage: 'listkey'|'token'|'subscribe', http, zoho_status,
+// zoho_message }. No token value is ever placed in the result.
+async function runAdd(env, which, email) {
+  const out = (ok, stage, http = null, zoho_status = null, zoho_message = null) => ({ ok, stage, http, zoho_status, zoho_message });
+  let stage = 'listkey';
   try {
     const listkey = await resolveListKey(env, which);
-    if (!listkey) return false;
-    const token = await getZohoAccessToken(env);
-    if (!token) return false;
+    if (!listkey) return out(false, 'listkey', null, null, 'no list key');
+    stage = 'token';
+    const t = await refreshAccessToken(env);
+    if (!t.token) return out(false, 'token', t.http, t.zoho_status, t.zoho_message);
+    const token = t.token;
+    stage = 'subscribe';
     // listkey + email as specified. contactinfo / resfmt are what
     // Zoho's published listsubscribe reference documents as the
     // contact parameter and the response format, so both are sent too.
@@ -112,8 +137,39 @@ export async function addToCampaignsList(env, which, email) {
     });
     if (res.status === 401) cached = null; // token revoked/expired early
     const data = await res.json().catch(() => null);
-    return !!(data && typeof data.status === 'string' && data.status.toLowerCase() === 'success');
+    const ok = !!(data && typeof data.status === 'string' && data.status.toLowerCase() === 'success');
+    const zs = data ? zohoString(data.status) : null;
+    const zm = data ? (zohoString(data.message) ?? zohoString(data.code) ?? zohoString(data.error)) : 'non-JSON response';
+    return out(ok, 'subscribe', res.status, redactSecrets(zs, token, env), redactSecrets(zm, token, env));
+  } catch (err) {
+    return out(false, stage, null, null, 'request failed');
+  }
+}
+
+function redactSecrets(text, token, env) {
+  if (typeof text !== 'string') return text;
+  let s = text;
+  for (const secret of [token, env && env.ZOHO_CLIENT_SECRET]) {
+    if (secret && s.includes(secret)) s = s.split(secret).join('[redacted]');
+  }
+  return s;
+}
+
+// Subscribes one email to one Campaigns list. Call ONLY for a list
+// whose consent box was ticked. Returns true/false; never throws.
+export async function addToCampaignsList(env, which, email) {
+  try {
+    return (await runAdd(env, which, email)).ok;
   } catch (err) {
     return false;
   }
+}
+
+// TEMPORARY diagnostic (used by /api/zoho-exchange action "test-add"):
+// the same chain as addToCampaignsList, reporting where it stopped and
+// what Zoho said. { stage, zoho_status, zoho_message, http } — Zoho
+// status/message/error-code strings only, never a token value.
+export async function diagnoseAdd(env, which, email) {
+  const r = await runAdd(env, which, email);
+  return { stage: r.stage, zoho_status: r.zoho_status, zoho_message: r.zoho_message, http: r.http };
 }
