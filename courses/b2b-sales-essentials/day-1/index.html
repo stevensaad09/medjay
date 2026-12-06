@@ -980,6 +980,20 @@
   .day-nav{display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:stretch;}
   .day-nav .btn-ghost{flex:1 1 200px; text-align:center;}
   .day-nav-ctas{display:flex; gap:16px; flex-wrap:wrap; margin-top:24px;}
+
+  /* ---------- Watch on site (YouTube embed) ---------- */
+  .watch{margin:8px 0 4px; max-width:720px;}
+  .watch-frame{position:relative; aspect-ratio:16/9; background:#000; border:1px solid rgba(210,170,92,0.35); border-radius:10px; overflow:hidden;}
+  .watch-frame iframe{position:absolute; inset:0; width:100%; height:100%; border:0;}
+  .yt-facade{position:absolute; inset:0; width:100%; height:100%; padding:0; border:0; background:#000; cursor:pointer; display:block;}
+  .yt-facade img{width:100%; height:100%; object-fit:cover; display:block; opacity:0.85;}
+  .yt-facade .play{position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:68px; height:48px; border-radius:12px; background:rgba(180,20,20,0.92); display:flex; align-items:center; justify-content:center;}
+  .yt-facade .play::after{content:""; border-left:20px solid #fff; border-top:12px solid transparent; border-bottom:12px solid transparent; margin-left:4px;}
+  .yt-facade:hover .play{background:#e01e1e;}
+  .watch-parts{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
+  .part-btn{font:inherit; font-size:13.5px; padding:8px 14px; border-radius:999px; border:1px solid rgba(210,170,92,0.4); background:transparent; color:inherit; cursor:pointer;}
+  .part-btn.active{background:var(--gold-bright,#D2AA5C); color:#14100a; border-color:transparent; font-weight:600;}
+  .watch-note{font-size:13px; opacity:0.75; margin-top:10px;}
 </style>
 <noscript><style>.reveal{opacity:1; transform:none;}</style></noscript>
 </head>
@@ -1027,6 +1041,29 @@
         <li><a href="#how-to-use-this-guide">How to Use This Guide</a></li><li><a href="#today-s-objectives-kasu">Today&#x27;s Objectives (KASU)</a></li><li><a href="#research-before-you-speak-why-it-changes-everything">Research Before You Speak: Why It Changes Everything</a></li><li><a href="#read-the-business-model-how-this-company-makes-money">Read the Business Model: How This Company Makes Money</a></li><li><a href="#industry-pressures-what-is-changing-around-them">Industry Pressures: What Is Changing Around Them</a></li><li><a href="#build-your-target-account-list-choose-fewer-better">Build Your Target Account List: Choose Fewer, Better</a></li><li><a href="#turn-research-into-one-relevant-opening-reason">Turn Research Into One Relevant Opening Reason</a></li><li><a href="#apply-it-in-your-role">Apply It in Your Role</a></li><li><a href="#what-would-you-say">What Would You Say?</a></li><li><a href="#key-takeaways">Key Takeaways</a></li><li><a href="#quiz">Quiz</a></li><li><a href="#upskill-challenge">Upskill Challenge</a></li><li><a href="#model-answers">Model Answers</a></li><li><a href="#references">References</a></li>
       </ul>
     </nav>
+  </div>
+</section>
+
+<div class="watchline"></div>
+
+<section id="watch">
+  <div class="wrap">
+    <span class="eyebrow reveal">Watch the Lessons</span>
+    <h2 class="reveal" style="margin-top:16px;">Watch Day 1 — three parts</h2>
+    <div class="watch reveal">
+      <div class="watch-frame">
+        <button type="button" class="yt-facade" data-vid="21kBbHttxcs" aria-label="Play Day 1 Part 1">
+          <img src="https://i.ytimg.com/vi/21kBbHttxcs/hqdefault.jpg" alt="" loading="lazy">
+          <span class="play"></span>
+        </button>
+      </div>
+      <div class="watch-parts">
+          <button type="button" class="part-btn active" data-vid="21kBbHttxcs">Part 1: Research Before You Speak, and Read the Business Model</button>
+          <button type="button" class="part-btn" data-vid="qRhN6u7NPeQ">Part 2: Industry Pressures, Target Accounts, and One Opening Reason</button>
+          <button type="button" class="part-btn" data-vid="GGm3sXey9oU">Part 3: Know the Client: Research, Target Accounts</button>
+      </div>
+      <p class="watch-note">Free on this page — no sign-up. Videos also on YouTube.</p>
+    </div>
   </div>
 </section>
 
@@ -1189,6 +1226,32 @@
     });
   }, {threshold:0.12});
   revealEls.forEach(el=>io.observe(el));
+</script>
+
+
+<script>
+  document.querySelectorAll('.watch').forEach(function(watch){
+    var frame = watch.querySelector('.watch-frame');
+    var facade = watch.querySelector('.yt-facade');
+    var btns = watch.querySelectorAll('.part-btn');
+    function load(id){
+      frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0" title="Course lesson video" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+    }
+    facade.addEventListener('click', function(){ load(facade.dataset.vid); });
+    btns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        btns.forEach(function(b){ b.classList.remove('active'); });
+        btn.classList.add('active');
+        if(frame.querySelector('iframe')){ load(btn.dataset.vid); }
+        else{
+          facade.dataset.vid = btn.dataset.vid;
+          facade.setAttribute('aria-label','Play ' + btn.textContent.trim());
+          facade.querySelector('img').src = 'https://i.ytimg.com/vi/' + btn.dataset.vid + '/hqdefault.jpg';
+          load(btn.dataset.vid);
+        }
+      });
+    });
+  });
 </script>
 
 </body>
