@@ -107,8 +107,8 @@ export async function resolveListKey(env, which) {
   }
 }
 
-// The full list-add chain with its outcome — the ONE implementation
-// behind both addToCampaignsList and diagnoseAdd. Returns
+// The full list-add chain with its outcome — the implementation
+// behind addToCampaignsList. Returns
 // { ok, stage: 'listkey'|'token'|'subscribe', http, zoho_status,
 // zoho_message, body_head, final_url, content_type, redirected }. No
 // token value is ever placed in the result.
@@ -181,20 +181,4 @@ export async function addToCampaignsList(env, which, email) {
   } catch (err) {
     return false;
   }
-}
-
-// TEMPORARY diagnostic (used by /api/zoho-exchange action "test-add"):
-// the same chain as addToCampaignsList, reporting where it stopped and
-// what Zoho said. { stage, zoho_status, zoho_message, http, body_head,
-// final_url, content_type, redirected } — Zoho status/message/error-code
-// strings, the first 200 chars of the raw listsubscribe body, and the
-// listsubscribe response's final URL (200 chars) / content-type (100
-// chars) / redirected flag — all secret-redacted, never a token value.
-// The three response fields are null before the subscribe stage.
-export async function diagnoseAdd(env, which, email) {
-  const r = await runAdd(env, which, email);
-  return {
-    stage: r.stage, zoho_status: r.zoho_status, zoho_message: r.zoho_message, http: r.http, body_head: r.body_head,
-    final_url: r.final_url, content_type: r.content_type, redirected: r.redirected,
-  };
 }
