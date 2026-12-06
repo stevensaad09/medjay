@@ -18,6 +18,7 @@
 // functions/_lib/env.js), so the write only happens on medjay.pro.
 
 import { isProduction } from '../_lib/env.js';
+import { diagnoseAdd } from '../_lib/zoho-campaigns.js';
 
 const SERVICE = 'zoho_campaigns';
 const TOKEN_URL = 'https://accounts.zoho.com/oauth/v2/token';
@@ -90,6 +91,12 @@ async function handlePost({ request, env }) {
   } catch (err) {
     return json({ ok: false, message: 'invalid request' }, 400);
   }
+  // TEMPORARY diagnostic: {action:"test-add", which, email} runs the
+  // production list-add chain (lib diagnoseAdd) and reports where it
+  // stopped and what Zoho said. Zoho strings only — never a token.
+  if (body && typeof body === 'object' && body.action !== undefined) {
+    return await handleAction(body, env);
+  }
   const code = body && typeof body.code === 'string' ? body.code.trim() : '';
   if (!code) return json({ ok: false, message: 'code required' }, 400);
 
@@ -139,6 +146,20 @@ async function handlePost({ request, env }) {
 
   console.log(`[zoho-exchange] connected; jobs list key ${keys.jobs ? 'found' : 'not found'}, courses list key ${keys.courses ? 'found' : 'not found'}.`);
   return json({ ok: true }, 200);
+}
+
+async function handleAction(body, env) {
+  if (body.action !== 'test-add') return json({ ok: false, message: 'unknown action' }, 400);
+  const which = body.which;
+  if (which !== 'jobs' && which !== 'courses') return json({ ok: false, message: 'which must be jobs or courses' }, 400);
+  const email = typeof body.email === 'string' ? body.email.trim() : '';
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json({ ok: false, message: 'valid email required' }, 400);
+  }
+  const d = await diagnoseAdd(env, which, email);
+  const result = { stage: d.stage, zoho_status: d.zoho_status, zoho_message: d.zoho_message, http: d.http };
+  console.log(`[zoho-exchange] test-add ${which}: stage=${result.stage} http=${result.http} zoho_status=${result.zoho_status}.`);
+  return json(result, 200);
 }
 
 // Best effort: any failure leaves both keys null.

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { makeD1 } from './d1-shim.js';
 import { ctx } from './helpers.js';
 import { onRequestGet, onRequestPost } from '../functions/api/zoho-exchange.js';
+import { _resetZohoTokenCache } from '../functions/_lib/zoho-campaigns.js';
 
 const URL_ = 'https://medjay.pro/api/zoho-exchange';
 const ENV = (DB) => ({ DB, ZOHO_CLIENT_ID: 'test-client-id', ZOHO_CLIENT_SECRET: 'test-client-secret' });
@@ -25,6 +26,7 @@ let origFetch;
 let origLog;
 
 test.beforeEach(() => {
+  _resetZohoTokenCache();
   mock = {};
   calls = [];
   logs = [];
@@ -49,6 +51,11 @@ test.beforeEach(() => {
         ],
       };
       return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status: mock.listsStatus ?? 200 });
+    }
+    if (u.startsWith('https://campaigns.zoho.com/api/v1.1/json/listsubscribe')) {
+      if (mock.subThrows) throw new Error('network down');
+      const body = mock.subBody ?? { status: 'success', message: 'A confirmation email is sent to the user.', code: '0' };
+      return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status: mock.subStatus ?? 200 });
     }
     throw new Error('unexpected fetch ' + u);
   };
@@ -188,4 +195,98 @@ test('zoho-exchange: bad input, missing config and preview hosts store nothing',
   assert.equal((await post({ code: 'c' }, ENV(DB), 'https://abc.medjay.pages.dev/api/zoho-exchange')).status, 403);
   assert.equal(calls.length, 0);
   assert.equal(rows(DB).length, 0);
+});
+
+// ---- TEMPORARY diagnostic action: {action:"test-add", which, email} ----
+
+const STORED_REFRESH = 'stored-refresh-1000.def';
+function connectedDB() {
+  const DB = makeD1();
+  DB.raw.prepare('INSERT INTO oauth_tokens (service, refresh_token, jobs_listkey, courses_listkey, updated_at) VALUES (?, ?, ?, ?, ?)')
+    .run('zoho_campaigns', STORED_REFRESH, 'lk-jobs', 'lk-courses', '2026-12-01T00:00:00.000Z');
+  return DB;
+}
+const subCalls = () => calls.filter((c) => c.url.includes('/json/listsubscribe'));
+function assertNoTokensIn(text) {
+  assertNoSecretsIn(text);
+  assert.ok(!text.includes(STORED_REFRESH), 'stored refresh token leaked');
+  assert.ok(!text.includes('test-client-secret'), 'client secret leaked');
+}
+
+test('zoho-exchange test-add: returns Zoho status/message on a mocked listsubscribe error', async () => {
+  const DB = connectedDB();
+  const before = rows(DB);
+  mock.subBody = { status: 'error', message: 'Invalid list key', code: '2001' };
+  const res = await post({ action: 'test-add', which: 'jobs', email: 'probe@example.com' }, ENV(DB));
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.deepEqual(JSON.parse(text), { stage: 'subscribe', zoho_status: 'error', zoho_message: 'Invalid list key', http: 200 });
+  assertNoTokensIn(text);
+  assertNoTokensIn(logs.join('\n'));
+
+  // The SAME request addToCampaignsList makes: refresh with the stored
+  // token, then listsubscribe to the jobs list with the fresh access token.
+  assert.equal(tokenCalls().length, 1);
+  const form = new URLSearchParams(tokenCalls()[0].init.body);
+  assert.equal(form.get('grant_type'), 'refresh_token');
+  assert.equal(form.get('refresh_token'), STORED_REFRESH);
+  assert.equal(subCalls().length, 1);
+  const u = new URL(subCalls()[0].url);
+  assert.equal(u.searchParams.get('listkey'), 'lk-jobs');
+  assert.equal(u.searchParams.get('email'), 'probe@example.com');
+  assert.equal(u.searchParams.get('resfmt'), 'JSON');
+  assert.equal(subCalls()[0].init.method, 'POST');
+  assert.equal(subCalls()[0].init.headers.Authorization, `Zoho-oauthtoken ${SECRET_ACCESS}`);
+  assert.deepEqual(rows(DB), before, 'diagnostic never writes the token row');
+  assert.equal(listCalls().length, 0);
+});
+
+test('zoho-exchange test-add: HTTP error status and success are reported; courses uses its own list', async () => {
+  let DB = connectedDB();
+  mock.subStatus = 401;
+  mock.subBody = { status: 'error', code: 'INVALID_OAUTHTOKEN' };
+  let res = await post({ action: 'test-add', which: 'courses', email: 'probe@example.com' }, ENV(DB));
+  assert.deepEqual(await res.json(), { stage: 'subscribe', zoho_status: 'error', zoho_message: 'INVALID_OAUTHTOKEN', http: 401 });
+  assert.equal(new URL(subCalls()[0].url).searchParams.get('listkey'), 'lk-courses');
+
+  _resetZohoTokenCache();
+  mock = {};
+  DB = connectedDB();
+  res = await post({ action: 'test-add', which: 'jobs', email: 'probe@example.com' }, ENV(DB));
+  const text = await res.text();
+  assert.deepEqual(JSON.parse(text), { stage: 'subscribe', zoho_status: 'success', zoho_message: 'A confirmation email is sent to the user.', http: 200 });
+  assertNoTokensIn(text);
+});
+
+test('zoho-exchange test-add: stops at the token stage when the refresh fails', async () => {
+  for (const [name, m, expected] of [
+    ['200 + error body', { tokenBody: { error: 'invalid_code' } }, { stage: 'token', zoho_status: null, zoho_message: 'invalid_code', http: 200 }],
+    ['HTTP 400', { tokenStatus: 400, tokenBody: { error: 'invalid_client' } }, { stage: 'token', zoho_status: null, zoho_message: 'invalid_client', http: 400 }],
+    ['echoed secret is redacted', { tokenBody: { error: `bad ${STORED_REFRESH} test-client-secret` } }, { stage: 'token', zoho_status: null, zoho_message: 'bad [redacted] [redacted]', http: 200 }],
+  ]) {
+    _resetZohoTokenCache();
+    mock = m;
+    calls = [];
+    logs = [];
+    const res = await post({ action: 'test-add', which: 'jobs', email: 'probe@example.com' }, ENV(connectedDB()));
+    assert.equal(res.status, 200, name);
+    const text = await res.text();
+    assert.deepEqual(JSON.parse(text), expected, name);
+    assertNoTokensIn(text);
+    assertNoTokensIn(logs.join('\n'));
+    assert.equal(subCalls().length, 0, name);
+  }
+});
+
+test('zoho-exchange test-add: no stored row stops at listkey; bad input and preview hosts are rejected', async () => {
+  let res = await post({ action: 'test-add', which: 'jobs', email: 'probe@example.com' }, ENV(makeD1()));
+  assert.deepEqual(await res.json(), { stage: 'listkey', zoho_status: null, zoho_message: 'no list key', http: null });
+  assert.equal(calls.length, 0);
+
+  const DB = connectedDB();
+  assert.equal((await post({ action: 'nope' }, ENV(DB))).status, 400);
+  assert.equal((await post({ action: 'test-add', which: 'other', email: 'a@b.co' }, ENV(DB))).status, 400);
+  assert.equal((await post({ action: 'test-add', which: 'jobs', email: 'not-an-email' }, ENV(DB))).status, 400);
+  assert.equal((await post({ action: 'test-add', which: 'jobs', email: 'a@b.co' }, ENV(DB), 'https://abc.medjay.pages.dev/api/zoho-exchange')).status, 403);
+  assert.equal(calls.length, 0);
 });
