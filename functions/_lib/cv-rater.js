@@ -12,13 +12,9 @@
 //   ZEPTOMAIL_API_KEY — the Send Mail Token of the MEDJAY-CV-Rating
 //                    mail agent in Zoho CPaaS (ZeptoMail); it sends
 //                    the result email from cv@medjayjobs.com.
-//   BREVO_API_KEY  — the same key the other endpoints already use;
-//                    here it ONLY adds consented emails to Brevo
-//                    lists (see addToList) — never the result email.
 //
-// Brevo lists (consent is per list; see functions/api/rate-cv.js):
-//   58 — MEDJAY Jobs Newsletter (jobs newsletter checkbox)
-//   57 — MEDJAY Courses – Level 1 Leads (free courses checkbox)
+// The consent list adds live in functions/_lib/zoho-campaigns.js
+// (Zoho Campaigns); nothing in this file talks to Brevo.
 //
 // APPLICANT TARGET (optional, Step 2): the applicant may name the job
 // they want and the companies they want to apply to. The endpoint
@@ -50,8 +46,6 @@ export const RUBRIC = [
 const GEMINI_MODEL = 'gemini-3.6-flash';
 const GROQ_MODEL = 'llama-3.3-70b-versatile';
 const SCORE_TIMEOUT_MS = 30000;
-export const NEWSLETTER_LIST_ID = 58;
-export const COURSES_LIST_ID = 57;
 export const SENDER = { name: 'MEDJAY CV Review', email: 'cv@medjayjobs.com' };
 
 // The applicant target block, or '' when no target was given. The
@@ -337,8 +331,7 @@ export function renderResultEmail(rating, { newsletter = false, target = null } 
 // (zoho.com/cpaas/help/api/email-sending.html): from {address, name},
 // to [{email_address: {address}}], subject, htmlbody, textbody; a
 // successful send answers HTTP 201 with a "message": "OK" body.
-// There is NO Brevo fallback for this email — Brevo only handles the
-// consent list adds below. A missing token is a send failure like
+// There is NO fallback sender for this email. A missing token is a send failure like
 // any other. Returns 'ok' or an 'error …' string; never throws — the
 // render is inside the try too, so a malformed rating cannot escape
 // as an uncaught throw either.
@@ -380,24 +373,6 @@ export async function sendResultEmail(apiKey, to, rating, opts) {
       detail = '';
     }
     return detail ? `error ${res.status}: ${detail}` : `error ${res.status}`;
-  } catch (err) {
-    return 'error network';
-  }
-}
-
-// Adds the email to one Brevo list. Call ONLY for a list whose consent
-// box was ticked. Returns 'ok' or an 'error …' string; never throws.
-export async function addToList(apiKey, email, listId) {
-  try {
-    const res = await fetch('https://api.brevo.com/v3/contacts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'api-key': apiKey },
-      body: JSON.stringify({ email, listIds: [listId], updateEnabled: true }),
-    });
-    if (res.ok || res.status === 204) return 'ok';
-    const data = await res.json().catch(() => ({}));
-    if (data.code === 'duplicate_parameter') return 'ok';
-    return `error ${res.status}${data.code ? ' ' + data.code : ''}`;
   } catch (err) {
     return 'error network';
   }
