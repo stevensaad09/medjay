@@ -28,8 +28,8 @@
 // automatic fallback when Gemini fails) -> email the result from
 // cv@medjayjobs.com via ZeptoMail -> record email + score + date in
 // D1 -> subscribe the email ONLY to the lists whose box was ticked
-// (58 = jobs newsletter, 57 = free courses list — still Brevo lists,
-// added via the Brevo API; only the result email moved to ZeptoMail).
+// (Zoho Campaigns lists "MEDJAY Jobs" and "MEDJAY Courses", added via
+// the Campaigns API — see functions/_lib/zoho-campaigns.js).
 //
 // PRIVACY: the uploaded file, any cv_text and the CV text are never stored anywhere —
 // no D1, no KV, no logs. D1 keeps only email, score and date
@@ -60,15 +60,20 @@
 //                    mail agent in Zoho CPaaS (ZeptoMail); sends the
 //                    result email. Without it the send fails (500 to
 //                    the visitor, nothing recorded), like any send error.
-//   BREVO_API_KEY  — already set for /api/subscribe and /api/course-lead;
-//                    here it only powers the consent list adds.
+//   ZOHO_CLIENT_ID / ZOHO_CLIENT_SECRET — Zoho Self Client credentials
+//                    for the Campaigns consent list adds. The refresh
+//                    token lives in D1 table oauth_tokens (stored once
+//                    via /api/zoho-exchange). Optional overrides:
+//                    CAMPAIGNS_JOBS_LISTKEY, CAMPAIGNS_COURSES_LISTKEY.
+//                    Brevo is not used anywhere in this endpoint.
 //   RATE_CV_SITE_CAP — optional: max ratings per day across the site.
 //                    Defaults to 100 when unset or not a positive number.
 //   TURNSTILE_SECRET_KEY — already set for the exam endpoints.
 // And migrations/0006_cv_ratings.sql must be run on D1 once.
 
 import { extractCvText, gateBrowserPdfText, cvFileKind, MAX_CV_BYTES, MAX_CV_TEXT_INPUT_CHARS } from '../_lib/cv-extract.js';
-import { scoreCv, sendResultEmail, addToList, NEWSLETTER_LIST_ID, COURSES_LIST_ID } from '../_lib/cv-rater.js';
+import { scoreCv, sendResultEmail } from '../_lib/cv-rater.js';
+import { addToCampaignsList } from '../_lib/zoho-campaigns.js';
 import { verifyTurnstile } from '../_lib/turnstile.js';
 import { isProduction, logSkippedWrite } from '../_lib/env.js';
 
@@ -201,9 +206,8 @@ async function handlePost(context, wantsJson) {
   }
   // No hard pre-check for the email keys any more: the result email
   // goes out via ZeptoMail and a missing ZEPTOMAIL_API_KEY is a send
-  // failure like any other (see sendResultEmail), while BREVO_API_KEY
-  // now only powers the consent list adds at the end, whose failures
-  // have never failed a rating.
+  // failure like any other (see sendResultEmail), and the Zoho
+  // Campaigns consent list adds at the end never fail a rating.
 
   // Guards: up to 3 ratings per email per rolling 24 hours, and a
   // site-wide daily cap (env RATE_CV_SITE_CAP, default 100).
@@ -263,15 +267,16 @@ async function handlePost(context, wantsJson) {
     console.log('[rate-cv] could not record the rating row after a successful send.');
   }
 
-  // Subscriptions: each tick stands alone, and a Brevo problem here
-  // never fails a rating that has already been delivered.
+  // Subscriptions: each tick stands alone, and a Campaigns problem
+  // here never fails a rating that has already been delivered
+  // (addToCampaignsList never throws; it only returns false).
   if (consentNewsletter) {
-    const r = await addToList(env.BREVO_API_KEY, email, NEWSLETTER_LIST_ID);
-    if (r !== 'ok') console.log(`[rate-cv] newsletter subscribe failed: ${r}.`);
+    const ok = await addToCampaignsList(env, 'jobs', email);
+    if (!ok) console.log('[rate-cv] newsletter subscribe failed.');
   }
   if (consentCourses) {
-    const r = await addToList(env.BREVO_API_KEY, email, COURSES_LIST_ID);
-    if (r !== 'ok') console.log(`[rate-cv] courses subscribe failed: ${r}.`);
+    const ok = await addToCampaignsList(env, 'courses', email);
+    if (!ok) console.log('[rate-cv] courses subscribe failed.');
   }
 
   return reply(wantsJson, true, 'Your rating is on its way to your email.', 200);

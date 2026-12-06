@@ -1,7 +1,7 @@
 // For Rate Your CV (Job Seekers Phase 2): the page, the two-box
 // consent, text extraction, the /api/rate-cv endpoint, its guards,
-// the ZeptoMail result email and the Brevo list wiring. No live
-// Gemini, ZeptoMail or Brevo calls: fetch is mocked.
+// the ZeptoMail result email and the Zoho Campaigns list wiring. No live
+// Gemini, ZeptoMail or Zoho calls: fetch is mocked.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,6 +15,7 @@ import { onRequestPost as rateCv } from '../functions/api/rate-cv.js';
 import { onRequestGet as sitemap } from '../functions/sitemap.xml.js';
 import { extractCvText, parseToUnicodeCMap, textReadability } from '../functions/_lib/cv-extract.js';
 import { parseRating, RUBRIC, sendResultEmail, buildScoringPrompt, renderResultEmail } from '../functions/_lib/cv-rater.js';
+import { _resetZohoTokenCache, addToCampaignsList, getZohoAccessToken, resolveListKey } from '../functions/_lib/zoho-campaigns.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -105,6 +106,10 @@ const RATING_JSON = JSON.stringify({
 //   groqThrows                — the Groq fetch throws (network error)
 //   zeptoStatus               — ZeptoMail answers with this HTTP status
 //   zeptoBody                 — ZeptoMail answers with this body text
+//   zohoTokenStatus           — accounts.zoho.com token refresh answers with this HTTP status
+//   zohoTokenBody             — token refresh answers 200 with this JSON object
+//   campaignsStatus           — listsubscribe answers with this JSON "status" value
+//   campaignsThrows           — the listsubscribe fetch throws (network error)
 let mockBehavior = {};
 
 function mockFetchAll() {
@@ -139,6 +144,15 @@ function mockFetchAll() {
         request_id: 'req-test',
       }), { status: 201 });
     }
+    if (u.startsWith('https://accounts.zoho.com/oauth/v2/token')) {
+      if (mockBehavior.zohoTokenStatus) return new Response('{"error":"invalid_code"}', { status: mockBehavior.zohoTokenStatus });
+      return new Response(JSON.stringify(mockBehavior.zohoTokenBody ?? { access_token: 'test-access', expires_in: 3600, token_type: 'Bearer' }), { status: 200 });
+    }
+    if (u.startsWith('https://campaigns.zoho.com/api/v1.1/json/listsubscribe')) {
+      if (mockBehavior.campaignsThrows) throw new Error('network down');
+      const status = mockBehavior.campaignsStatus ?? 'success';
+      return new Response(JSON.stringify({ status, message: 'mock', code: status === 'success' ? '0' : '2501' }), { status: 200 });
+    }
     if (u.includes('api.brevo.com')) return new Response('{}', { status: 201 });
     throw new Error('unexpected fetch ' + u);
   };
@@ -146,7 +160,7 @@ function mockFetchAll() {
 }
 
 let fx;
-test.beforeEach(() => { mockBehavior = {}; fx = mockFetchAll(); });
+test.beforeEach(() => { mockBehavior = {}; _resetZohoTokenCache(); fx = mockFetchAll(); });
 test.afterEach(() => fx.restore());
 
 function post(fields, env) {
@@ -170,12 +184,21 @@ function baseFields(extra = {}) {
   };
 }
 
-function setupEnv() {
+// The Zoho Campaigns connection as /api/zoho-exchange stores it.
+// BREVO_API_KEY stays in the env on purpose: the endpoint must ignore it.
+function setupEnv({ zohoRow = true } = {}) {
   const DB = makeD1();
-  return { DB, env: { DB, GEMINI_API_KEY: 'test-gemini', GROQ_API_KEY: 'test-groq', ZEPTOMAIL_API_KEY: 'test-zepto', BREVO_API_KEY: 'test-brevo', TURNSTILE_SECRET_KEY: 'test-secret' } };
+  if (zohoRow) {
+    DB.raw.prepare('INSERT INTO oauth_tokens (service, refresh_token, jobs_listkey, courses_listkey, updated_at) VALUES (?, ?, ?, ?, ?)')
+      .run('zoho_campaigns', 'test-refresh', 'lk-jobs', 'lk-courses', new Date().toISOString());
+  }
+  return { DB, env: { DB, GEMINI_API_KEY: 'test-gemini', GROQ_API_KEY: 'test-groq', ZEPTOMAIL_API_KEY: 'test-zepto', BREVO_API_KEY: 'test-brevo', ZOHO_CLIENT_ID: 'test-client-id', ZOHO_CLIENT_SECRET: 'test-client-secret', TURNSTILE_SECRET_KEY: 'test-secret' } };
 }
 
-const brevoCalls = (path) => fx.calls.filter((c) => c.url.includes('api.brevo.com' + path));
+const brevoCalls = (path = '') => fx.calls.filter((c) => c.url.includes('api.brevo.com' + path));
+const zohoTokenCalls = () => fx.calls.filter((c) => c.url.startsWith('https://accounts.zoho.com/oauth/v2/token'));
+const subscribeCalls = () => fx.calls.filter((c) => c.url.startsWith('https://campaigns.zoho.com/api/v1.1/json/listsubscribe'));
+const subscribedKeys = () => subscribeCalls().map((c) => new URL(c.url).searchParams.get('listkey'));
 const zeptoCalls = () => fx.calls.filter((c) => c.url.includes('cpaas.zoho.com'));
 const geminiCalls = () => fx.calls.filter((c) => c.url.includes('generativelanguage'));
 const groqCalls = () => fx.calls.filter((c) => c.url.includes('api.groq.com'));
@@ -477,8 +500,10 @@ test('endpoint: happy path scores, emails from cv@ via ZeptoMail, records email+
   // The result email must not go out through Brevo any more.
   assert.equal(fx.calls.filter((c) => c.url.includes('api.brevo.com/v3/smtp')).length, 0);
 
-  // No consent ticked: no subscription calls at all.
-  assert.equal(brevoCalls('/v3/contacts').length, 0);
+  // No consent ticked: no subscription calls at all, and never Brevo.
+  assert.equal(subscribeCalls().length, 0);
+  assert.equal(zohoTokenCalls().length, 0);
+  assert.equal(brevoCalls().length, 0);
 
   const rows = DB.raw.prepare('SELECT * FROM cv_ratings').all();
   assert.equal(rows.length, 1);
@@ -489,48 +514,162 @@ test('endpoint: happy path scores, emails from cv@ via ZeptoMail, records email+
   assert.ok(!JSON.stringify(rows).includes('Retail'), 'no CV text in D1');
 });
 
-test('endpoint: each consent tick subscribes ONLY to its own list', async () => {
-  // Newsletter only -> list 58, and the email carries the welcome line.
+test('endpoint: each consent tick subscribes ONLY to its own Campaigns list', async () => {
+  // Newsletter only -> MEDJAY Jobs list, and the email carries the welcome line.
   let s = setupEnv();
   let res = await post(baseFields({ consent_newsletter: '1' }), s.env);
   assert.equal(res.status, 200);
-  let contacts = brevoCalls('/v3/contacts');
-  assert.equal(contacts.length, 1);
-  assert.deepEqual(contacts[0].body.listIds, [58]);
+  assert.deepEqual(subscribedKeys(), ['lk-jobs']);
   assert.match(zeptoCalls()[0].body.htmlbody, /welcome to it/);
+  assert.equal(brevoCalls().length, 0, 'no Brevo call at all');
   fx.calls.length = 0;
 
-  // Courses only -> list 57, no newsletter welcome line.
+  // Courses only -> MEDJAY Courses list, no newsletter welcome line.
   s = setupEnv();
   res = await post(baseFields({ consent_courses: '1' }), s.env);
   assert.equal(res.status, 200);
-  contacts = brevoCalls('/v3/contacts');
-  assert.equal(contacts.length, 1);
-  assert.deepEqual(contacts[0].body.listIds, [57]);
+  assert.deepEqual(subscribedKeys(), ['lk-courses']);
   assert.ok(!/welcome to it/.test(zeptoCalls()[0].body.htmlbody));
+  assert.equal(brevoCalls().length, 0);
   fx.calls.length = 0;
 
   // Both ticked -> two separate subscriptions.
   s = setupEnv();
   res = await post(baseFields({ consent_newsletter: '1', consent_courses: '1' }), s.env);
   assert.equal(res.status, 200);
-  contacts = brevoCalls('/v3/contacts');
-  assert.equal(contacts.length, 2);
-  assert.deepEqual(contacts.map((c) => c.body.listIds[0]).sort(), [57, 58]);
+  assert.deepEqual(subscribedKeys().sort(), ['lk-courses', 'lk-jobs']);
+  assert.equal(brevoCalls().length, 0);
 });
 
-test('endpoint: a missing BREVO_API_KEY never fails a rating (list adds stay non-fatal)', async () => {
+test('endpoint: the Campaigns calls — token refresh form and listsubscribe request shape', async () => {
+  const s = setupEnv();
+  const res = await post(baseFields({ consent_newsletter: '1', consent_courses: '1' }), s.env);
+  assert.equal(res.status, 200);
+
+  // One refresh, cached for the second list add.
+  const tok = zohoTokenCalls();
+  assert.equal(tok.length, 1);
+  assert.equal(tok[0].init.method, 'POST');
+  const form = new URLSearchParams(tok[0].init.body);
+  assert.equal(form.get('grant_type'), 'refresh_token');
+  assert.equal(form.get('refresh_token'), 'test-refresh');
+  assert.equal(form.get('client_id'), 'test-client-id');
+  assert.equal(form.get('client_secret'), 'test-client-secret');
+
+  const subs = subscribeCalls();
+  assert.equal(subs.length, 2);
+  for (const c of subs) {
+    assert.equal(c.init.method, 'POST');
+    assert.equal(c.init.headers.Authorization, 'Zoho-oauthtoken test-access');
+    const q = new URL(c.url).searchParams;
+    assert.equal(q.get('email'), 'jane@example.com');
+    assert.ok(q.get('listkey'));
+  }
+  // Order: the list adds come only after the result email went out.
+  const iMail = fx.calls.findIndex((c) => c.url.includes('cpaas.zoho.com'));
+  const iTok = fx.calls.findIndex((c) => c.url.includes('accounts.zoho.com'));
+  assert.ok(iMail >= 0 && iTok > iMail);
+});
+
+// The rating response for a consenting visitor, under a given Zoho failure.
+async function consentResponse(behavior, envOpts) {
+  mockBehavior = behavior;
+  _resetZohoTokenCache();
+  fx.calls.length = 0;
+  const s = setupEnv(envOpts);
+  const res = await post(baseFields({ consent_newsletter: '1', consent_courses: '1' }), s.env);
+  const rows = s.DB.raw.prepare('SELECT email, score FROM cv_ratings').all();
+  return { status: res.status, body: await res.json(), rows: rows.map((r) => ({ ...r })), mails: zeptoCalls().length };
+}
+
+test('endpoint: a Campaigns failure leaves the rating response unchanged', async () => {
+  const baseline = await consentResponse({});
+  assert.equal(baseline.status, 200);
+  assert.equal(subscribeCalls().length, 2);
+
+  const failures = [
+    ['token refresh HTTP 400', { zohoTokenStatus: 400 }],
+    ['token refresh without access_token', { zohoTokenBody: { error: 'invalid_token' } }],
+    ['listsubscribe status error', { campaignsStatus: 'error' }],
+    ['listsubscribe network error', { campaignsThrows: true }],
+  ];
+  for (const [name, behavior] of failures) {
+    const got = await consentResponse(behavior);
+    assert.deepEqual(got, baseline, name);
+    assert.equal(brevoCalls().length, 0, name + ': no Brevo fallback');
+  }
+  // Not connected yet (no oauth_tokens row): no Zoho call, same response.
+  const unconnected = await consentResponse({}, { zohoRow: false });
+  assert.deepEqual(unconnected, baseline, 'no oauth row');
+  assert.equal(zohoTokenCalls().length + subscribeCalls().length, 0);
+});
+
+test('endpoint: a missing BREVO_API_KEY never matters (Brevo is out of the endpoint)', async () => {
   const s = setupEnv();
   delete s.env.BREVO_API_KEY;
   const res = await post(baseFields({ consent_newsletter: '1' }), s.env);
   assert.equal(res.status, 200);
-  // The result email still went out via ZeptoMail…
   assert.equal(zeptoCalls().length, 1);
-  // …and the rating was still recorded.
+  assert.deepEqual(subscribedKeys(), ['lk-jobs']);
   const rows = s.DB.raw.prepare('SELECT * FROM cv_ratings').all();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].email, 'jane@example.com');
   assert.equal(rows[0].score, 7);
+});
+
+test('rate-cv endpoint and cv-rater carry no Brevo code', () => {
+  for (const f of ['functions/api/rate-cv.js', 'functions/_lib/cv-rater.js', 'functions/_lib/zoho-campaigns.js']) {
+    const src = read(f);
+    assert.ok(!src.includes('api.brevo.com'), f);
+    assert.ok(!src.includes('BREVO_API_KEY'), f);
+  }
+  assert.ok(!/export async function addToList\b/.test(read('functions/_lib/cv-rater.js')));
+});
+
+// ------------------------------------------------------------- zoho-campaigns lib
+
+test('resolveListKey: env override first, then the stored row, else null', async () => {
+  const s = setupEnv();
+  assert.equal(await resolveListKey(s.env, 'jobs'), 'lk-jobs');
+  assert.equal(await resolveListKey(s.env, 'courses'), 'lk-courses');
+  assert.equal(await resolveListKey({ ...s.env, CAMPAIGNS_JOBS_LISTKEY: 'env-jobs' }, 'jobs'), 'env-jobs');
+  assert.equal(await resolveListKey({ ...s.env, CAMPAIGNS_COURSES_LISTKEY: 'env-courses' }, 'courses'), 'env-courses');
+  const bare = setupEnv({ zohoRow: false });
+  assert.equal(await resolveListKey(bare.env, 'jobs'), null);
+  assert.equal(await resolveListKey(bare.env, 'courses'), null);
+  assert.equal(await resolveListKey({}, 'jobs'), null);
+});
+
+test('getZohoAccessToken: cached until expires_in minus 60 s; null on failure, never throws', async () => {
+  const s = setupEnv();
+  assert.equal(await getZohoAccessToken(s.env), 'test-access');
+  assert.equal(await getZohoAccessToken(s.env), 'test-access');
+  assert.equal(zohoTokenCalls().length, 1, 'second call served from cache');
+
+  // A lifetime under the 60 s margin is never cached.
+  _resetZohoTokenCache();
+  fx.calls.length = 0;
+  mockBehavior = { zohoTokenBody: { access_token: 'short', expires_in: 30 } };
+  assert.equal(await getZohoAccessToken(s.env), 'short');
+  assert.equal(await getZohoAccessToken(s.env), 'short');
+  assert.equal(zohoTokenCalls().length, 2);
+
+  _resetZohoTokenCache();
+  mockBehavior = { zohoTokenStatus: 400 };
+  assert.equal(await getZohoAccessToken(s.env), null);
+  assert.equal(await getZohoAccessToken({ ...s.env, ZOHO_CLIENT_SECRET: '' }), null);
+  assert.equal(await getZohoAccessToken({ ...s.env, DB: { prepare() { throw new Error('boom'); } } }), null);
+  assert.equal(await getZohoAccessToken(null), null);
+});
+
+test('addToCampaignsList: "success" in any case is true; anything else false', async () => {
+  const s = setupEnv();
+  for (const [status, want] of [['success', true], ['SUCCESS', true], ['Success', true], ['error', false], ['', false]]) {
+    mockBehavior = { campaignsStatus: status };
+    assert.equal(await addToCampaignsList(s.env, 'jobs', 'a@example.com'), want, JSON.stringify(status));
+  }
+  mockBehavior = { campaignsThrows: true };
+  assert.equal(await addToCampaignsList(s.env, 'courses', 'a@example.com'), false);
 });
 
 test('endpoint: DOCX upload works end to end', async () => {
@@ -1117,14 +1256,15 @@ test('text path: identical scoring request and email to the file path for the sa
   assert.equal((await post(baseFields(target), s.env)).status, 200);
   const fileGemini = geminiCalls()[0].body;
   const fileMail = zeptoCalls()[0].body;
-  const fileLists = brevoCalls('/v3/contacts').map((c) => c.body.listIds);
+  const fileLists = subscribedKeys();
   fx.calls.length = 0;
 
   s = setupEnv();
   assert.equal((await post(textFields(target), s.env)).status, 200);
   assert.deepEqual(geminiCalls()[0].body, fileGemini, 'same prompt, target block included');
   assert.deepEqual(zeptoCalls()[0].body, fileMail, 'same email');
-  assert.deepEqual(brevoCalls('/v3/contacts').map((c) => c.body.listIds), fileLists, 'same list adds');
+  assert.deepEqual(subscribedKeys(), fileLists, 'same list adds');
+  assert.equal(fileLists.length, 2);
   assert.ok(JSON.stringify(fileGemini).includes('Store Manager'));
 });
 
