@@ -157,7 +157,7 @@ async function handleAction(body, env) {
     return json({ ok: false, message: 'valid email required' }, 400);
   }
   const d = await diagnoseAdd(env, which, email);
-  const result = { stage: d.stage, zoho_status: d.zoho_status, zoho_message: d.zoho_message, http: d.http };
+  const result = { stage: d.stage, zoho_status: d.zoho_status, zoho_message: d.zoho_message, http: d.http, body_head: d.body_head };
   console.log(`[zoho-exchange] test-add ${which}: stage=${result.stage} http=${result.http} zoho_status=${result.zoho_status}.`);
   return json(result, 200);
 }
