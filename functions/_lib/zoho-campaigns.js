@@ -110,9 +110,13 @@ export async function resolveListKey(env, which) {
 // The full list-add chain with its outcome — the ONE implementation
 // behind both addToCampaignsList and diagnoseAdd. Returns
 // { ok, stage: 'listkey'|'token'|'subscribe', http, zoho_status,
-// zoho_message, body_head }. No token value is ever placed in the result.
+// zoho_message, body_head, final_url, content_type, redirected }. No
+// token value is ever placed in the result.
 async function runAdd(env, which, email) {
-  const out = (ok, stage, http = null, zoho_status = null, zoho_message = null, body_head = null) => ({ ok, stage, http, zoho_status, zoho_message, body_head });
+  const out = (ok, stage, http = null, zoho_status = null, zoho_message = null, body_head = null, resp = {}) => ({
+    ok, stage, http, zoho_status, zoho_message, body_head,
+    final_url: resp.final_url ?? null, content_type: resp.content_type ?? null, redirected: resp.redirected ?? null,
+  });
   let stage = 'listkey';
   try {
     const listkey = await resolveListKey(env, which);
@@ -143,9 +147,18 @@ async function runAdd(env, which, email) {
     // TEMPORARY diagnostic: redact the WHOLE body first, then truncate,
     // so a secret straddling the 200-char cut can never leak partially.
     const bodyHead = (redactSecrets(String(raw ?? ''), token, env) || '').slice(0, 200);
+    // TEMPORARY diagnostic: where the request actually ended up. Same
+    // redact-then-truncate order as body_head.
+    const rawUrl = typeof res.url === 'string' ? res.url : '';
+    const rawType = res.headers && typeof res.headers.get === 'function' ? res.headers.get('content-type') : null;
+    const resp = {
+      final_url: rawUrl ? redactSecrets(rawUrl, token, env).slice(0, 200) : null,
+      content_type: typeof rawType === 'string' ? redactSecrets(rawType, token, env).slice(0, 100) : null,
+      redirected: res.redirected === true,
+    };
     const zs = data ? zohoString(data.status) : null;
     const zm = data ? (zohoString(data.message) ?? zohoString(data.code) ?? zohoString(data.error)) : 'non-JSON response';
-    return out(ok, 'subscribe', res.status, redactSecrets(zs, token, env), redactSecrets(zm, token, env), bodyHead);
+    return out(ok, 'subscribe', res.status, redactSecrets(zs, token, env), redactSecrets(zm, token, env), bodyHead, resp);
   } catch (err) {
     return out(false, stage, null, null, 'request failed');
   }
@@ -172,10 +185,16 @@ export async function addToCampaignsList(env, which, email) {
 
 // TEMPORARY diagnostic (used by /api/zoho-exchange action "test-add"):
 // the same chain as addToCampaignsList, reporting where it stopped and
-// what Zoho said. { stage, zoho_status, zoho_message, http, body_head }
-// — Zoho status/message/error-code strings plus the first 200 chars of
-// the raw listsubscribe body (secret-redacted), never a token value.
+// what Zoho said. { stage, zoho_status, zoho_message, http, body_head,
+// final_url, content_type, redirected } — Zoho status/message/error-code
+// strings, the first 200 chars of the raw listsubscribe body, and the
+// listsubscribe response's final URL (200 chars) / content-type (100
+// chars) / redirected flag — all secret-redacted, never a token value.
+// The three response fields are null before the subscribe stage.
 export async function diagnoseAdd(env, which, email) {
   const r = await runAdd(env, which, email);
-  return { stage: r.stage, zoho_status: r.zoho_status, zoho_message: r.zoho_message, http: r.http, body_head: r.body_head };
+  return {
+    stage: r.stage, zoho_status: r.zoho_status, zoho_message: r.zoho_message, http: r.http, body_head: r.body_head,
+    final_url: r.final_url, content_type: r.content_type, redirected: r.redirected,
+  };
 }
