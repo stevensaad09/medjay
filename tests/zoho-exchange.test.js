@@ -19,6 +19,7 @@ const SECRET_ACCESS = 'secret-access-1000.xyz';
 //   tokenBody   — JSON the token endpoint answers with
 //   tokenStatus — its HTTP status (default 200; Zoho errors often come as 200 + {error})
 //   listsBody / listsStatus / listsThrows — the getmailinglists answer
+//   subBody / subStatus / subThrows / subUrl / subContentType / subRedirected — the listsubscribe answer
 let mock = {};
 let calls = [];
 let logs = [];
@@ -55,7 +56,14 @@ test.beforeEach(() => {
     if (u.startsWith('https://campaigns.zoho.com/api/v1.1/json/listsubscribe')) {
       if (mock.subThrows) throw new Error('network down');
       const body = mock.subBody ?? { status: 'success', message: 'A confirmation email is sent to the user.', code: '0' };
-      return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status: mock.subStatus ?? 200 });
+      const res = new Response(typeof body === 'string' ? body : JSON.stringify(body), {
+        status: mock.subStatus ?? 200,
+        headers: { 'Content-Type': mock.subContentType ?? 'application/json;charset=UTF-8' },
+      });
+      // Response.url / .redirected are read-only getters; override per instance.
+      if (mock.subUrl !== undefined) Object.defineProperty(res, 'url', { value: mock.subUrl });
+      if (mock.subRedirected !== undefined) Object.defineProperty(res, 'redirected', { value: mock.subRedirected });
+      return res;
     }
     throw new Error('unexpected fetch ' + u);
   };
@@ -220,7 +228,7 @@ test('zoho-exchange test-add: returns Zoho status/message on a mocked listsubscr
   const res = await post({ action: 'test-add', which: 'jobs', email: 'probe@example.com' }, ENV(DB));
   assert.equal(res.status, 200);
   const text = await res.text();
-  assert.deepEqual(JSON.parse(text), { stage: 'subscribe', zoho_status: 'error', zoho_message: 'Invalid list key', http: 200, body_head: JSON.stringify(mock.subBody) });
+  assert.deepEqual(JSON.parse(text), { stage: 'subscribe', zoho_status: 'error', zoho_message: 'Invalid list key', http: 200, body_head: JSON.stringify(mock.subBody), final_url: null, content_type: 'application/json;charset=UTF-8', redirected: false });
   assertNoTokensIn(text);
   assertNoTokensIn(logs.join('\n'));
 
@@ -246,7 +254,7 @@ test('zoho-exchange test-add: HTTP error status and success are reported; course
   mock.subStatus = 401;
   mock.subBody = { status: 'error', code: 'INVALID_OAUTHTOKEN' };
   let res = await post({ action: 'test-add', which: 'courses', email: 'probe@example.com' }, ENV(DB));
-  assert.deepEqual(await res.json(), { stage: 'subscribe', zoho_status: 'error', zoho_message: 'INVALID_OAUTHTOKEN', http: 401, body_head: '{"status":"error","code":"INVALID_OAUTHTOKEN"}' });
+  assert.deepEqual(await res.json(), { stage: 'subscribe', zoho_status: 'error', zoho_message: 'INVALID_OAUTHTOKEN', http: 401, body_head: '{"status":"error","code":"INVALID_OAUTHTOKEN"}', final_url: null, content_type: 'application/json;charset=UTF-8', redirected: false });
   assert.equal(new URL(subCalls()[0].url).searchParams.get('listkey'), 'lk-courses');
 
   _resetZohoTokenCache();
@@ -254,15 +262,15 @@ test('zoho-exchange test-add: HTTP error status and success are reported; course
   DB = connectedDB();
   res = await post({ action: 'test-add', which: 'jobs', email: 'probe@example.com' }, ENV(DB));
   const text = await res.text();
-  assert.deepEqual(JSON.parse(text), { stage: 'subscribe', zoho_status: 'success', zoho_message: 'A confirmation email is sent to the user.', http: 200, body_head: '{"status":"success","message":"A confirmation email is sent to the user.","code":"0"}' });
+  assert.deepEqual(JSON.parse(text), { stage: 'subscribe', zoho_status: 'success', zoho_message: 'A confirmation email is sent to the user.', http: 200, body_head: '{"status":"success","message":"A confirmation email is sent to the user.","code":"0"}', final_url: null, content_type: 'application/json;charset=UTF-8', redirected: false });
   assertNoTokensIn(text);
 });
 
 test('zoho-exchange test-add: stops at the token stage when the refresh fails', async () => {
   for (const [name, m, expected] of [
-    ['200 + error body', { tokenBody: { error: 'invalid_code' } }, { stage: 'token', zoho_status: null, zoho_message: 'invalid_code', http: 200, body_head: null }],
-    ['HTTP 400', { tokenStatus: 400, tokenBody: { error: 'invalid_client' } }, { stage: 'token', zoho_status: null, zoho_message: 'invalid_client', http: 400, body_head: null }],
-    ['echoed secret is redacted', { tokenBody: { error: `bad ${STORED_REFRESH} test-client-secret` } }, { stage: 'token', zoho_status: null, zoho_message: 'bad [redacted] [redacted]', http: 200, body_head: null }],
+    ['200 + error body', { tokenBody: { error: 'invalid_code' } }, { stage: 'token', zoho_status: null, zoho_message: 'invalid_code', http: 200, body_head: null, final_url: null, content_type: null, redirected: null }],
+    ['HTTP 400', { tokenStatus: 400, tokenBody: { error: 'invalid_client' } }, { stage: 'token', zoho_status: null, zoho_message: 'invalid_client', http: 400, body_head: null, final_url: null, content_type: null, redirected: null }],
+    ['echoed secret is redacted', { tokenBody: { error: `bad ${STORED_REFRESH} test-client-secret` } }, { stage: 'token', zoho_status: null, zoho_message: 'bad [redacted] [redacted]', http: 200, body_head: null, final_url: null, content_type: null, redirected: null }],
   ]) {
     _resetZohoTokenCache();
     mock = m;
@@ -280,7 +288,7 @@ test('zoho-exchange test-add: stops at the token stage when the refresh fails', 
 
 test('zoho-exchange test-add: no stored row stops at listkey; bad input and preview hosts are rejected', async () => {
   let res = await post({ action: 'test-add', which: 'jobs', email: 'probe@example.com' }, ENV(makeD1()));
-  assert.deepEqual(await res.json(), { stage: 'listkey', zoho_status: null, zoho_message: 'no list key', http: null, body_head: null });
+  assert.deepEqual(await res.json(), { stage: 'listkey', zoho_status: null, zoho_message: 'no list key', http: null, body_head: null, final_url: null, content_type: null, redirected: null });
   assert.equal(calls.length, 0);
 
   const DB = connectedDB();
@@ -322,6 +330,52 @@ test('zoho-exchange test-add: body_head carries the raw listsubscribe body, trun
   assertNoTokensIn(text);
   assert.ok(!text.includes(SECRET_ACCESS.slice(0, 10)), 'partial access token leaked at the cut');
   assertNoTokensIn(logs.join('\n'));
+});
+
+test('zoho-exchange test-add: reports final_url, content_type and redirected of the listsubscribe response', async () => {
+  // The live symptom: authenticated call ends on an HTML 200 page.
+  mock = {
+    subBody: '<html><body>Sign in</body></html>',
+    subUrl: 'https://accounts.zoho.com/signin?servicename=ZohoCampaigns',
+    subContentType: 'text/html;charset=UTF-8',
+    subRedirected: true,
+  };
+  const res = await post({ action: 'test-add', which: 'jobs', email: 'probe@example.com' }, ENV(connectedDB()));
+  assert.equal(res.status, 200);
+  const out = await res.json();
+  assert.equal(out.stage, 'subscribe');
+  assert.equal(out.http, 200);
+  assert.equal(out.final_url, 'https://accounts.zoho.com/signin?servicename=ZohoCampaigns');
+  assert.equal(out.content_type, 'text/html;charset=UTF-8');
+  assert.equal(out.redirected, true);
+  assert.ok(logs.some((l) => l.includes('redirected=true')));
+});
+
+test('zoho-exchange test-add: final_url is redacted before truncation to 200 chars; content_type capped at 100', async () => {
+  // Secrets in the final URL (incl. one straddling the 200-char cut) never leak.
+  const prefix = `https://campaigns.zoho.com/x?t=${SECRET_ACCESS}&s=test-client-secret&p=`;
+  const longUrl = prefix + 'y'.repeat(200 - prefix.length - 5) + SECRET_ACCESS + '&tail=' + 'z'.repeat(100);
+  mock = { subUrl: longUrl, subContentType: 'text/html; ' + 'q'.repeat(200), subRedirected: false, subBody: '<html></html>' };
+  logs = [];
+  const res = await post({ action: 'test-add', which: 'jobs', email: 'probe@example.com' }, ENV(connectedDB()));
+  const text = await res.text();
+  const out = JSON.parse(text);
+  assert.ok(out.final_url.startsWith('https://campaigns.zoho.com/x?t=[redacted]&s=[redacted]&p='), out.final_url);
+  assert.equal(out.final_url.length, 200);
+  assert.equal(out.content_type.length, 100);
+  assert.ok(out.content_type.startsWith('text/html; q'));
+  assert.equal(out.redirected, false);
+  assertNoTokensIn(text);
+  assert.ok(!text.includes(SECRET_ACCESS.slice(0, 10)), 'partial access token leaked at the cut');
+  assertNoTokensIn(logs.join('\n'));
+
+  // Exactly-at-limit URL with no secrets is returned unchanged.
+  _resetZohoTokenCache();
+  const exact = 'https://campaigns.zoho.com/' + 'u'.repeat(200 - 27);
+  mock = { subUrl: exact };
+  const out2 = await (await post({ action: 'test-add', which: 'jobs', email: 'probe@example.com' }, ENV(connectedDB()))).json();
+  assert.equal(out2.final_url, exact);
+  assert.equal(out2.final_url.length, 200);
 });
 
 test('zoho-exchange test-add: addToCampaignsList still returns only true/false', async () => {
