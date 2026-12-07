@@ -23,6 +23,19 @@ const PAYHIP = {
   'sales-manager-essentials': 'https://payhip.com/b/oKPTa',
 };
 const SLUGS = Object.keys(PAYHIP);
+const GUMROAD = {
+  'retail-sales-essentials': 'https://stevensaad.gumroad.com/l/zvtwvn',
+  'counter-sales-essentials': 'https://stevensaad.gumroad.com/l/yfddpk',
+  'tele-sales-essentials': 'https://stevensaad.gumroad.com/l/vaaogx',
+  'b2b-sales-essentials': 'https://stevensaad.gumroad.com/l/sjzslr',
+  'customer-service-essentials': 'https://stevensaad.gumroad.com/l/zqrgor',
+  'call-center-essentials': 'https://stevensaad.gumroad.com/l/wuwsw',
+  'team-leader-essentials': 'https://stevensaad.gumroad.com/l/pyfvfx',
+  'assistant-manager-essentials': 'https://stevensaad.gumroad.com/l/lilvg',
+  'store-manager-essentials': 'https://stevensaad.gumroad.com/l/jqiovk',
+  'area-manager-essentials': 'https://stevensaad.gumroad.com/l/pybmx',
+  'sales-manager-essentials': 'https://stevensaad.gumroad.com/l/taqun',
+};
 const PAGE_URL = 'https://medjay.pro/courses/advanced/';
 
 const html = readFileSync(new URL('../courses/advanced/index.html', import.meta.url), 'utf8');
@@ -40,17 +53,24 @@ test('advanced page: says plainly that no free course is required first', () => 
   assert.match(html, /Do I need to take the free Level 1 course first\?/);
 });
 
-test('advanced page: 11 Buy Now buttons, one per course, each to its own Payhip product', () => {
+// Dual format since SEO Phase 1 (972c1e8): each course has a PDF edition
+// ($29 on Payhip, "Buy PDF") and a video edition ($39 on Gumroad,
+// "Watch the Video Course"). The old "Buy Now — $29" button text is gone.
+test('advanced page: 11 PDF buttons + 11 video buttons, one per course per edition', () => {
   const buys = [...html.matchAll(/<a href="(https:\/\/payhip\.com\/b\/[A-Za-z0-9]+)" class="btn-primary payhip-buy" data-payhip="\1"/g)];
-  assert.equal(buys.length, 11, `expected 11 Buy Now buttons, found ${buys.length}`);
+  assert.equal(buys.length, 11, `expected 11 PDF Buy buttons, found ${buys.length}`);
   const urls = buys.map((m) => m[1]);
   for (const slug of SLUGS) assert.ok(urls.includes(PAYHIP[slug]), `${slug}: Payhip link missing`);
-  assert.ok(html.includes('Buy Now — $29'));
+  assert.ok(html.includes('Buy PDF — $29'));
+  const videos = [...html.matchAll(/<a href="(https:\/\/stevensaad\.gumroad\.com\/l\/[A-Za-z0-9]+)" class="btn-ghost"[^>]*>Watch the Video Course — \$39<\/a>/g)];
+  assert.equal(videos.length, 11, `expected 11 video buttons, found ${videos.length}`);
+  const videoUrls = videos.map((m) => m[1]);
+  for (const slug of SLUGS) assert.ok(videoUrls.includes(GUMROAD[slug]), `${slug}: Gumroad link missing`);
   assert.ok(html.includes('Secure checkout with Payhip'));
   assert.ok(html.includes('id="payhipOverlay"'));
 });
 
-test('advanced page: JSON-LD parses, 11 Courses with $29 USD offers', () => {
+test('advanced page: JSON-LD parses, 11 Courses with $29 PDF + $39 video offers', () => {
   const m = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   assert.ok(m, 'has JSON-LD');
   const data = JSON.parse(m[1]);
@@ -63,9 +83,20 @@ test('advanced page: JSON-LD parses, 11 Courses with $29 USD offers', () => {
     const item = items[i].item;
     assert.equal(item['@type'], 'Course');
     assert.equal(item.url, `${PAGE_URL}#${slug}`);
-    assert.equal(item.offers.price, '29');
-    assert.equal(item.offers.priceCurrency, 'USD');
-    assert.equal(item.offers.url, PAYHIP[slug]);
+    // Dual format: offers is an array of two — PDF ($29, Payhip) and
+    // video ($39, Gumroad) — not a single offer object.
+    const offers = Array.isArray(item.offers) ? item.offers : [item.offers];
+    assert.equal(offers.length, 2, `${slug}: PDF + video offers`);
+    const pdf = offers.find((o) => o.name === 'PDF edition (Payhip)');
+    const video = offers.find((o) => o.name === 'Video course (Gumroad)');
+    assert.ok(pdf, `${slug}: PDF offer present`);
+    assert.equal(pdf.price, '29');
+    assert.equal(pdf.priceCurrency, 'USD');
+    assert.equal(pdf.url, PAYHIP[slug]);
+    assert.ok(video, `${slug}: video offer present`);
+    assert.equal(video.price, '39');
+    assert.equal(video.priceCurrency, 'USD');
+    assert.equal(video.url, GUMROAD[slug]);
   }
 });
 
@@ -114,7 +145,10 @@ test('every page with a Programs footer column links to Advanced Courses', () =>
   };
   walk(root);
   const withFooter = files.filter((f) => readFileSync(f, 'utf8').includes('<h4>Programs</h4>'));
-  assert.equal(withFooter.length, 75, `expected 75 pages with a Programs footer, found ${withFooter.length}`);
+  // Count grows as pages are added (75 when the test was written, 118 now);
+  // update it when the site grows. The per-page link assertion below is
+  // the real guard — the count only trips if a page silently loses its footer.
+  assert.equal(withFooter.length, 118, `expected 118 pages with a Programs footer, found ${withFooter.length}`);
   for (const f of withFooter) {
     const page = readFileSync(f, 'utf8');
     assert.ok(page.includes('<a href="/courses/advanced/">Advanced Courses</a>'), `${f}: footer link to Advanced missing`);

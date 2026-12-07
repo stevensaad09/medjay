@@ -124,7 +124,11 @@ test('sitemap lists the new route and not the old one', async () => {
 test('sitemap gives every static URL a lastmod date', async () => {
   const xml = await (await sitemap({ env: {} })).text();
   const urls = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 60, '18 static pages + courses index + 11 course pages + 5 retail day pages + 10 first-customer day pages + 15 customer-service/call-center/tele-sales day pages');
+  // 103 = 26 static pages in STATIC_PAGES + 12 course pages (/courses/ +
+  // 11 slugs) + 65 day pages (11 courses x 5 days + 10 First Customer
+  // days) in functions/sitemap.xml.js. Update the count when a page is
+  // added to the sitemap; the per-URL lastmod check below is the real guard.
+  assert.equal(urls.length, 103, '26 static pages + courses index + 11 course pages + 55 course day pages + 10 first-customer day pages');
   for (const u of urls) {
     const loc = u.match(/<loc>([^<]+)<\/loc>/)[1];
     assert.match(u, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, `${loc}: no lastmod`);
@@ -236,6 +240,11 @@ for (const p of CHANGED) {
   test(`no "Level 2" on ${p} (except the contractor program's own level)`, () => {
     let t = visible(read(p));
     if (p.includes('selling-to-contractors')) t = t.replace(/Level 2(: Intermediate|: Leading the Team|: Fairness and Integrity| teaches team leads)/g, '');
+    // programs/index.html names the Advanced Courses card "Advanced Courses
+    // (Level 2)" — intentional: Level 2 IS the advanced tier (PDF $29 /
+    // video $39, exam + certificate). The ban is on calling the free
+    // Level 1 courses "Level 2", so only that one card label is exempt.
+    if (p === 'programs/index.html') t = t.replace(/Advanced Courses \(Level 2\):/g, 'Advanced Courses:');
     assert.ok(!/Level 2/i.test(t));
   });
 }

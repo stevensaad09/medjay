@@ -179,7 +179,10 @@ test('first customer page: ten days with the guide titles, full content, downloa
   assert.ok(main.includes('Voss, C., &amp; Raz, T. (2016), Never Split the Difference: Negotiating As If Your Life Depended On It'));
 
   const links = [...rendered(main).matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(links)].sort(), ['/#contact', '/founders/',
+  // '#days' is the intentional in-page anchor of the "Watch the course"
+  // button (href="#days", founders/first-customer/index.html:1073), which
+  // jumps to the days section. It sorts first ('#' < '/').
+  assert.deepEqual([...new Set(links)].sort(), ['#days', '/#contact', '/founders/',
     '/founders/first-customer/day-1/', '/founders/first-customer/day-10/',
     '/founders/first-customer/day-2/', '/founders/first-customer/day-3/',
     '/founders/first-customer/day-4/', '/founders/first-customer/day-5/',
