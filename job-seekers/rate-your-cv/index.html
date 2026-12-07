@@ -437,7 +437,7 @@
     <span class="eyebrow reveal">The Form</span>
     <h2 class="reveal" style="margin-top:16px;">Send your CV for its rating</h2>
     <form class="cv-form reveal" id="cv-form" action="/api/rate-cv" method="post" enctype="multipart/form-data">
-      <p class="cv-quota" id="cv-site-quota" role="status" aria-live="polite" hidden><span id="cv-site-quota-text"></span><span class="quota-note">The daily count resets at 4:00 AM Dubai time.</span></p>
+      <p class="cv-quota" id="cv-site-quota" role="status" aria-live="polite" hidden><span id="cv-site-quota-text"></span><span class="quota-note">The daily count resets at midnight Dubai time.</span></p>
 
       <label class="field-label" for="cv-file">Your CV</label>
       <input id="cv-file" name="cv" type="file" accept=".pdf,.docx,.txt" required>
@@ -628,7 +628,7 @@
   // Usage counters, from /api/rate-cv-status (counts only). They are
   // informational: every submission still goes through the server's
   // own guards, so a stale counter can never let a rating through.
-  // Site count = the current UTC day (resets 4:00 AM Dubai); email
+  // Site count = the current Dubai day (resets at midnight Dubai); email
   // count = the rolling last 24 hours — the same windows the server
   // enforces. Any failure just hides the counter.
   const PER_EMAIL_LIMIT = 3;

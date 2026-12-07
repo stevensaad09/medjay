@@ -66,7 +66,8 @@
 //                    via /api/zoho-exchange). Optional overrides:
 //                    CAMPAIGNS_JOBS_LISTKEY, CAMPAIGNS_COURSES_LISTKEY.
 //                    Brevo is not used anywhere in this endpoint.
-//   RATE_CV_SITE_CAP — optional: max ratings per day across the site.
+//   RATE_CV_SITE_CAP — optional: max ratings per Dubai calendar day
+//                    across the site (resets at midnight Dubai time).
 //                    Defaults to 100 when unset or not a positive number.
 //   TURNSTILE_SECRET_KEY — already set for the exam endpoints.
 // And migrations/0006_cv_ratings.sql must be run on D1 once.
@@ -209,7 +210,8 @@ async function handlePost(context, wantsJson) {
   // Campaigns consent list adds at the end never fail a rating.
 
   // Guards: up to 3 ratings per email per rolling 24 hours, and a
-  // site-wide daily cap (env RATE_CV_SITE_CAP, default 100). The counts
+  // site-wide daily cap (env RATE_CV_SITE_CAP, default 100) per Dubai
+  // calendar day (resets at midnight Dubai time). The counts
   // come from functions/_lib/rate-cv-limits.js, the same helper that
   // feeds the page's counters (/api/rate-cv-status), so the two never
   // disagree. Checked in this order, email first.

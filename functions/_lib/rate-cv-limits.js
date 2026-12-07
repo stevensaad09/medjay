@@ -5,9 +5,9 @@
 // The windows (keep the counters and the guards in step):
 //   - Per email: up to PER_EMAIL_LIMIT ratings per ROLLING 24 hours
 //     (created_at >= now - 24h). Not a calendar day.
-//   - Site: RATE_CV_SITE_CAP (default 100) per UTC calendar day
-//     (created_at >= today's UTC midnight), i.e. it resets at 04:00
-//     Dubai time, not at Dubai midnight.
+//   - Site: RATE_CV_SITE_CAP (default 100) per Dubai calendar day
+//     (created_at >= the latest 00:00 Asia/Dubai, i.e. 20:00 UTC the
+//     previous UTC day), so it resets at midnight Dubai time.
 // Both are COUNT queries on cv_ratings (migrations/0006_cv_ratings.sql).
 // Only counts ever leave this module — never scores, dates or emails.
 
@@ -37,9 +37,21 @@ export async function countEmailRecent(env, email, now = Date.now()) {
   return row ? Number(row.n) || 0 : 0;
 }
 
-// Ratings across the whole site since today's UTC midnight.
+// Dubai is UTC+4 all year (no daylight saving), so a fixed offset is
+// exact — no timezone library needed.
+const DUBAI_OFFSET_MS = 4 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// ISO timestamp (UTC) of the start of the Dubai calendar day containing
+// `now`: 00:00 Dubai = 20:00 UTC on the previous UTC day.
+export function dubaiDayStart(now = Date.now()) {
+  const dubaiMidnight = Math.floor((now + DUBAI_OFFSET_MS) / DAY_MS) * DAY_MS;
+  return new Date(dubaiMidnight - DUBAI_OFFSET_MS).toISOString();
+}
+
+// Ratings across the whole site since the start of today's Dubai day.
 export async function countSiteToday(env, now = Date.now()) {
-  const dayStart = new Date(now).toISOString().slice(0, 10) + 'T00:00:00.000Z';
+  const dayStart = dubaiDayStart(now);
   const row = await env.DB.prepare(
     'SELECT COUNT(*) AS n FROM cv_ratings WHERE created_at >= ?'
   ).bind(dayStart).first();
