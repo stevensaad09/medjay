@@ -4,22 +4,28 @@
 // Interest form on three program pages ("Request access" on the USA
 // Self-Study page, "Request a proposal" on the USA Enterprise and Selling
 // to Contractors pages). Emails the request to steven@medjay.pro through
-// Brevo, with the submitter as Reply-To. Nothing is stored in D1.
+// ZeptoMail (mail agent MEDJAY-Notifications, from
+// notifications@medjayjobs.com), with the submitter as Reply-To.
+// Nothing is stored in D1.
 //
 // Fields (JSON): program, name, email, job_title, country, team_size,
 // turnstile_token, plus a hidden honeypot "website".
 //
 // Order: parse -> honeypot (fake success, nothing sent) -> validate ->
-// preview / non-production (validated, nothing sent) -> Turnstile -> Brevo.
+// preview / non-production (validated, nothing sent) -> Turnstile -> ZeptoMail.
 // Field values are never logged and never put in a URL.
 //
-// SETUP: uses the existing Cloudflare secrets BREVO_API_KEY and
-// TURNSTILE_SECRET_KEY.
+// SETUP: Cloudflare secrets ZEPTOMAIL_NOTIFY_API_KEY (the
+// MEDJAY-Notifications Send Mail Token) and TURNSTILE_SECRET_KEY.
+// A failed send answers 500, never 502/503 (Cloudflare replaces a
+// Function's 502 with its own error page).
 
 import { isProduction, logSkippedWrite } from '../_lib/env.js';
 import { verifyTurnstile } from '../_lib/turnstile.js';
+import { sendZeptoMail } from '../_lib/zeptomail.js';
 
 const SEND_TO = 'steven@medjay.pro';
+const SEND_FROM = { address: 'notifications@medjayjobs.com', name: 'MEDJAY Website' };
 
 const HUB_TEAM_SIZES = ['Just me', '2–10', '11–50', '50–100', '100–200', '200+'];
 const ENTERPRISE_TEAM_SIZES = ['Up to 25', '26–50', '51–100', 'Over 100'];
@@ -88,7 +94,7 @@ export async function onRequestPost(context) {
   if (check === 'unconfigured') return jsonResponse({ message: MSG_UNCONFIGURED }, 500);
   if (check !== 'ok') return jsonResponse({ message: 'Verification failed. Please try again.' }, 502);
 
-  if (!env.BREVO_API_KEY) {
+  if (!env.ZEPTOMAIL_NOTIFY_API_KEY) {
     return jsonResponse({ message: MSG_UNCONFIGURED }, 500);
   }
 
@@ -102,21 +108,17 @@ export async function onRequestPost(context) {
   `;
 
   try {
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'api-key': env.BREVO_API_KEY },
-      body: JSON.stringify({
-        sender: { name: 'MEDJAY Website', email: SEND_TO },
-        to: [{ email: SEND_TO }],
-        replyTo: { email, name: oneLine(name) },
-        subject: oneLine(`Program request: ${program.name} (${name})`),
-        htmlContent,
-      }),
+    const sent = await sendZeptoMail(env.ZEPTOMAIL_NOTIFY_API_KEY, {
+      from: SEND_FROM,
+      to: SEND_TO,
+      replyTo: { address: email, name: oneLine(name) },
+      subject: oneLine(`Program request: ${program.name} (${name})`),
+      html: htmlContent,
     });
-    if (res.ok) return jsonResponse({ message: MSG_OK }, 200);
-    return jsonResponse({ message: MSG_ERROR }, 502);
+    if (sent) return jsonResponse({ message: MSG_OK }, 200);
+    return jsonResponse({ message: MSG_ERROR }, 500);
   } catch (err) {
-    return jsonResponse({ message: MSG_ERROR }, 502);
+    return jsonResponse({ message: MSG_ERROR }, 500);
   }
 }
 

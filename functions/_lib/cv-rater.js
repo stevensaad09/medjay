@@ -24,6 +24,8 @@
 // guard, sharpens criteria 4, 5 and 10 and the top fixes, and is
 // stated in the result email. It is never stored anywhere.
 
+import { sendZeptoMailDetailed, normalizeZeptoToken } from './zeptomail.js';
+
 export const RUBRIC = [
   { id: 'contact', label: 'Clear contact details', hint: 'Name, phone, email and location are present and easy to find.' },
   { id: 'summary', label: 'A summary that says what you do', hint: 'A short profile/summary states the person\'s role and value, not a generic objective.' },
@@ -322,57 +324,31 @@ export function renderResultEmail(rating, { newsletter = false, target = null } 
   };
 }
 
-// Sends the rating email via the ZeptoMail API. This account is a
-// Zoho CPaaS account, so the host is the one shown in the mail
-// agent's own SMTP/API sample code: POST https://cpaas.zoho.com/v1.1/email
-// with the mail agent's Send Mail Token as
-// "Authorization: Zoho-enczapikey <token>". The request/response
-// shape follows Zoho's official API reference
-// (zoho.com/cpaas/help/api/email-sending.html): from {address, name},
-// to [{email_address: {address}}], subject, htmlbody, textbody; a
-// successful send answers HTTP 201 with a "message": "OK" body.
-// There is NO fallback sender for this email. A missing token is a send failure like
-// any other. Returns 'ok' or an 'error …' string; never throws — the
-// render is inside the try too, so a malformed rating cannot escape
-// as an uncaught throw either.
-// The CPaaS page shows the token as "Zoho-enczapikey ********", so a
-// pasted secret may carry that literal prefix or stray whitespace /
-// newlines. Trim, then strip ONE leading case-insensitive prefix.
-// A clean token comes back unchanged.
-export function normalizeZeptoToken(apiKey) {
-  return String(apiKey).trim().replace(/^Zoho-enczapikey\s+/i, '').trim();
-}
+// Sends the rating email via ZeptoMail (the shared send lives in
+// functions/_lib/zeptomail.js: host, auth header, token normalization,
+// request shape). There is NO fallback sender for this email. A
+// missing token is a send failure like any other. Returns 'ok' or an
+// 'error …' string; never throws — the render is inside the try too,
+// so a malformed rating cannot escape as an uncaught throw either.
+export { normalizeZeptoToken };
 
 export async function sendResultEmail(apiKey, to, rating, opts) {
   try {
     if (!apiKey) return 'error unconfigured';
     const mail = renderResultEmail(rating, opts);
-    const res = await fetch('https://cpaas.zoho.com/v1.1/email', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': `Zoho-enczapikey ${normalizeZeptoToken(apiKey)}`,
-      },
-      body: JSON.stringify({
-        from: { address: SENDER.email, name: SENDER.name },
-        to: [{ email_address: { address: to } }],
-        subject: mail.subject,
-        htmlbody: mail.htmlContent,
-        textbody: mail.textContent,
-      }),
+    const r = await sendZeptoMailDetailed(apiKey, {
+      from: { address: SENDER.email, name: SENDER.name },
+      to,
+      subject: mail.subject,
+      html: mail.htmlContent,
+      text: mail.textContent,
     });
-    if (res.ok) return 'ok';
+    if (r.ok) return 'ok';
+    if (r.status === null) return 'error network';
     // Diagnostics: keep Zoho's own error body (truncated) in the
     // returned string. The endpoint only logs this string — visitors
     // always get a fixed message — so the body never leaks to them.
-    let detail = '';
-    try {
-      detail = (await res.text()).slice(0, 300);
-    } catch (err) {
-      detail = '';
-    }
-    return detail ? `error ${res.status}: ${detail}` : `error ${res.status}`;
+    return r.detail ? `error ${r.status}: ${r.detail}` : `error ${r.status}`;
   } catch (err) {
     return 'error network';
   }
