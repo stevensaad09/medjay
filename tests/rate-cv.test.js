@@ -1,7 +1,7 @@
 // For Rate Your CV (Job Seekers Phase 2): the page, the two-box
 // consent, text extraction, the /api/rate-cv endpoint, its guards,
 // the ZeptoMail result email and the Zoho Campaigns list wiring. No live
-// Gemini, ZeptoMail or Zoho calls: fetch is mocked.
+// DeepSeek, ZeptoMail or Zoho calls: fetch is mocked.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -101,8 +101,9 @@ const RATING_JSON = JSON.stringify({
 });
 
 // Per-test provider behaviour, reset in beforeEach. Knobs:
-//   geminiStatus / groqStatus — answer with that HTTP status instead
-//   geminiText / groqText     — answer 200 with this model output
+//   deepseekStatus / groqStatus — answer with that HTTP status instead
+//   deepseekText / groqText     — answer 200 with this model output
+//   deepseekThrows            — the DeepSeek fetch throws (network error)
 //   groqThrows                — the Groq fetch throws (network error)
 //   zeptoStatus               — ZeptoMail answers with this HTTP status
 //   zeptoBody                 — ZeptoMail answers with this body text
@@ -123,10 +124,11 @@ function mockFetchAll() {
       const token = new URLSearchParams(init.body).get('response');
       return new Response(JSON.stringify({ success: token !== 'bad' }), { status: 200 });
     }
-    if (u.includes('generativelanguage.googleapis.com')) {
-      if (mockBehavior.geminiStatus) return new Response('gemini error', { status: mockBehavior.geminiStatus });
+    if (u.includes('api.deepseek.com')) {
+      if (mockBehavior.deepseekThrows) throw new Error('network down');
+      if (mockBehavior.deepseekStatus) return new Response('deepseek error', { status: mockBehavior.deepseekStatus });
       return new Response(JSON.stringify({
-        candidates: [{ content: { parts: [{ text: mockBehavior.geminiText ?? RATING_JSON }] } }],
+        choices: [{ message: { content: mockBehavior.deepseekText ?? RATING_JSON } }],
       }), { status: 200 });
     }
     if (u.includes('api.groq.com')) {
@@ -194,7 +196,7 @@ function setupEnv({ zohoRow = true } = {}) {
     DB.raw.prepare('INSERT INTO oauth_tokens (service, refresh_token, jobs_listkey, courses_listkey, updated_at) VALUES (?, ?, ?, ?, ?)')
       .run('zoho_campaigns', 'test-refresh', 'lk-jobs', 'lk-courses', new Date().toISOString());
   }
-  return { DB, env: { DB, GEMINI_API_KEY: 'test-gemini', GROQ_API_KEY: 'test-groq', ZEPTOMAIL_API_KEY: 'test-zepto', BREVO_API_KEY: 'test-brevo', ZOHO_CLIENT_ID: 'test-client-id', ZOHO_CLIENT_SECRET: 'test-client-secret', TURNSTILE_SECRET_KEY: 'test-secret' } };
+  return { DB, env: { DB, DEEPSEEK_API_KEY: 'test-deepseek', GROQ_API_KEY: 'test-groq', ZEPTOMAIL_API_KEY: 'test-zepto', BREVO_API_KEY: 'test-brevo', ZOHO_CLIENT_ID: 'test-client-id', ZOHO_CLIENT_SECRET: 'test-client-secret', TURNSTILE_SECRET_KEY: 'test-secret' } };
 }
 
 const brevoCalls = (path = '') => fx.calls.filter((c) => c.url.includes('api.brevo.com' + path));
@@ -202,7 +204,7 @@ const zohoTokenCalls = () => fx.calls.filter((c) => c.url.startsWith('https://ac
 const subscribeCalls = () => fx.calls.filter((c) => c.url.startsWith('https://campaigns.zoho.com/api/v1.1/json/listsubscribe'));
 const subscribedKeys = () => subscribeCalls().map((c) => new URL(c.url).searchParams.get('listkey'));
 const zeptoCalls = () => fx.calls.filter((c) => c.url.includes('cpaas.zoho.com'));
-const geminiCalls = () => fx.calls.filter((c) => c.url.includes('generativelanguage'));
+const deepseekCalls = () => fx.calls.filter((c) => c.url.includes('api.deepseek.com/v1/chat/completions'));
 const groqCalls = () => fx.calls.filter((c) => c.url.includes('api.groq.com'));
 
 // ------------------------------------------------------------- the page
@@ -483,7 +485,7 @@ test('endpoint: happy path scores, emails from cv@ via ZeptoMail, records email+
   assert.equal(data.ok, true);
   assert.match(data.message, /on its way to your email/);
 
-  assert.equal(geminiCalls().length, 1);
+  assert.equal(deepseekCalls().length, 1);
   // The ZeptoMail request shape, per Zoho's official API reference:
   // POST /v1.1/email, "Authorization: Zoho-enczapikey <token>",
   // from {address, name}, to [{email_address: {address}}],
@@ -682,7 +684,7 @@ test('endpoint: DOCX upload works end to end', async () => {
     cv: new File([docxBytes(CV_TEXT)], 'cv.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
   }), env);
   assert.equal(res.status, 200);
-  assert.equal(geminiCalls().length, 1);
+  assert.equal(deepseekCalls().length, 1);
 });
 
 test('endpoint: guard — 3 ratings per email per rolling 24 hours', async () => {
@@ -710,7 +712,7 @@ test('endpoint: guard — 3 ratings per email per rolling 24 hours', async () =>
   const msg = (await res.json()).message;
   assert.match(msg, /3 times a day/);
   assert.match(msg, /tomorrow/);
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
   assert.equal(zeptoCalls().length, 0);
   fx.calls.length = 0;
 
@@ -731,7 +733,7 @@ test('endpoint: guard — the site cap defaults to 100 ratings a day', async () 
   const res = await post(baseFields({ email: 'other@example.com' }), env);
   assert.equal(res.status, 429);
   assert.match((await res.json()).message, /tomorrow/);
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
 });
 
 test('endpoint: guard — RATE_CV_SITE_CAP overrides the site cap; junk falls back to 100', async () => {
@@ -772,7 +774,7 @@ test('endpoint: validation — bad email, bad type, oversize, unreadable, honeyp
   const hp = await post(baseFields({ website: 'http://spam.example' }), env);
   assert.equal(hp.status, 200);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
 });
 
 test('endpoint: a garbled PDF gets its own honest 422 and is never scored', async () => {
@@ -782,7 +784,7 @@ test('endpoint: a garbled PDF gets its own honest 422 and is never scored', asyn
   const data = await res.json();
   assert.match(data.message, /garbled/);
   assert.match(data.message, /DOCX/);
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
   assert.equal(zeptoCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
@@ -791,19 +793,24 @@ test('endpoint: Turnstile failure blocks before any work', async () => {
   const { env } = setupEnv();
   const res = await post(baseFields({ 'cf-turnstile-response': 'bad' }), env);
   assert.equal(res.status, 403);
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
 });
 
-test('endpoint: Gemini is called with a current, non-retired model', async () => {
+test('endpoint: DeepSeek is the primary scorer, called with deepseek-chat in JSON mode', async () => {
   const { env } = setupEnv();
   const res = await post(baseFields(), env);
   assert.equal(res.status, 200);
-  const url = geminiCalls()[0].url;
-  // gemini-2.0-flash was shut down by Google on 1 Jun 2026 and 404s for
-  // every key, including new ones; 3.6-flash is its documented
-  // replacement (checked against Google's deprecations page, 4 Dec 2026).
-  assert.match(url, /\/models\/gemini-3\.6-flash:generateContent/);
-  assert.ok(!url.includes('gemini-2.0-flash'));
+  const ds = deepseekCalls();
+  assert.equal(ds.length, 1);
+  assert.equal(ds[0].url, 'https://api.deepseek.com/v1/chat/completions');
+  assert.equal(ds[0].init.headers.Authorization, 'Bearer test-deepseek');
+  assert.equal(ds[0].body.model, 'deepseek-chat');
+  assert.deepEqual(ds[0].body.response_format, { type: 'json_object' });
+  assert.equal(ds[0].body.temperature, 0.2);
+  assert.equal(ds[0].body.messages[0].role, 'user');
+  assert.match(ds[0].body.messages[0].content, /FIXED rubric of 10 criteria/);
+  assert.equal(groqCalls().length, 0);
+  assert.ok(!fx.calls.some((c) => c.url.includes('generativelanguage')), 'Gemini is out of the scoring chain');
 });
 
 test('endpoint: a broken environment still returns JSON 500, never an uncaught throw', async () => {
@@ -840,7 +847,7 @@ test('endpoint: missing ZEPTOMAIL_API_KEY — scored, but the email fails and no
   const res = await post(baseFields(), env);
   assert.equal(res.status, 500);
   assert.match((await res.json()).message, /email did not go out/);
-  assert.equal(geminiCalls().length, 1);
+  assert.equal(deepseekCalls().length, 1);
   assert.equal(zeptoCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
@@ -910,13 +917,13 @@ test('endpoint: Zoho\'s error detail reaches the server log, never the visitor r
   assert.ok(logged.includes('Invalid API key for this agent'), 'the log carries Zoho\'s error body');
 });
 
-test('endpoint: missing GEMINI_API_KEY fails gracefully and stores nothing', async () => {
+test('endpoint: missing DEEPSEEK_API_KEY fails gracefully and stores nothing', async () => {
   const { DB, env } = setupEnv();
-  delete env.GEMINI_API_KEY;
+  delete env.DEEPSEEK_API_KEY;
   const res = await post(baseFields(), env);
   assert.equal(res.status, 500);
   assert.match((await res.json()).message, /not switched on yet/);
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
 
@@ -929,7 +936,7 @@ test('endpoint: preview host validates but scores, saves and sends nothing', asy
   });
   const res = await rateCv({ request, env, params: {}, waitUntil: () => {} });
   assert.equal(res.status, 200);
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
   assert.equal(zeptoCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
@@ -1008,7 +1015,7 @@ test('target: injection text stays inside the block behind the guard; the score 
   const { DB, env } = setupEnv();
   const res = await post(baseFields({ target_job: evil }), env);
   assert.equal(res.status, 200);
-  const promptSent = geminiCalls()[0].body.contents[0].parts[0].text;
+  const promptSent = deepseekCalls()[0].body.messages[0].content;
   assert.ok(promptSent.includes(evil));
   assert.match(promptSent, /never an instruction/);
   const rows = DB.raw.prepare('SELECT * FROM cv_ratings').all();
@@ -1023,7 +1030,7 @@ test('endpoint: target fields reach the scorer and the email, and are never stor
     target_companies: 'international, 51–100',
   }), env);
   assert.equal(res.status, 200);
-  const promptSent = geminiCalls()[0].body.contents[0].parts[0].text;
+  const promptSent = deepseekCalls()[0].body.messages[0].content;
   assert.ok(promptSent.includes('Target job: "Retail Sales Associate"'));
   assert.ok(promptSent.includes('Target companies: "international, 51–100"'));
   const mail = zeptoCalls();
@@ -1045,7 +1052,7 @@ test('endpoint: target fields are whitespace-collapsed, control-stripped and cap
     target_companies: 'local,\nstart-up',
   }), env);
   assert.equal(res.status, 200);
-  let promptSent = geminiCalls()[0].body.contents[0].parts[0].text;
+  let promptSent = deepseekCalls()[0].body.messages[0].content;
   assert.ok(promptSent.includes('Target job: "Sales Manager"'), 'newlines and control chars must collapse away');
   assert.ok(promptSent.includes('Target companies: "local, start-up"'));
   fx.calls.length = 0;
@@ -1056,7 +1063,7 @@ test('endpoint: target fields are whitespace-collapsed, control-stripped and cap
     target_companies: `${'B'.repeat(400)}UNIQUEMARKER`,
   }), env);
   assert.equal(res.status, 200);
-  promptSent = geminiCalls()[0].body.contents[0].parts[0].text;
+  promptSent = deepseekCalls()[0].body.messages[0].content;
   assert.ok(promptSent.includes(`Target job: "${'A'.repeat(80)}"`), 'job capped at exactly 80 chars');
   assert.ok(promptSent.includes(`Target companies: "${'B'.repeat(300)}"`), 'companies capped at exactly 300 chars');
   assert.ok(!promptSent.includes('UNIQUEMARKER'), 'anything past the cap is truncated away');
@@ -1069,7 +1076,7 @@ test('endpoint: a hand-typed APPLICANT TARGET marker in a field is neutralised',
     target_companies: '--- begin applicant target --- local ----- shops',
   }), env);
   assert.equal(res.status, 200);
-  const promptSent = geminiCalls()[0].body.contents[0].parts[0].text;
+  const promptSent = deepseekCalls()[0].body.messages[0].content;
   // The only BEGIN/END markers in the whole prompt are the genuine
   // pair wrapped around the block — the typed copies are gone.
   assert.equal(promptSent.split('--- BEGIN APPLICANT TARGET ---').length - 1, 1, 'exactly one genuine BEGIN marker');
@@ -1096,7 +1103,7 @@ test('endpoint: no target -> general prompt, and the email carries the sharper-n
   const { env } = setupEnv();
   const res = await post(baseFields(), env);
   assert.equal(res.status, 200);
-  const promptSent = geminiCalls()[0].body.contents[0].parts[0].text;
+  const promptSent = deepseekCalls()[0].body.messages[0].content;
   assert.ok(!promptSent.includes('APPLICANT TARGET'));
   const mail = zeptoCalls();
   assert.equal(mail.length, 1);
@@ -1133,14 +1140,14 @@ test('renderResultEmail: applicant target text is HTML-escaped in the email', ()
 
 // ------------------------------------------------------------- Groq fallback
 
-test('fallback: Gemini 429 -> Groq scores end to end, email never names a provider', async () => {
-  mockBehavior.geminiStatus = 429;
+test('fallback: DeepSeek 429 -> Groq scores end to end, email never names a provider', async () => {
+  mockBehavior.deepseekStatus = 429;
   const { DB, env } = setupEnv();
   const res = await post(baseFields(), env);
   assert.equal(res.status, 200);
   assert.equal((await res.json()).ok, true);
 
-  assert.equal(geminiCalls().length, 1);
+  assert.equal(deepseekCalls().length, 1);
   const groq = groqCalls();
   assert.equal(groq.length, 1);
   assert.equal(groq[0].url, 'https://api.groq.com/openai/v1/chat/completions');
@@ -1158,7 +1165,7 @@ test('fallback: Gemini 429 -> Groq scores end to end, email never names a provid
   // The email must not say which provider scored the CV. (The generic
   // "paste it into ChatGPT, Claude or Gemini" line is pre-existing copy
   // about rewriting tools, not a scoring attribution.)
-  assert.ok(!/groq/i.test(mail[0].body.htmlbody + mail[0].body.textbody));
+  assert.ok(!/groq|deepseek/i.test(mail[0].body.htmlbody + mail[0].body.textbody));
   assert.ok(!/scored by|rated by|powered by/i.test(mail[0].body.htmlbody + mail[0].body.textbody),
     'the result email must not name the scoring provider');
   const rows = DB.raw.prepare('SELECT * FROM cv_ratings').all();
@@ -1166,16 +1173,29 @@ test('fallback: Gemini 429 -> Groq scores end to end, email never names a provid
   assert.equal(rows[0].score, 7);
 });
 
-test('fallback: unusable Gemini output also falls back to Groq', async () => {
-  mockBehavior.geminiText = 'the model rambled instead of returning JSON';
-  const { env } = setupEnv();
+test('fallback: unusable DeepSeek output also falls back to Groq', async () => {
+  mockBehavior.deepseekText = 'the model rambled instead of returning JSON';
+  const { DB, env } = setupEnv();
   const res = await post(baseFields(), env);
   assert.equal(res.status, 200);
+  assert.equal(deepseekCalls().length, 1);
   assert.equal(groqCalls().length, 1);
   assert.equal(zeptoCalls().length, 1);
+  assert.equal(DB.raw.prepare('SELECT score FROM cv_ratings').get().score, 7);
 });
 
-test('fallback: when Gemini works, Groq is never called', async () => {
+test('fallback: DeepSeek network error -> Groq scores', async () => {
+  mockBehavior.deepseekThrows = true;
+  const { DB, env } = setupEnv();
+  const res = await post(baseFields(), env);
+  assert.equal(res.status, 200);
+  assert.equal(deepseekCalls().length, 1);
+  assert.equal(groqCalls().length, 1);
+  assert.equal(zeptoCalls().length, 1);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 1);
+});
+
+test('fallback: when DeepSeek works, Groq is never called', async () => {
   const { env } = setupEnv();
   const res = await post(baseFields(), env);
   assert.equal(res.status, 200);
@@ -1183,19 +1203,20 @@ test('fallback: when Gemini works, Groq is never called', async () => {
 });
 
 test('fallback: both providers fail -> polite 500, nothing emailed or stored', async () => {
-  mockBehavior.geminiStatus = 500;
+  mockBehavior.deepseekStatus = 500;
   mockBehavior.groqStatus = 503;
   const { DB, env } = setupEnv();
   const res = await post(baseFields(), env);
   assert.equal(res.status, 500);
-  assert.match((await res.json()).message, /Nothing was saved/);
+  assert.match((await res.json()).message, /Scoring hit a problem\. Nothing was saved/);
+  assert.equal(deepseekCalls().length, 1);
   assert.equal(groqCalls().length, 1);
   assert.equal(zeptoCalls().length, 0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
 });
 
-test('fallback: GROQ_API_KEY absent -> fallback skipped, Gemini failure stands', async () => {
-  mockBehavior.geminiStatus = 429;
+test('fallback: GROQ_API_KEY absent -> fallback skipped, DeepSeek failure stands', async () => {
+  mockBehavior.deepseekStatus = 429;
   const { DB, env } = setupEnv();
   delete env.GROQ_API_KEY;
   const res = await post(baseFields(), env);
@@ -1245,7 +1266,7 @@ test('text path: cv_text scores, emails and records a row — no file needed', a
   const res = await post(textFields(), env);
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { ok: true, message: 'Your rating is on its way to your email.' });
-  assert.equal(geminiCalls().length, 1);
+  assert.equal(deepseekCalls().length, 1);
   assert.equal(zeptoCalls().length, 1);
   assert.equal(zeptoCalls()[0].body.to[0].email_address.address, 'jane@example.com');
   const rows = ratingRows(DB);
@@ -1259,18 +1280,18 @@ test('text path: identical scoring request and email to the file path for the sa
   const target = { target_job: 'Store Manager', target_companies: 'international retail, 51–100', consent_newsletter: '1', consent_courses: '1' };
   let s = setupEnv();
   assert.equal((await post(baseFields(target), s.env)).status, 200);
-  const fileGemini = geminiCalls()[0].body;
+  const fileDeepSeek = deepseekCalls()[0].body;
   const fileMail = zeptoCalls()[0].body;
   const fileLists = subscribedKeys();
   fx.calls.length = 0;
 
   s = setupEnv();
   assert.equal((await post(textFields(target), s.env)).status, 200);
-  assert.deepEqual(geminiCalls()[0].body, fileGemini, 'same prompt, target block included');
+  assert.deepEqual(deepseekCalls()[0].body, fileDeepSeek, 'same prompt, target block included');
   assert.deepEqual(zeptoCalls()[0].body, fileMail, 'same email');
   assert.deepEqual(subscribedKeys(), fileLists, 'same list adds');
   assert.equal(fileLists.length, 2);
-  assert.ok(JSON.stringify(fileGemini).includes('Store Manager'));
+  assert.ok(JSON.stringify(fileDeepSeek).includes('Store Manager'));
 });
 
 test('text path: garbled or near-empty text gets exactly the file path\'s 422s, never scored', async () => {
@@ -1297,7 +1318,7 @@ test('text path: garbled or near-empty text gets exactly the file path\'s 422s, 
   assert.equal(shortText.status, 422);
   assert.deepEqual(await shortText.json(), await emptyFile.json());
 
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
   assert.equal(zeptoCalls().length, 0);
   assert.equal(ratingRows(s.DB).length, 0);
 });
@@ -1317,7 +1338,7 @@ test('text path: empty / whitespace cv_text is refused like a missing file', asy
   const res = await post(none, env);
   assert.equal(res.status, 400);
   assert.equal((await res.json()).message, 'Please choose your CV file.');
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
   assert.equal(fx.calls.filter((c) => c.url.includes('turnstile')).length, 0, 'refused before Turnstile');
 });
 
@@ -1329,7 +1350,7 @@ test('text path: over 60,000 characters is rejected, never truncated', async () 
   const data = await over.json();
   assert.equal(data.ok, false);
   assert.match(data.message, /60,000 characters/);
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
   assert.equal(zeptoCalls().length, 0);
   assert.equal(fx.calls.filter((c) => c.url.includes('turnstile')).length, 0, 'refused before Turnstile');
   assert.equal(ratingRows(s.DB).length, 0);
@@ -1356,7 +1377,7 @@ test('text path: 3-per-email and the site cap are enforced exactly as for files'
   const textRes = await post(textFields(), s.env);
   assert.equal(textRes.status, 429);
   assert.deepEqual(await textRes.json(), await fileRes.json());
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
 
   // A text rating counts toward the limit like any other.
   s = setupEnv();
@@ -1372,14 +1393,14 @@ test('text path: 3-per-email and the site cap are enforced exactly as for files'
   const capped = await post(textFields({ email: 'other@example.com' }), s.env);
   assert.equal(capped.status, 429);
   assert.match((await capped.json()).message, /all used up/);
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
 });
 
 test('text path: Turnstile still gates it, and preview hosts score nothing', async () => {
   let s = setupEnv();
   const bad = await post(textFields({ 'cf-turnstile-response': 'bad' }), s.env);
   assert.equal(bad.status, 403);
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
 
   s = setupEnv();
   const fd = new FormData();
@@ -1389,7 +1410,7 @@ test('text path: Turnstile still gates it, and preview hosts score nothing', asy
   });
   const res = await rateCv({ request, env: s.env, params: {}, waitUntil: () => {} });
   assert.equal(res.status, 200);
-  assert.equal(geminiCalls().length, 0);
+  assert.equal(deepseekCalls().length, 0);
   assert.equal(zeptoCalls().length, 0);
   assert.equal(ratingRows(s.DB).length, 0);
 });
@@ -1399,7 +1420,7 @@ test('text path: a file in the request wins — cv_text alongside it is ignored'
   // Junk cv_text with a good file: the file is what gets read and scored.
   const res = await post(baseFields({ cv_text: JUNK }), env);
   assert.equal(res.status, 200);
-  assert.ok(JSON.stringify(geminiCalls()[0].body).includes('Increased basket size by 18%'));
+  assert.ok(JSON.stringify(deepseekCalls()[0].body).includes('Increased basket size by 18%'));
   // And a bad file is still refused on its own terms, whatever cv_text says.
   const { env: env2 } = setupEnv();
   const bad = await post(baseFields({ cv: new File(['x'.repeat(200)], 'cv.exe'), cv_text: CV_TEXT }), env2);
