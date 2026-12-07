@@ -437,15 +437,17 @@
     <span class="eyebrow reveal">The Form</span>
     <h2 class="reveal" style="margin-top:16px;">Send your CV for its rating</h2>
     <form class="cv-form reveal" id="cv-form" action="/api/rate-cv" method="post" enctype="multipart/form-data">
+      <p class="field-note">Soft launch — 1 free rating per email every 24 hours, so the first 100 ratings go to 100 different people.</p>
       <p class="cv-quota" id="cv-site-quota" role="status" aria-live="polite" hidden><span id="cv-site-quota-text"></span><span class="quota-note">The daily count resets at midnight Dubai time (UTC+4).</span></p>
 
       <label class="field-label" for="cv-file">Your CV</label>
       <input id="cv-file" name="cv" type="file" accept=".pdf,.docx,.txt" required>
-      <p class="field-note">PDF, DOCX or TXT, up to 5 MB. Scanned or image-only PDFs cannot be read yet — send the original DOCX if you have it.</p>
+      <p class="field-note">For best results, send a PDF or DOCX — scanned or image-only PDFs cannot be read. TXT also works. Up to 5 MB.</p>
 
       <label class="field-label" for="cv-email">Your email</label>
       <input id="cv-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-      <p class="field-note">Your rating is sent to this address. Up to 3 ratings per email per day.</p>
+      <p class="field-note">Your rating is sent to this address. 1 rating per email every 24 hours — you can rate again 24 hours after your first rating.</p>
+      <p class="field-note">Make sure you write your email correctly — your rating is sent there.</p>
       <p class="field-note cv-email-quota" id="cv-email-quota" aria-live="polite" hidden></p>
 
       <label class="field-label" for="cv-target-job">The job you want <span class="opt">(optional)</span></label>
@@ -471,10 +473,15 @@
 
       <button type="submit" id="cv-submit">Rate my CV — free</button>
       <p class="cv-status" id="cv-status" role="status" aria-live="polite"></p>
+      <p class="field-note">Check your spam folder — and mark the email as safe so future ratings reach you.</p>
     </form>
 
     <div class="privacy-note reveal">
       <strong>Your file, in plain words:</strong> your CV is used only to score it, and it is deleted immediately after — it is never stored. We keep only your email address, your score and the date. No CV text is kept, ever. The two boxes above are separate: ticking one never signs you up for the other, and your rating is sent either way.
+    </div>
+
+    <div class="privacy-note reveal">
+      <strong>Something went wrong?</strong> Email <a href="mailto:steven@medjay.pro?subject=CV%20Rater%20Feedback">steven@medjay.pro</a> — tell us what happened and we'll look into it.
     </div>
   </div>
 </section>
@@ -631,7 +638,7 @@
   // Site count = the current Dubai day (resets at midnight Dubai); email
   // count = the rolling last 24 hours — the same windows the server
   // enforces. Any failure just hides the counter.
-  const PER_EMAIL_LIMIT = 3;
+  const PER_EMAIL_LIMIT = 1;
   const SITE_OUT_MESSAGE = 'Today\'s free ratings are all used up. You can still get your rating — email your CV to steven@medjay.pro and we\'ll send it within 48 hours.';
   const siteQuota = document.getElementById('cv-site-quota');
   const siteQuotaText = document.getElementById('cv-site-quota-text');
@@ -695,8 +702,8 @@
     const left = Number(data.emailRemaining);
     if(data.emailUsed === null || !Number.isFinite(used) || !Number.isFinite(left)){ clearEmailQuota(); return; }
     emailQuota.textContent = left > 0
-      ? 'You\'ve used ' + used + ' of ' + PER_EMAIL_LIMIT + ' ratings in the last 24 hours — ' + left + ' left.'
-      : 'You\'ve used ' + used + ' of ' + PER_EMAIL_LIMIT + ' ratings in the last 24 hours — none left right now. Each rating stops counting 24 hours after it was sent.';
+      ? 'You\'ve used ' + used + ' of ' + PER_EMAIL_LIMIT + ' free rating in the last 24 hours — ' + left + ' left.'
+      : 'You\'ve used your 1 free rating in the last 24 hours — you can rate again 24 hours after your first rating.';
     emailQuota.hidden = false;
   }
   async function refreshSite(){

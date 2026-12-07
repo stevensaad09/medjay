@@ -38,8 +38,8 @@
 // email only — they are never stored and never logged either.
 //
 // GUARDS: a cap on ratings per day across the site (env
-// RATE_CV_SITE_CAP, default 100), and up to 3 ratings per email per
-// rolling 24 hours. Both are checked against cv_ratings.
+// RATE_CV_SITE_CAP, default 100), and 1 rating per email per
+// rolling 24 hours (soft launch). Both are checked against cv_ratings.
 //
 // CONSENT: the two boxes are separate and both start unticked. The
 // rating email is sent either way — it is the thing the visitor asked
@@ -209,7 +209,7 @@ async function handlePost(context, wantsJson) {
   // failure like any other (see sendResultEmail), and the Zoho
   // Campaigns consent list adds at the end never fail a rating.
 
-  // Guards: up to 3 ratings per email per rolling 24 hours, and a
+  // Guards: 1 rating per email per rolling 24 hours (soft launch), and a
   // site-wide daily cap (env RATE_CV_SITE_CAP, default 100) per Dubai
   // calendar day (resets at midnight Dubai time). The counts
   // come from functions/_lib/rate-cv-limits.js, the same helper that
@@ -218,7 +218,7 @@ async function handlePost(context, wantsJson) {
   try {
     const recent = await countEmailRecent(env, email);
     if (recent >= PER_EMAIL_LIMIT) {
-      return reply(wantsJson, false, 'This email has already had 3 CV ratings in the last 24 hours. You can rate a CV up to 3 times a day per email — please come back tomorrow.', 429);
+      return reply(wantsJson, false, 'This email has already had its free CV rating in the last 24 hours. You can rate again 24 hours after your first rating.', 429);
     }
     const today = await countSiteToday(env);
     if (today >= siteDailyCap(env)) {

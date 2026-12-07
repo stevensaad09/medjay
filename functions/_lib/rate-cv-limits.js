@@ -11,7 +11,10 @@
 // Both are COUNT queries on cv_ratings (migrations/0006_cv_ratings.sql).
 // Only counts ever leave this module — never scores, dates or emails.
 
-export const PER_EMAIL_LIMIT = 3;
+// Soft launch (Steven's decision, 7 Dec 2026): 1 free rating per email
+// every 24 hours, so the first 100 site ratings go to 100 different
+// people instead of a few repeat submitters.
+export const PER_EMAIL_LIMIT = 1;
 export const DEFAULT_SITE_DAILY_CAP = 100;
 
 // The site-wide daily cap comes from env RATE_CV_SITE_CAP so it can

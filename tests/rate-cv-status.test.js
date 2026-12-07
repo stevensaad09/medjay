@@ -97,7 +97,7 @@ test('status: valid email counts the ROLLING 24 hours, normalised like the endpo
   seed(DB, 'other@example.com', now - 1 * MIN);  // someone else
   const body = await (await get({ DB }, '  Jane@Example.COM ')).json();
   assert.equal(body.emailUsed, 2);
-  assert.equal(body.emailRemaining, PER_EMAIL_LIMIT - 2);
+  assert.equal(body.emailRemaining, 0, 'clamped at 0 once the single rating is used');
 
   seed(DB, 'jane@example.com', now - 2 * MIN);
   seed(DB, 'jane@example.com', now - 3 * MIN);

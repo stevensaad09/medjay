@@ -288,6 +288,9 @@ export function renderResultEmail(rating, { newsletter = false, target = null } 
     <blockquote style="margin:0; padding:14px 16px; background:#f4f1e8; border-left:3px solid #c9a24b; white-space:pre-wrap;">${escapeHtml(rating.rewritePrompt)}</blockquote>
     ${welcome}
     ${tipHtml}
+    <p>If you don't see it, check your spam folder — and mark the email as safe so future ratings reach you.</p>
+    <p>You can rate again 24 hours after this rating.</p>
+    <p>Reply to this email if something looks wrong.</p>
     <p>Want the guided version? <a href="https://medjay.pro/job-seekers/first-job/">Your First Job in the UAE</a> is a free 5-day course — Day 2 is the CV that gets interviews.</p>
     <p>— Steven Saad, MEDJAY</p>
   `;
@@ -307,6 +310,10 @@ export function renderResultEmail(rating, { newsletter = false, target = null } 
     rating.rewritePrompt,
     ...(newsletter ? ['', 'You also ticked the box for the MEDJAY jobs newsletter, so this email is your welcome to it: one short email a week with real UAE job ads, application emails and CV fixes, from newsletter@medjayjobs.com. You can unsubscribe from any issue.'] : []),
     ...(scoredAgainst ? [] : ['', TARGET_TIP]),
+    '',
+    "If you don't see it, check your spam folder — and mark the email as safe so future ratings reach you.",
+    'You can rate again 24 hours after this rating.',
+    'Reply to this email if something looks wrong.',
     '',
     'Want the guided version? Your First Job in the UAE is a free 5-day course: https://medjay.pro/job-seekers/first-job/',
     '',
