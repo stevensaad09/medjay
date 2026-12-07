@@ -1507,11 +1507,12 @@ test('counters and guards agree: status numbers track real ratings and predict t
 
 test('rate-your-cv page: usage counters — honest windows, status endpoint, consent boxes untouched', () => {
   const h = read('job-seekers/rate-your-cv/index.html');
-  // Site counter near the top of the form, with the 4:00 AM Dubai note.
+  // Site counter near the top of the form, with the midnight Dubai note.
   const formStart = h.indexOf('<form class="cv-form reveal" id="cv-form"');
   const siteAt = h.indexOf('id="cv-site-quota"');
   assert.ok(siteAt > formStart && siteAt < h.indexOf('id="cv-file"'), 'site counter sits above the first field');
-  assert.match(h, /resets at 4:00 AM Dubai time/);
+  assert.match(h, /resets at midnight Dubai time/);
+  assert.ok(!/4:00 AM/.test(h), 'old 4:00 AM reset note is gone');
   assert.match(h, /free ratings left today/);
   assert.ok(h.includes("Today\\'s free ratings are all used up. Please come back tomorrow."));
   // Email counter under the email field, rolling-24h wording, never "today".

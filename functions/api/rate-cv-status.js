@@ -4,7 +4,7 @@
 // The usage counters on /job-seekers/rate-your-cv/. Returns COUNTS
 // ONLY — never scores, dates or anything else from cv_ratings:
 //   { ok: true, siteCap, siteUsed, siteRemaining, emailUsed, emailRemaining }
-// siteUsed counts the current UTC day (resets 04:00 Dubai); emailUsed
+// siteUsed counts the current Dubai day (resets at midnight Dubai); emailUsed
 // counts the rolling last 24 hours. Both come from
 // functions/_lib/rate-cv-limits.js, the same helper the guards in
 // functions/api/rate-cv.js use, so the page and the enforcement agree.
