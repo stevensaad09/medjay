@@ -46,7 +46,9 @@ export const RUBRIC = [
 // (checked 4 Dec 2026). The 2.5 Flash models are NOT an option: they
 // shut down 1 Dec 2026 and were restricted to prior users anyway.
 const GEMINI_MODEL = 'gemini-3.6-flash';
-const GROQ_MODEL = 'llama-3.3-70b-versatile';
+// Groq shut llama-3.3-70b-versatile down on 16 Aug 2026 (every call 404s);
+// openai/gpt-oss-120b is Groq's recommended replacement on the same free tier.
+const GROQ_MODEL = 'openai/gpt-oss-120b';
 const SCORE_TIMEOUT_MS = 30000;
 export const SENDER = { name: 'MEDJAY CV Review', email: 'cv@medjayjobs.com' };
 
@@ -193,6 +195,7 @@ export async function scoreWithGroq(apiKey, cvText, target = null) {
       messages: [{ role: 'user', content: buildScoringPrompt(cvText, target) }],
       response_format: { type: 'json_object' },
       temperature: 0.2,
+      reasoning_effort: 'low',
     }),
   });
   if (!res.ok) {
