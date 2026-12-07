@@ -347,6 +347,15 @@
   }
   .cv-form button:hover{background:var(--gold-bright);}
   .cv-form button[disabled]{opacity:.6; cursor:wait;}
+  .cv-form button.is-closed{cursor:not-allowed;}
+  .cv-quota{
+    margin:0 0 4px; padding:14px 18px; border:1px solid var(--line); border-left:3px solid var(--gold);
+    border-radius:2px; background:var(--navy-2); font-size:15px; color:var(--white);
+  }
+  .cv-quota strong{color:var(--gold-bright);}
+  .cv-quota.is-out{border-left-color:var(--gold-bright);}
+  .cv-quota .quota-note{display:block; margin-top:4px; color:var(--white-dim); font-size:13px;}
+  .cv-form .cv-email-quota{color:var(--gold-bright);}
   .cv-status{margin:16px 0 0; font-size:15px; color:var(--gold-bright); min-height:1.5em;}
   .privacy-note{
     margin-top:26px; border:1px solid var(--line); border-radius:4px;
@@ -428,6 +437,8 @@
     <span class="eyebrow reveal">The Form</span>
     <h2 class="reveal" style="margin-top:16px;">Send your CV for its rating</h2>
     <form class="cv-form reveal" id="cv-form" action="/api/rate-cv" method="post" enctype="multipart/form-data">
+      <p class="cv-quota" id="cv-site-quota" role="status" aria-live="polite" hidden><span id="cv-site-quota-text"></span><span class="quota-note">The daily count resets at 4:00 AM Dubai time.</span></p>
+
       <label class="field-label" for="cv-file">Your CV</label>
       <input id="cv-file" name="cv" type="file" accept=".pdf,.docx,.txt" required>
       <p class="field-note">PDF, DOCX or TXT, up to 5 MB. Scanned or image-only PDFs cannot be read yet — send the original DOCX if you have it.</p>
@@ -435,6 +446,7 @@
       <label class="field-label" for="cv-email">Your email</label>
       <input id="cv-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
       <p class="field-note">Your rating is sent to this address. Up to 3 ratings per email per day.</p>
+      <p class="field-note cv-email-quota" id="cv-email-quota" aria-live="polite" hidden></p>
 
       <label class="field-label" for="cv-target-job">The job you want <span class="opt">(optional)</span></label>
       <input id="cv-target-job" name="target_job" type="text" maxlength="80" autocomplete="off" placeholder="For example: Retail Sales Associate">
@@ -612,12 +624,100 @@
 
   const cvForm = document.getElementById('cv-form');
   const cvFile = document.getElementById('cv-file');
+
+  // Usage counters, from /api/rate-cv-status (counts only). They are
+  // informational: every submission still goes through the server's
+  // own guards, so a stale counter can never let a rating through.
+  // Site count = the current UTC day (resets 4:00 AM Dubai); email
+  // count = the rolling last 24 hours — the same windows the server
+  // enforces. Any failure just hides the counter.
+  const PER_EMAIL_LIMIT = 3;
+  const SITE_OUT_MESSAGE = 'Today\'s free ratings are all used up. Please come back tomorrow.';
+  const siteQuota = document.getElementById('cv-site-quota');
+  const siteQuotaText = document.getElementById('cv-site-quota-text');
+  const emailQuota = document.getElementById('cv-email-quota');
+  const cvEmail = document.getElementById('cv-email');
+  let siteClosed = false;
+  let emailSeq = 0;
+  let emailTimer = null;
+  const cleanEmail = (v)=> String(v || '').trim().toLowerCase();
+  const validEmail = (e)=> e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  async function fetchStatus(email){
+    const url = '/api/rate-cv-status' + (email ? '?email=' + encodeURIComponent(email) : '');
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok || !data.ok) throw new Error('status');
+    return data;
+  }
+  function setSiteClosed(closed){
+    siteClosed = closed;
+    for(const el of cvForm.elements) el.disabled = closed;
+    document.getElementById('cv-submit').classList.toggle('is-closed', closed);
+  }
+  function showSite(data){
+    const left = Number(data.siteRemaining);
+    if(!Number.isFinite(left)){ siteQuota.hidden = true; return; }
+    if(left <= 0){
+      siteQuotaText.textContent = SITE_OUT_MESSAGE;
+      siteQuota.classList.add('is-out');
+      setSiteClosed(true);
+    } else {
+      siteQuotaText.innerHTML = '';
+      const n = document.createElement('strong');
+      n.textContent = String(left);
+      siteQuotaText.append(n, left === 1 ? ' free rating left today.' : ' free ratings left today.');
+      siteQuota.classList.remove('is-out');
+      if(siteClosed) setSiteClosed(false);
+    }
+    siteQuota.hidden = false;
+  }
+  function clearEmailQuota(){
+    emailSeq++;
+    emailQuota.textContent = '';
+    emailQuota.hidden = true;
+  }
+  function showEmail(data){
+    const used = Number(data.emailUsed);
+    const left = Number(data.emailRemaining);
+    if(data.emailUsed === null || !Number.isFinite(used) || !Number.isFinite(left)){ clearEmailQuota(); return; }
+    emailQuota.textContent = left > 0
+      ? 'You\'ve used ' + used + ' of ' + PER_EMAIL_LIMIT + ' ratings in the last 24 hours — ' + left + ' left.'
+      : 'You\'ve used ' + used + ' of ' + PER_EMAIL_LIMIT + ' ratings in the last 24 hours — none left right now. Each rating stops counting 24 hours after it was sent.';
+    emailQuota.hidden = false;
+  }
+  async function refreshSite(){
+    try{ showSite(await fetchStatus('')); }catch(err){ siteQuota.hidden = true; }
+  }
+  async function refreshEmail(){
+    const email = cleanEmail(cvEmail.value);
+    if(!validEmail(email)){ clearEmailQuota(); return; }
+    const seq = ++emailSeq;
+    try{
+      const data = await fetchStatus(email);
+      // Ignore an answer for an address the visitor has since changed.
+      if(seq !== emailSeq || cleanEmail(cvEmail.value) !== email) return;
+      showEmail(data);
+      showSite(data);
+    }catch(err){
+      if(seq === emailSeq) clearEmailQuota();
+    }
+  }
+  cvEmail.addEventListener('input', ()=>{
+    clearTimeout(emailTimer);
+    if(!validEmail(cleanEmail(cvEmail.value))){ clearEmailQuota(); return; }
+    emailTimer = setTimeout(refreshEmail, 500);
+  });
+  refreshSite();
   cvFile.addEventListener('change', ()=>{
     if(isPdf(cvFile.files && cvFile.files[0])) loadPdfjs().catch(()=>{});
   });
   cvForm.addEventListener('submit', async (e)=>{
     e.preventDefault();
     const status = document.getElementById('cv-status');
+    if(siteClosed){
+      status.textContent = SITE_OUT_MESSAGE;
+      return;
+    }
     const btn = document.getElementById('cv-submit');
     const token = cvForm.querySelector('[name="cf-turnstile-response"]');
     if(!token || !token.value){
@@ -660,12 +760,19 @@
       status.textContent = data.message || (res.ok
         ? 'Your rating is on its way to your email.'
         : 'Something went wrong. Please try again.');
-      if(res.ok) cvForm.reset();
+      if(res.ok){
+        cvForm.reset();
+        clearTimeout(emailTimer);
+        clearEmailQuota();
+      }
     } catch(err){
       status.textContent = 'Something went wrong. Please try again.';
     }
     btn.disabled = false;
     if(window.turnstile){ try{ window.turnstile.reset(); }catch(e){} }
+    // Refresh the counters after every attempt (a success or a 429
+    // changes them). A closed site re-disables the form here.
+    refreshSite().then(()=>{ if(!siteClosed) refreshEmail(); });
   });
 </script>
 </body>
