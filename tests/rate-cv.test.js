@@ -733,7 +733,7 @@ test('endpoint: guard — the site cap defaults to 100 ratings a day', async () 
   for (let i = 0; i < 100; i++) ins.run(`user${i}@example.com`, 5, now);
   const res = await post(baseFields({ email: 'other@example.com' }), env);
   assert.equal(res.status, 429);
-  assert.match((await res.json()).message, /tomorrow/);
+  assert.match((await res.json()).message, /email your CV to steven@medjay\.pro/);
   assert.equal(deepseekCalls().length, 0);
 });
 
@@ -1469,7 +1469,7 @@ test('guard refactor: same two queries, same order, email limit still returns be
   s.DB.raw.prepare('INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)').run('x@example.com', 5, new Date().toISOString());
   const capped = await post(baseFields(), s.env);
   assert.equal(capped.status, 429);
-  assert.equal((await capped.json()).message, 'Today\'s free ratings are all used up. Please come back tomorrow.');
+  assert.equal((await capped.json()).message, 'Today\'s free ratings are all used up. You can still get your rating — email your CV to steven@medjay.pro and we\'ll send it within 48 hours.');
 
   // A broken table still gives the same JSON 500 as before.
   const broken = setupEnv();
@@ -1514,7 +1514,18 @@ test('rate-your-cv page: usage counters — honest windows, status endpoint, con
   assert.match(h, /resets at midnight Dubai time/);
   assert.ok(!/4:00 AM/.test(h), 'old 4:00 AM reset note is gone');
   assert.match(h, /free ratings left today/);
-  assert.ok(h.includes("Today\\'s free ratings are all used up. Please come back tomorrow."));
+  assert.ok(h.includes("Today\\'s free ratings are all used up. You can still get your rating — email your CV to steven@medjay.pro and we\\'ll send it within 48 hours."));
+  assert.ok(!h.includes('Please come back tomorrow'), 'old site-out copy is gone');
+  // Site-out state: showSite builds a mailto link (an <a>, so the disabled form never disables it) plus the hint.
+  const showSiteSrc = h.slice(h.indexOf('function showSite('), h.indexOf('function clearEmailQuota('));
+  const outBranch = showSiteSrc.slice(showSiteSrc.indexOf('if(left <= 0)'), showSiteSrc.indexOf('} else {'));
+  assert.ok(outBranch.includes("document.createElement('a')"), 'site-out message builds an anchor');
+  assert.ok(outBranch.includes("'mailto:steven@medjay.pro?subject=CV%20Rating'"), 'mailto link with CV Rating subject');
+  assert.ok(outBranch.includes("'steven@medjay.pro'"), 'link text is the address');
+  assert.ok(outBranch.includes('Put CV Rating in the subject line and attach your CV.'), 'subject/attachment hint');
+  assert.ok(outBranch.includes('setSiteClosed(true)'), 'form stays disabled when out');
+  assert.ok(!outBranch.includes('textContent = SITE_OUT_MESSAGE'), 'site-out uses DOM nodes, not plain text');
+  assert.ok(h.includes('for(const el of cvForm.elements) el.disabled = closed;'), 'only form controls are disabled');
   // Email counter under the email field, rolling-24h wording, never "today".
   const emailAt = h.indexOf('id="cv-email-quota"');
   assert.ok(emailAt > h.indexOf('id="cv-email"') && emailAt < h.indexOf('id="cv-target-job"'));
