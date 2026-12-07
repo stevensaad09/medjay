@@ -24,12 +24,25 @@ const SAME_AS = [
 
 // Every link llms.txt must carry, in order. Keep this list in sync with
 // llms.txt; every URL here was verified live (200) before the file shipped.
+// The list grew with the Job Seekers section (hub, First Job course and
+// Rate Your CV), the founder page, 6 more published articles, the USA/UAE
+// self-study pages, Advanced Courses and the two enterprise programs.
 const EXPECTED_LINKS = [
   'https://medjay.pro/',
   'https://medjay.pro/programs/',
+  'https://medjay.pro/job-seekers/',
+  'https://medjay.pro/job-seekers/first-job/',
+  'https://medjay.pro/job-seekers/rate-your-cv/',
+  'https://medjay.pro/info/stevensaad/',
+  'https://medjay.pro/articles/real-estate-sales-training-dubai-after-rera',
+  'https://medjay.pro/articles/sales-training-real-estate-brokers-uae-buyers-guide',
+  'https://medjay.pro/articles/real-estate-sales-training-usa-after-license',
   'https://medjay.pro/articles/first-day-at-work-what-to-do',
   'https://medjay.pro/articles/first-week-at-work-how-to-settle-in',
   'https://medjay.pro/articles/first-month-at-work-how-to-prove-yourself',
+  'https://medjay.pro/articles/how-to-write-a-cv-that-gets-interviews-uae',
+  'https://medjay.pro/articles/job-application-emails-that-get-replies',
+  'https://medjay.pro/articles/fix-your-linkedin-profile-before-you-apply',
   'https://medjay.pro/articles/what-happens-after-you-get-your-real-estate-license',
   'https://medjay.pro/articles/how-to-become-a-real-estate-agent-in-dubai',
   'https://medjay.pro/courses/retail-sales-essentials/',
@@ -47,6 +60,11 @@ const EXPECTED_LINKS = [
   'https://medjay.pro/programs/usa-real-estate-video/',
   'https://medjay.pro/programs/uae-real-estate-video/',
   'https://medjay.pro/programs/uae-beginner-kit-video/',
+  'https://medjay.pro/programs/usa-real-estate/',
+  'https://medjay.pro/programs/uae-real-estate/',
+  'https://medjay.pro/courses/advanced/',
+  'https://medjay.pro/programs/usa-real-estate-enterprise/',
+  'https://medjay.pro/programs/uae-real-estate-enterprise/',
   'https://medjay.pro/programs/rak-real-estate-enterprise/',
   'https://medjay.pro/programs/selling-to-contractors/',
   'https://medjay.pro/books/',
@@ -77,7 +95,10 @@ test('llms.txt: served from the repo root, H1 + summary, curated links only', ()
   assert.match(txt, /^> MEDJAY is a sales psychology training brand/m, 'summary blockquote describes MEDJAY');
   assert.deepEqual(llmsLinks(txt), EXPECTED_LINKS, 'links are exactly the curated set, in order');
   for (const line of txt.split('\n')) {
-    if (line.startsWith('- [')) assert.match(line, /\]\(https:\/\/medjay\.pro[^)]*\): \S/, `every link carries a one-line description: ${line}`);
+    // Only the curated medjay.pro links carry descriptions; the "Follow
+    // MEDJAY" section links out to the brand profiles (LinkedIn, YouTube,
+    // Instagram, Udemy) with no description, by design.
+    if (line.startsWith('- [') && line.includes('](https://medjay.pro')) assert.match(line, /\]\(https:\/\/medjay\.pro[^)]*\): \S/, `every link carries a one-line description: ${line}`);
   }
 });
 
@@ -85,10 +106,18 @@ test('llms.txt: every linked URL is a real page; llms.txt itself is not a page',
   const xml = await (await sitemap({ env: {} })).text();
   // Articles are DB-rendered, so the sitemap only lists them when a DB is
   // present; their slugs are checked against the published list instead.
+  // The 6 newer slugs are the ones added to llms.txt after the first 5
+  // (3 real-estate articles, 2c8875d; 3 job-seeker articles, 8c3512a).
   const publishedArticleSlugs = [
+    'real-estate-sales-training-dubai-after-rera',
+    'sales-training-real-estate-brokers-uae-buyers-guide',
+    'real-estate-sales-training-usa-after-license',
     'first-day-at-work-what-to-do',
     'first-week-at-work-how-to-settle-in',
     'first-month-at-work-how-to-prove-yourself',
+    'how-to-write-a-cv-that-gets-interviews-uae',
+    'job-application-emails-that-get-replies',
+    'fix-your-linkedin-profile-before-you-apply',
     'what-happens-after-you-get-your-real-estate-license',
     'how-to-become-a-real-estate-agent-in-dubai',
   ];
