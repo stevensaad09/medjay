@@ -222,7 +222,7 @@ async function handlePost(context, wantsJson) {
     }
     const today = await countSiteToday(env);
     if (today >= siteDailyCap(env)) {
-      return reply(wantsJson, false, 'Today\'s free ratings are all used up. Please come back tomorrow.', 429);
+      return reply(wantsJson, false, 'Today\'s free ratings are all used up. You can still get your rating — email your CV to steven@medjay.pro and we\'ll send it within 48 hours.', 429);
     }
   } catch (err) {
     console.log('[rate-cv] guard check failed (is migrations/0006_cv_ratings.sql applied?)');

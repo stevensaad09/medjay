@@ -632,7 +632,7 @@
   // count = the rolling last 24 hours — the same windows the server
   // enforces. Any failure just hides the counter.
   const PER_EMAIL_LIMIT = 3;
-  const SITE_OUT_MESSAGE = 'Today\'s free ratings are all used up. Please come back tomorrow.';
+  const SITE_OUT_MESSAGE = 'Today\'s free ratings are all used up. You can still get your rating — email your CV to steven@medjay.pro and we\'ll send it within 48 hours.';
   const siteQuota = document.getElementById('cv-site-quota');
   const siteQuotaText = document.getElementById('cv-site-quota-text');
   const emailQuota = document.getElementById('cv-email-quota');
@@ -658,7 +658,21 @@
     const left = Number(data.siteRemaining);
     if(!Number.isFinite(left)){ siteQuota.hidden = true; return; }
     if(left <= 0){
-      siteQuotaText.textContent = SITE_OUT_MESSAGE;
+      // Same words as SITE_OUT_MESSAGE, with the address as a mailto link.
+      // The link is an <a>, not a form control, so setSiteClosed() leaves it clickable.
+      siteQuotaText.innerHTML = '';
+      const mail = document.createElement('a');
+      mail.href = 'mailto:steven@medjay.pro?subject=CV%20Rating';
+      mail.textContent = 'steven@medjay.pro';
+      const hint = document.createElement('span');
+      hint.className = 'quota-note';
+      hint.textContent = 'Put CV Rating in the subject line and attach your CV.';
+      siteQuotaText.append(
+        'Today\'s free ratings are all used up. You can still get your rating — email your CV to ',
+        mail,
+        ' and we\'ll send it within 48 hours.',
+        hint
+      );
       siteQuota.classList.add('is-out');
       setSiteClosed(true);
     } else {
