@@ -1145,7 +1145,8 @@ test('fallback: Gemini 429 -> Groq scores end to end, email never names a provid
   assert.equal(groq.length, 1);
   assert.equal(groq[0].url, 'https://api.groq.com/openai/v1/chat/completions');
   assert.equal(groq[0].init.headers.Authorization, 'Bearer test-groq');
-  assert.equal(groq[0].body.model, 'llama-3.3-70b-versatile');
+  assert.equal(groq[0].body.model, 'openai/gpt-oss-120b');
+  assert.equal(groq[0].body.reasoning_effort, 'low');
   assert.deepEqual(groq[0].body.response_format, { type: 'json_object' });
   assert.match(groq[0].body.messages[0].content, /FIXED rubric of 10 criteria/);
   assert.match(groq[0].body.messages[0].content, /Retail Sales Associate/);
