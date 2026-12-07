@@ -24,8 +24,8 @@
 //
 // Flow: validate -> Turnstile -> extract the CV text IN MEMORY (or
 // gate the browser-extracted cv_text) ->
-// guards -> score against the fixed rubric (Gemini first, Groq as the
-// automatic fallback when Gemini fails) -> email the result from
+// guards -> score against the fixed rubric (DeepSeek first, Groq as the
+// automatic fallback when DeepSeek fails) -> email the result from
 // cv@medjayjobs.com via ZeptoMail -> record email + score + date in
 // D1 -> subscribe the email ONLY to the lists whose box was ticked
 // (Zoho Campaigns lists "MEDJAY Jobs" and "MEDJAY Courses", added via
@@ -52,10 +52,10 @@
 //
 // SETUP REQUIRED (one-time, Cloudflare dashboard, Pages project ->
 // Settings -> Environment variables):
-//   GEMINI_API_KEY — created by Steven in Google AI Studio (free tier).
+//   DEEPSEEK_API_KEY — created by Steven on the DeepSeek platform.
 //   GROQ_API_KEY   — created by Steven in the Groq console (free tier);
-//                    the automatic fallback when Gemini fails. Optional:
-//                    without it, a Gemini failure is just a failure.
+//                    the automatic fallback when DeepSeek fails. Optional:
+//                    without it, a DeepSeek failure is just a failure.
 //   ZEPTOMAIL_API_KEY — the Send Mail Token of the MEDJAY-CV-Rating
 //                    mail agent in Zoho CPaaS (ZeptoMail); sends the
 //                    result email. Without it the send fails (500 to
@@ -199,9 +199,9 @@ async function handlePost(context, wantsJson) {
     console.log('[rate-cv] D1 binding DB is missing.');
     return reply(wantsJson, false, 'Something went wrong. Please try again later.', 500);
   }
-  if (!env.GEMINI_API_KEY) {
-    // Deploy-time secret, created by Steven in Google AI Studio.
-    console.log('[rate-cv] GEMINI_API_KEY is not set; the CV rater cannot score yet.');
+  if (!env.DEEPSEEK_API_KEY) {
+    // Deploy-time secret, created by Steven on the DeepSeek platform.
+    console.log('[rate-cv] DEEPSEEK_API_KEY is not set; the CV rater cannot score yet.');
     return reply(wantsJson, false, 'The CV rater is not switched on yet. Please try again later.', 500);
   }
   // No hard pre-check for the email keys any more: the result email
@@ -231,12 +231,12 @@ async function handlePost(context, wantsJson) {
     return reply(wantsJson, false, 'Something went wrong. Please try again later.', 500);
   }
 
-  // Gemini scores first; on any failure scoreCv retries automatically
+  // DeepSeek scores first; on any failure scoreCv retries automatically
   // with Groq (same rubric, score computed server-side either way).
   // The applicant target, when given, goes to both providers alike.
   let rating;
   try {
-    rating = await scoreCv(env.GEMINI_API_KEY, env.GROQ_API_KEY, cvText, target);
+    rating = await scoreCv(env.DEEPSEEK_API_KEY, env.GROQ_API_KEY, cvText, target);
   } catch (err) {
     console.log(`[rate-cv] scoring failed${err && err.status ? ` (HTTP ${err.status})` : ''}.`);
     // Cloudflare replaces 502 responses from this function with its own

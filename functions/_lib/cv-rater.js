@@ -1,4 +1,4 @@
-// Rate Your CV: the fixed rubric, the Gemini scoring call and the
+// Rate Your CV: the fixed rubric, the DeepSeek/Groq scoring calls and the
 // ZeptoMail result email. Not a route: exports no onRequest handlers.
 //
 // The rubric is FIXED (approved plan, 3 Dec 2026): 10 criteria, one
@@ -6,7 +6,7 @@
 // per-criterion verdicts — never taken from the model's own total.
 //
 // Secrets (Cloudflare Pages environment variables, set at deploy time):
-//   GEMINI_API_KEY — created by Steven in Google AI Studio.
+//   DEEPSEEK_API_KEY — created by Steven on the DeepSeek platform.
 //   GROQ_API_KEY   — created by Steven in the Groq console. Optional:
 //                    without it there is simply no fallback (see scoreCv).
 //   ZEPTOMAIL_API_KEY — the Send Mail Token of the MEDJAY-CV-Rating
@@ -39,13 +39,9 @@ export const RUBRIC = [
   { id: 'headline', label: 'A headline aimed at the job you want', hint: 'A headline or target title aimed at the job the person wants, not just their last job title.' },
 ];
 
-// gemini-2.0-flash was shut down by Google on 1 Jun 2026 — every call
-// to it returns 404, including for brand-new AI Studio keys. Google's
-// deprecations page names gemini-3.6-flash as its replacement; it is a
-// current free-tier Flash model with no shutdown date announced
-// (checked 4 Dec 2026). The 2.5 Flash models are NOT an option: they
-// shut down 1 Dec 2026 and were restricted to prior users anyway.
-const GEMINI_MODEL = 'gemini-3.6-flash';
+// DeepSeek is the primary scorer (Steven's decision, 7 Dec 2026, after
+// Gemini kept failing); Gemini is no longer in the scoring chain.
+const DEEPSEEK_MODEL = 'deepseek-chat';
 // Groq shut llama-3.3-70b-versatile down on 16 Aug 2026 (every call 404s);
 // openai/gpt-oss-120b is Groq's recommended replacement on the same free tier.
 const GROQ_MODEL = 'openai/gpt-oss-120b';
@@ -144,38 +140,34 @@ function timeoutSignal() {
     : undefined;
 }
 
-// Calls Gemini with the fixed rubric. Throws on transport/API errors;
-// returns null when the model answered but its output was unusable.
-export async function scoreWithGemini(apiKey, cvText, target = null) {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-    {
-      method: 'POST',
-      signal: timeoutSignal(),
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: buildScoringPrompt(cvText, target) }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.2,
-        },
-      }),
-    }
-  );
+// Calls DeepSeek (OpenAI-compatible chat completions) with the fixed
+// rubric. Throws on transport/API errors; returns null when the model
+// answered but its output was unusable. The primary scorer in scoreCv.
+export async function scoreWithDeepSeek(apiKey, cvText, target = null) {
+  const res = await fetch('https://api.deepseek.com/v1/chat/completions', {
+    method: 'POST',
+    signal: timeoutSignal(),
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: DEEPSEEK_MODEL,
+      messages: [{ role: 'user', content: buildScoringPrompt(cvText, target) }],
+      response_format: { type: 'json_object' },
+      temperature: 0.2,
+    }),
+  });
   if (!res.ok) {
-    const err = new Error(`Gemini API error ${res.status}`);
+    const err = new Error(`DeepSeek API error ${res.status}`);
     err.status = res.status;
     throw err;
   }
   const data = await res.json().catch(() => null);
-  const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content
-    ? data.candidates[0].content.parts
-    : null;
-  const text = Array.isArray(parts) ? parts.map((p) => p.text || '').join('') : '';
-  return parseRating(text);
+  const text = data && Array.isArray(data.choices) && data.choices[0] && data.choices[0].message
+    ? data.choices[0].message.content
+    : '';
+  return parseRating(typeof text === 'string' ? text : '');
 }
 
 // Calls Groq (OpenAI-compatible chat completions) with the SAME rubric
@@ -210,39 +202,39 @@ export async function scoreWithGroq(apiKey, cvText, target = null) {
   return parseRating(typeof text === 'string' ? text : '');
 }
 
-// Scores a CV: Gemini first, Groq as the automatic fallback. The
-// fallback fires on ANY Gemini failure — network error, timeout, HTTP
+// Scores a CV: DeepSeek first, Groq as the automatic fallback. The
+// fallback fires on ANY DeepSeek failure — network error, timeout, HTTP
 // 429, HTTP 5xx (any thrown error, in practice) or unusable output.
 // Whichever provider answers, the score is computed server-side from
 // the per-criterion verdicts (see parseRating), and nothing downstream
 // knows or says which provider scored the CV. When GROQ_API_KEY is not
-// set the fallback is skipped and the Gemini outcome stands. Throws
+// set the fallback is skipped and the DeepSeek outcome stands. Throws
 // only when scoring failed outright on the provider(s) tried; returns
 // null when the provider(s) answered with unusable output.
-export async function scoreCv(geminiApiKey, groqApiKey, cvText, target = null) {
-  let geminiError = null;
+export async function scoreCv(deepseekApiKey, groqApiKey, cvText, target = null) {
+  let deepseekError = null;
   try {
-    const rating = await scoreWithGemini(geminiApiKey, cvText, target);
+    const rating = await scoreWithDeepSeek(deepseekApiKey, cvText, target);
     if (rating) return rating;
   } catch (err) {
-    geminiError = err;
+    deepseekError = err;
   }
   if (!groqApiKey) {
-    console.log('[rate-cv] GROQ_API_KEY is not set; skipping the Groq fallback after a Gemini failure.');
-    if (geminiError) throw geminiError;
+    console.log('[rate-cv] GROQ_API_KEY is not set; skipping the Groq fallback after a DeepSeek failure.');
+    if (deepseekError) throw deepseekError;
     return null;
   }
-  console.log(`[rate-cv] Gemini ${geminiError ? `failed${geminiError.status ? ` (HTTP ${geminiError.status})` : ''}` : 'returned unusable output'}; falling back to Groq.`);
+  console.log(`[rate-cv] DeepSeek ${deepseekError ? `failed${deepseekError.status ? ` (HTTP ${deepseekError.status})` : ''}` : 'returned unusable output'}; falling back to Groq.`);
   try {
     const rating = await scoreWithGroq(groqApiKey, cvText, target);
     if (rating) return rating;
     console.log('[rate-cv] Groq returned unusable output.');
   } catch (err) {
     console.log(`[rate-cv] Groq fallback failed${err && err.status ? ` (HTTP ${err.status})` : ''}.`);
-    if (geminiError) throw geminiError;
+    if (deepseekError) throw deepseekError;
     throw err;
   }
-  if (geminiError) throw geminiError;
+  if (deepseekError) throw deepseekError;
   return null;
 }
 
