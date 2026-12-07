@@ -76,9 +76,8 @@ import { scoreCv, sendResultEmail } from '../_lib/cv-rater.js';
 import { addToCampaignsList } from '../_lib/zoho-campaigns.js';
 import { verifyTurnstile } from '../_lib/turnstile.js';
 import { isProduction, logSkippedWrite } from '../_lib/env.js';
+import { PER_EMAIL_LIMIT, siteDailyCap, isValidEmail, countEmailRecent, countSiteToday } from '../_lib/rate-cv-limits.js';
 
-const PER_EMAIL_DAILY_LIMIT = 3;
-const DEFAULT_SITE_DAILY_CAP = 100;
 const TARGET_JOB_MAX = 80;
 const TARGET_COMPANIES_MAX = 300;
 
@@ -210,20 +209,17 @@ async function handlePost(context, wantsJson) {
   // Campaigns consent list adds at the end never fail a rating.
 
   // Guards: up to 3 ratings per email per rolling 24 hours, and a
-  // site-wide daily cap (env RATE_CV_SITE_CAP, default 100).
+  // site-wide daily cap (env RATE_CV_SITE_CAP, default 100). The counts
+  // come from functions/_lib/rate-cv-limits.js, the same helper that
+  // feeds the page's counters (/api/rate-cv-status), so the two never
+  // disagree. Checked in this order, email first.
   try {
-    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const recent = await env.DB.prepare(
-      'SELECT COUNT(*) AS n FROM cv_ratings WHERE email = ? AND created_at >= ?'
-    ).bind(email, dayAgo).first();
-    if (recent && recent.n >= PER_EMAIL_DAILY_LIMIT) {
+    const recent = await countEmailRecent(env, email);
+    if (recent >= PER_EMAIL_LIMIT) {
       return reply(wantsJson, false, 'This email has already had 3 CV ratings in the last 24 hours. You can rate a CV up to 3 times a day per email — please come back tomorrow.', 429);
     }
-    const dayStart = new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z';
-    const today = await env.DB.prepare(
-      'SELECT COUNT(*) AS n FROM cv_ratings WHERE created_at >= ?'
-    ).bind(dayStart).first();
-    if (today && today.n >= siteDailyCap(env)) {
+    const today = await countSiteToday(env);
+    if (today >= siteDailyCap(env)) {
       return reply(wantsJson, false, 'Today\'s free ratings are all used up. Please come back tomorrow.', 429);
     }
   } catch (err) {
@@ -309,19 +305,6 @@ function reply(wantsJson, ok, message, status) {
     status,
     headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store' },
   });
-}
-
-// The site-wide daily cap comes from env RATE_CV_SITE_CAP so it can
-// be raised (or lowered) from the Cloudflare dashboard without a
-// deploy. Anything that is not a positive whole number — unset
-// included — falls back to the default.
-function siteDailyCap(env) {
-  const n = Number.parseInt(env && env.RATE_CV_SITE_CAP, 10);
-  return Number.isFinite(n) && n > 0 ? n : DEFAULT_SITE_DAILY_CAP;
-}
-
-function isValidEmail(email) {
-  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 // Applicant-typed target context: control characters become spaces

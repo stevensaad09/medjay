@@ -12,6 +12,7 @@ import { deflateRawSync, deflateSync, crc32 } from 'node:zlib';
 
 import { makeD1 } from './d1-shim.js';
 import { onRequestPost as rateCv } from '../functions/api/rate-cv.js';
+import { onRequestGet as rateCvStatus } from '../functions/api/rate-cv-status.js';
 import { onRequestGet as sitemap } from '../functions/sitemap.xml.js';
 import { extractCvText, parseToUnicodeCMap, textReadability } from '../functions/_lib/cv-extract.js';
 import { parseRating, RUBRIC, sendResultEmail, buildScoringPrompt, renderResultEmail } from '../functions/_lib/cv-rater.js';
@@ -1426,4 +1427,113 @@ test('text path: a file in the request wins — cv_text alongside it is ignored'
   const bad = await post(baseFields({ cv: new File(['x'.repeat(200)], 'cv.exe'), cv_text: CV_TEXT }), env2);
   assert.equal(bad.status, 400);
   assert.equal((await bad.json()).message, 'Please upload a PDF, DOCX or TXT file.');
+});
+
+// ------------------------------------------------- usage counters (shared helper)
+
+const EMAIL_COUNT_SQL = 'SELECT COUNT(*) AS n FROM cv_ratings WHERE email = ? AND created_at >= ?';
+const SITE_COUNT_SQL = 'SELECT COUNT(*) AS n FROM cv_ratings WHERE created_at >= ?';
+const statusOf = async (env, email) => (await rateCvStatus({
+  request: new Request('https://medjay.pro/api/rate-cv-status' + (email ? '?email=' + encodeURIComponent(email) : '')),
+  env, params: {},
+})).json();
+
+test('guard refactor: rate-cv.js takes its counts from the shared helper, no SQL of its own', () => {
+  const src = read('functions/api/rate-cv.js');
+  assert.match(src, /from '\.\.\/_lib\/rate-cv-limits\.js'/);
+  assert.ok(!src.includes('COUNT(*)'), 'the COUNT queries live only in the helper');
+  const lib = read('functions/_lib/rate-cv-limits.js');
+  assert.ok(lib.includes(EMAIL_COUNT_SQL));
+  assert.ok(lib.includes(SITE_COUNT_SQL));
+});
+
+test('guard refactor: same two queries, same order, email limit still returns before the site query', async () => {
+  // Under both limits: email query first, then site query.
+  let s = setupEnv();
+  assert.equal((await post(baseFields(), s.env)).status, 200);
+  const counts = s.DB.calls.filter((sql) => sql.includes('COUNT(*)') && sql.includes('cv_ratings'));
+  assert.deepEqual(counts, [EMAIL_COUNT_SQL, SITE_COUNT_SQL]);
+
+  // Email limit hit: exact 429 message, and the site query never runs.
+  s = setupEnv();
+  const ins = s.DB.raw.prepare('INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)');
+  for (let i = 0; i < 3; i++) ins.run('jane@example.com', 5, new Date(Date.now() - 60 * 1000).toISOString());
+  const res = await post(baseFields(), s.env);
+  assert.equal(res.status, 429);
+  assert.equal((await res.json()).message, 'This email has already had 3 CV ratings in the last 24 hours. You can rate a CV up to 3 times a day per email — please come back tomorrow.');
+  assert.ok(!s.DB.calls.includes(SITE_COUNT_SQL));
+
+  // Site cap hit: exact 429 message.
+  s = setupEnv();
+  s.env.RATE_CV_SITE_CAP = '1';
+  s.DB.raw.prepare('INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)').run('x@example.com', 5, new Date().toISOString());
+  const capped = await post(baseFields(), s.env);
+  assert.equal(capped.status, 429);
+  assert.equal((await capped.json()).message, 'Today\'s free ratings are all used up. Please come back tomorrow.');
+
+  // A broken table still gives the same JSON 500 as before.
+  const broken = setupEnv();
+  broken.DB.raw.exec('DROP TABLE cv_ratings');
+  const err = await post(baseFields(), broken.env);
+  assert.equal(err.status, 500);
+  assert.equal((await err.json()).message, 'Something went wrong. Please try again later.');
+});
+
+test('counters and guards agree: status numbers track real ratings and predict the 429s', async () => {
+  const s = setupEnv();
+  s.env.RATE_CV_SITE_CAP = '4';
+  let st = await statusOf(s.env, 'jane@example.com');
+  assert.deepEqual([st.siteRemaining, st.emailUsed, st.emailRemaining], [4, 0, 3]);
+
+  for (let i = 1; i <= 3; i++) {
+    assert.equal((await post(baseFields(), s.env)).status, 200);
+    st = await statusOf(s.env, 'jane@example.com');
+    assert.equal(st.emailUsed, i);
+    assert.equal(st.emailRemaining, 3 - i);
+    assert.equal(st.siteRemaining, 4 - i);
+  }
+  // emailRemaining 0 -> the guard refuses this email.
+  assert.equal((await post(baseFields(), s.env)).status, 429);
+
+  // One site rating left, then 0 -> the guard refuses everyone.
+  assert.equal((await post(baseFields({ email: 'bob@example.com' }), s.env)).status, 200);
+  st = await statusOf(s.env);
+  assert.equal(st.siteRemaining, 0);
+  assert.equal(st.emailUsed, null);
+  const res = await post(baseFields({ email: 'carol@example.com' }), s.env);
+  assert.equal(res.status, 429);
+  assert.match((await res.json()).message, /all used up/);
+});
+
+test('rate-your-cv page: usage counters — honest windows, status endpoint, consent boxes untouched', () => {
+  const h = read('job-seekers/rate-your-cv/index.html');
+  // Site counter near the top of the form, with the 4:00 AM Dubai note.
+  const formStart = h.indexOf('<form class="cv-form reveal" id="cv-form"');
+  const siteAt = h.indexOf('id="cv-site-quota"');
+  assert.ok(siteAt > formStart && siteAt < h.indexOf('id="cv-file"'), 'site counter sits above the first field');
+  assert.match(h, /resets at 4:00 AM Dubai time/);
+  assert.match(h, /free ratings left today/);
+  assert.ok(h.includes("Today\\'s free ratings are all used up. Please come back tomorrow."));
+  // Email counter under the email field, rolling-24h wording, never "today".
+  const emailAt = h.indexOf('id="cv-email-quota"');
+  assert.ok(emailAt > h.indexOf('id="cv-email"') && emailAt < h.indexOf('id="cv-target-job"'));
+  const emailCopy = [...h.matchAll(/'You\\'ve used [^\n]*/g)].map((m) => m[0]);
+  assert.equal(emailCopy.length, 2);
+  for (const line of emailCopy) {
+    assert.match(line, /in the last 24 hours/);
+    assert.ok(!/today/i.test(line), 'email counter never says "today"');
+  }
+  // Fetches the status endpoint, debounced; submissions still POST to the guarded endpoint.
+  assert.match(h, /\/api\/rate-cv-status/);
+  assert.match(h, /setTimeout\(refreshEmail, 500\)/);
+  assert.match(h, /fetch\('\/api\/rate-cv', \{/);
+  // The two consent boxes are byte-for-byte as before.
+  assert.ok(h.includes(`<label class="consent">
+        <input type="checkbox" name="consent_newsletter" value="1">
+        <span>Send me the free MEDJAY jobs newsletter — real UAE job ads, application emails and CV fixes, once a week.</span>
+      </label>
+      <label class="consent">
+        <input type="checkbox" name="consent_courses" value="1">
+        <span>Send me free courses and training from MEDJAY.</span>
+      </label>`));
 });
