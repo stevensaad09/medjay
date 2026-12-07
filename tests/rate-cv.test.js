@@ -229,9 +229,17 @@ test('rate-your-cv page: SEO basics, form, TWO unticked consent boxes, privacy w
   assert.match(h, /Send me free courses and training/);
   assert.ok(!/offers/i.test(h), 'the word "offers" must never appear on this page');
 
-  // The limit copy matches the endpoint guard: 3 per email per day.
-  assert.match(h, /Up to 3 ratings per email per day/);
+  // The limit copy matches the endpoint guard: 1 per email per 24 hours (soft launch).
+  assert.match(h, /1 rating per email every 24 hours/);
+  assert.ok(!/Up to 3 ratings per email per day/.test(h), 'the old 3-a-day limit must not be promised');
   assert.ok(!/per email per week/.test(h), 'the old weekly limit must not be promised');
+  // Soft-launch line, email-correctness line, spam line, file note, feedback section.
+  assert.match(h, /Soft launch — 1 free rating per email every 24 hours, so the first 100 ratings go to 100 different people/);
+  assert.match(h, /Make sure you write your email correctly — your rating is sent there/);
+  assert.match(h, /Check your spam folder — and mark the email as safe so future ratings reach you/);
+  assert.match(h, /For best results, send a PDF or DOCX — scanned or image-only PDFs cannot be read/);
+  assert.ok(h.includes('mailto:steven@medjay.pro?subject=CV%20Rater%20Feedback'), 'feedback mailto with CV Rater Feedback subject');
+  assert.match(h, /Something went wrong\?/);
 
   // Rating comes by email; privacy in plain words; nothing scored live.
   assert.match(h, /rating is on its way/i);
@@ -688,31 +696,26 @@ test('endpoint: DOCX upload works end to end', async () => {
   assert.equal(deepseekCalls().length, 1);
 });
 
-test('endpoint: guard — 3 ratings per email per rolling 24 hours', async () => {
+test('endpoint: guard — 1 rating per email per rolling 24 hours (soft launch)', async () => {
   const seed = (DB, email, msAgo) => DB.raw.prepare(
     'INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)'
   ).run(email, 5, new Date(Date.now() - msAgo).toISOString());
   const MIN = 60 * 1000;
   const HOUR = 60 * MIN;
 
-  // Two ratings inside the window: the third still goes through.
+  // No rating inside the window: the first still goes through.
   let s = setupEnv();
-  seed(s.DB, 'jane@example.com', 1 * MIN);
-  seed(s.DB, 'jane@example.com', 2 * MIN);
   let res = await post(baseFields(), s.env);
   assert.equal(res.status, 200);
   fx.calls.length = 0;
 
-  // Three inside the window: the fourth is refused before any scoring.
+  // One inside the window: the second is refused before any scoring.
   s = setupEnv();
   seed(s.DB, 'jane@example.com', 1 * MIN);
-  seed(s.DB, 'jane@example.com', 2 * MIN);
-  seed(s.DB, 'jane@example.com', 3 * MIN);
   res = await post(baseFields(), s.env);
   assert.equal(res.status, 429);
   const msg = (await res.json()).message;
-  assert.match(msg, /3 times a day/);
-  assert.match(msg, /tomorrow/);
+  assert.equal(msg, 'This email has already had its free CV rating in the last 24 hours. You can rate again 24 hours after your first rating.');
   assert.equal(deepseekCalls().length, 0);
   assert.equal(zeptoCalls().length, 0);
   fx.calls.length = 0;
@@ -720,8 +723,6 @@ test('endpoint: guard — 3 ratings per email per rolling 24 hours', async () =>
   // Ratings older than 24 hours no longer count against the limit.
   s = setupEnv();
   seed(s.DB, 'jane@example.com', 25 * HOUR);
-  seed(s.DB, 'jane@example.com', 26 * HOUR);
-  seed(s.DB, 'jane@example.com', 27 * HOUR);
   res = await post(baseFields(), s.env);
   assert.equal(res.status, 200);
 });
@@ -1127,6 +1128,12 @@ test('renderResultEmail: target line when a target was given, tip line when not'
   assert.match(without.textContent, /next time, add the job you want/);
   assert.match(without.htmlContent, /next time, add the job you want/);
   assert.ok(!/Scored against your target/.test(without.textContent + without.htmlContent));
+  // Soft-launch footer lines: spam, 24-hour re-rate, reply-if-wrong — in both parts.
+  for (const part of [withT.textContent, withT.htmlContent, without.textContent, without.htmlContent]) {
+    assert.match(part, /check your spam folder — and mark the email as safe so future ratings reach you/);
+    assert.match(part, /You can rate again 24 hours after this rating/);
+    assert.match(part, /Reply to this email if something looks wrong/);
+  }
 });
 
 test('renderResultEmail: applicant target text is HTML-escaped in the email', () => {
@@ -1363,18 +1370,18 @@ test('text path: over 60,000 characters is rejected, never truncated', async () 
   assert.equal(ratingRows(s.DB).length, 1);
 });
 
-test('text path: 3-per-email and the site cap are enforced exactly as for files', async () => {
+test('text path: 1-per-email and the site cap are enforced exactly as for files', async () => {
   const seed = (DB, email, n, msAgo = 60 * 1000) => {
     const ins = DB.raw.prepare('INSERT INTO cv_ratings (email, score, created_at) VALUES (?, ?, ?)');
     for (let i = 0; i < n; i++) ins.run(email(i), 5, new Date(Date.now() - msAgo).toISOString());
   };
 
-  // Per email: a 4th rating in 24 hours is refused with the same message.
+  // Per email: a 2nd rating in 24 hours is refused with the same message.
   let s = setupEnv();
-  seed(s.DB, () => 'jane@example.com', 3);
+  seed(s.DB, () => 'jane@example.com', 1);
   const fileRes = await post(baseFields(), s.env);
   s = setupEnv();
-  seed(s.DB, () => 'jane@example.com', 3);
+  seed(s.DB, () => 'jane@example.com', 1);
   const textRes = await post(textFields(), s.env);
   assert.equal(textRes.status, 429);
   assert.deepEqual(await textRes.json(), await fileRes.json());
@@ -1382,7 +1389,7 @@ test('text path: 3-per-email and the site cap are enforced exactly as for files'
 
   // A text rating counts toward the limit like any other.
   s = setupEnv();
-  for (let i = 0; i < 3; i++) assert.equal((await post(textFields(), s.env)).status, 200);
+  assert.equal((await post(textFields(), s.env)).status, 200);
   assert.equal((await post(textFields(), s.env)).status, 429);
   assert.equal((await post(baseFields(), s.env)).status, 429, 'shared with the file path');
 
@@ -1460,7 +1467,7 @@ test('guard refactor: same two queries, same order, email limit still returns be
   for (let i = 0; i < 3; i++) ins.run('jane@example.com', 5, new Date(Date.now() - 60 * 1000).toISOString());
   const res = await post(baseFields(), s.env);
   assert.equal(res.status, 429);
-  assert.equal((await res.json()).message, 'This email has already had 3 CV ratings in the last 24 hours. You can rate a CV up to 3 times a day per email — please come back tomorrow.');
+  assert.equal((await res.json()).message, 'This email has already had its free CV rating in the last 24 hours. You can rate again 24 hours after your first rating.');
   assert.ok(!s.DB.calls.includes(SITE_COUNT_SQL));
 
   // Site cap hit: exact 429 message.
@@ -1483,24 +1490,25 @@ test('counters and guards agree: status numbers track real ratings and predict t
   const s = setupEnv();
   s.env.RATE_CV_SITE_CAP = '4';
   let st = await statusOf(s.env, 'jane@example.com');
-  assert.deepEqual([st.siteRemaining, st.emailUsed, st.emailRemaining], [4, 0, 3]);
+  assert.deepEqual([st.siteRemaining, st.emailUsed, st.emailRemaining], [4, 0, 1]);
 
-  for (let i = 1; i <= 3; i++) {
-    assert.equal((await post(baseFields(), s.env)).status, 200);
-    st = await statusOf(s.env, 'jane@example.com');
-    assert.equal(st.emailUsed, i);
-    assert.equal(st.emailRemaining, 3 - i);
-    assert.equal(st.siteRemaining, 4 - i);
-  }
+  // One rating per email (soft launch): the first goes through, the second is refused.
+  assert.equal((await post(baseFields(), s.env)).status, 200);
+  st = await statusOf(s.env, 'jane@example.com');
+  assert.equal(st.emailUsed, 1);
+  assert.equal(st.emailRemaining, 0);
+  assert.equal(st.siteRemaining, 3);
   // emailRemaining 0 -> the guard refuses this email.
   assert.equal((await post(baseFields(), s.env)).status, 429);
 
-  // One site rating left, then 0 -> the guard refuses everyone.
-  assert.equal((await post(baseFields({ email: 'bob@example.com' }), s.env)).status, 200);
+  // Three more distinct emails fill the site cap, then 0 -> the guard refuses everyone.
+  for (const email of ['bob@example.com', 'carol@example.com', 'dave@example.com']) {
+    assert.equal((await post(baseFields({ email }), s.env)).status, 200);
+  }
   st = await statusOf(s.env);
   assert.equal(st.siteRemaining, 0);
   assert.equal(st.emailUsed, null);
-  const res = await post(baseFields({ email: 'carol@example.com' }), s.env);
+  const res = await post(baseFields({ email: 'eve@example.com' }), s.env);
   assert.equal(res.status, 429);
   assert.match((await res.json()).message, /all used up/);
 });
