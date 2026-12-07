@@ -7,24 +7,31 @@
 //
 // 1. Validates every field against fixed allowlists.
 // 2. Saves the lead to D1 (course_leads).
-// 3. In the background: adds the contact to Brevo list 57 with the
-//    ROLE, TEAM_SIZE and COURSE attributes, and, for a Manager or
-//    Business Owner with a team of 2 or more, emails an alert to
-//    steven@medjay.pro. That lead is saved with follow_up = 1.
-// Brevo problems never fail the request: the lead is already saved, and
-// the outcome is written to course_leads.brevo_status.
+// 3. In the background: subscribes the email (email only) to the Zoho
+//    Campaigns "courses" list (functions/_lib/zoho-campaigns.js), and,
+//    for a Manager or Business Owner with a team of 2 or more, emails an
+//    alert to steven@medjay.pro through ZeptoMail (mail agent
+//    MEDJAY-Notifications, from notifications@medjayjobs.com, with the
+//    lead as Reply-To). That lead is saved with follow_up = 1.
+// Campaigns / ZeptoMail problems never fail the request: the lead is
+// already saved, and the outcome is written to course_leads.brevo_status
+// (the column keeps its historical name; values are provider-neutral,
+// e.g. "campaigns: ok; zepto: ok").
 //
 // On preview / non-production hosts the fields are still validated, but
 // nothing is saved or sent; the normal success response is returned.
 //
-// SETUP: uses the existing Cloudflare secret BREVO_API_KEY. The Brevo
-// contact attributes ROLE, TEAM_SIZE and COURSE (type Text) must exist.
+// SETUP: Cloudflare secret ZEPTOMAIL_NOTIFY_API_KEY (MEDJAY-Notifications
+// Send Mail Token) and the Zoho Campaigns wiring (ZOHO_CLIENT_ID,
+// ZOHO_CLIENT_SECRET and the stored refresh token / list keys).
 
 import { COURSE_NAMES, ROLES, TEAM_SIZES, isCourse, isFollowUp, countryOf } from '../_lib/courses.js';
 import { isProduction, logSkippedWrite } from '../_lib/env.js';
+import { addToCampaignsList } from '../_lib/zoho-campaigns.js';
+import { sendZeptoMail } from '../_lib/zeptomail.js';
 
-const BREVO_LIST_ID = 57;
 const ALERT_TO = 'steven@medjay.pro';
+const ALERT_FROM = { address: 'notifications@medjayjobs.com', name: 'MEDJAY Website' };
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -62,7 +69,7 @@ export async function onRequestPost(context) {
     return reply(isJson, course, false, 'Please enter a valid email and choose a role and team size.', 400);
   }
 
-  // Preview / non-production: no D1 write, no Brevo contact, no alert email.
+  // Preview / non-production: no D1 write, no Campaigns add, no alert email.
   if (!isProduction(request)) {
     logSkippedWrite(request, `course lead ${course}`);
     return reply(isJson, course, true, 'Thanks. You are on the list.', 200);
@@ -84,20 +91,16 @@ export async function onRequestPost(context) {
     return reply(isJson, course, false, 'Something went wrong. Please try again later.', 500);
   }
 
-  context.waitUntil(syncToBrevo(env, leadId, { email, role, teamSize, course, followUp }));
+  context.waitUntil(syncLead(env, leadId, { email, role, teamSize, course, followUp }));
 
   return reply(isJson, course, true, 'Thanks. You are on the list.', 200);
 }
 
-async function syncToBrevo(env, leadId, lead) {
+async function syncLead(env, leadId, lead) {
   const statuses = [];
-  if (!env.BREVO_API_KEY) {
-    statuses.push('contact: no key');
-  } else {
-    statuses.push('contact: ' + await addContact(env.BREVO_API_KEY, lead));
-    if (lead.followUp) {
-      statuses.push('alert: ' + await sendAlert(env.BREVO_API_KEY, lead));
-    }
+  statuses.push('campaigns: ' + await addContact(env, lead));
+  if (lead.followUp) {
+    statuses.push('zepto: ' + await sendAlert(env.ZEPTOMAIL_NOTIFY_API_KEY, lead));
   }
   if (leadId) {
     try {
@@ -109,27 +112,17 @@ async function syncToBrevo(env, leadId, lead) {
   }
 }
 
-async function addContact(apiKey, lead) {
+// Email only: no custom fields are sent to Campaigns.
+async function addContact(env, lead) {
   try {
-    const res = await fetch('https://api.brevo.com/v3/contacts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'api-key': apiKey },
-      body: JSON.stringify({
-        email: lead.email,
-        listIds: [BREVO_LIST_ID],
-        updateEnabled: true,
-        attributes: { ROLE: lead.role, TEAM_SIZE: lead.teamSize, COURSE: COURSE_NAMES[lead.course] },
-      }),
-    });
-    if (res.ok || res.status === 204) return 'ok';
-    const data = await res.json().catch(() => ({}));
-    return `error ${res.status}${data.code ? ' ' + data.code : ''}`;
+    return (await addToCampaignsList(env, 'courses', lead.email)) ? 'ok' : 'error';
   } catch (err) {
-    return 'error network';
+    return 'error';
   }
 }
 
 async function sendAlert(apiKey, lead) {
+  if (!apiKey) return 'no key';
   const courseName = COURSE_NAMES[lead.course];
   const htmlContent = `
     <p>A free course lead matches the follow-up rule (Manager or Business Owner, team of 2 or more).</p>
@@ -140,20 +133,16 @@ async function sendAlert(apiKey, lead) {
     <p>It is marked "Follow up" in the dashboard.</p>
   `;
   try {
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'api-key': apiKey },
-      body: JSON.stringify({
-        sender: { name: 'MEDJAY Website', email: 'steven@medjay.pro' },
-        to: [{ email: ALERT_TO }],
-        replyTo: { email: lead.email },
-        subject: `Follow-up lead: ${lead.role}, team ${lead.teamSize} (${courseName})`,
-        htmlContent,
-      }),
+    const ok = await sendZeptoMail(apiKey, {
+      from: ALERT_FROM,
+      to: ALERT_TO,
+      replyTo: lead.email,
+      subject: `Follow-up lead: ${lead.role}, team ${lead.teamSize} (${courseName})`,
+      html: htmlContent,
     });
-    return res.ok ? 'ok' : `error ${res.status}`;
+    return ok ? 'ok' : 'error';
   } catch (err) {
-    return 'error network';
+    return 'error';
   }
 }
 

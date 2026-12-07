@@ -12,17 +12,21 @@
 //     for a different email.
 //
 // After a successful claim, in the background (never blocks the claim):
-//   - always: one transactional email with the certificate link (Brevo);
-//   - only if "updates" was ticked: add the email to Brevo list 57.
+//   - always: one transactional email with the certificate link
+//     (ZeptoMail, mail agent MEDJAY-Notifications, from
+//     notifications@medjayjobs.com; secret ZEPTOMAIL_NOTIFY_API_KEY);
+//   - only if "updates" was ticked: subscribe the email to the Zoho
+//     Campaigns "courses" list (functions/_lib/zoho-campaigns.js).
 // Emails are never written to logs.
 
 import { getExam, cleanName, cleanEmail, certificateUrl, verifyUrl, formatIssueDate, levelOf } from '../../_lib/exam.js';
 import { claimCertificate, checkAccessCode, bindAccessCode, loadAccessCode } from '../../_lib/exam-db.js';
 import { isProduction, isLocalDevWrites } from '../../_lib/env.js';
 import { jsonResponse, escapeHtml } from '../../_lib/site.js';
+import { addToCampaignsList } from '../../_lib/zoho-campaigns.js';
+import { sendZeptoMail } from '../../_lib/zeptomail.js';
 
-const BREVO_LIST_ID = 57;
-const SENDER = { name: 'MEDJAY', email: 'steven@medjay.pro' };
+const SENDER = { name: 'MEDJAY', address: 'notifications@medjayjobs.com' };
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -100,8 +104,8 @@ export async function onRequestPost(context) {
   }
 
   const cert = result.cert;
-  if (!local && env.BREVO_API_KEY) {
-    context.waitUntil(afterClaim(env.BREVO_API_KEY, { email, cert, exam, wantsUpdates }));
+  if (!local) {
+    context.waitUntil(afterClaim(env, { email, cert, exam, wantsUpdates }));
   }
 
   return jsonResponse({
@@ -112,13 +116,13 @@ export async function onRequestPost(context) {
   }, result.status === 'created' ? 201 : 200);
 }
 
-async function afterClaim(apiKey, { email, cert, exam, wantsUpdates }) {
-  const jobs = [sendCertificateEmail(apiKey, email, cert, exam)];
-  if (wantsUpdates) jobs.push(addToList(apiKey, email, exam));
+async function afterClaim(env, { email, cert, exam, wantsUpdates }) {
+  const jobs = [sendCertificateEmail(env.ZEPTOMAIL_NOTIFY_API_KEY, email, cert, exam)];
+  if (wantsUpdates) jobs.push(addToList(env, email));
   const results = await Promise.allSettled(jobs);
   results.forEach((r, i) => {
-    const what = i === 0 ? 'email' : 'list';
-    if (r.status === 'rejected' || r.value !== 'ok') console.error(`[claim] brevo ${what}: ${r.value || 'error'}`);
+    const what = i === 0 ? 'zepto email' : 'campaigns list';
+    if (r.status === 'rejected' || r.value !== 'ok') console.error(`[claim] ${what}: ${r.value || 'error'}`);
   });
 }
 
@@ -135,39 +139,25 @@ async function sendCertificateEmail(apiKey, email, cert, exam) {
   <p>To save it as a PDF, open the link and choose "Download PDF" (or Print, then "Save as PDF").</p>
   <p>Steven Saad<br>Founder, MEDJAY</p>
 </div>`;
+  if (!apiKey) return 'error unconfigured';
   try {
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'api-key': apiKey },
-      body: JSON.stringify({
-        sender: SENDER,
-        to: [{ email, name: cert.full_name }],
-        subject: `Your MEDJAY certificate: ${exam.title} (Level ${levelOf(exam)})`,
-        htmlContent,
-      }),
+    const ok = await sendZeptoMail(apiKey, {
+      from: SENDER,
+      to: { address: email, name: cert.full_name },
+      subject: `Your MEDJAY certificate: ${exam.title} (Level ${levelOf(exam)})`,
+      html: htmlContent,
     });
-    return res.ok ? 'ok' : `error ${res.status}`;
+    return ok ? 'ok' : 'error send';
   } catch (err) {
     return 'error network';
   }
 }
 
-async function addToList(apiKey, email, exam) {
+// Email only: no custom fields are sent to Campaigns.
+async function addToList(env, email) {
   try {
-    const res = await fetch('https://api.brevo.com/v3/contacts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'api-key': apiKey },
-      body: JSON.stringify({
-        email,
-        listIds: [BREVO_LIST_ID],
-        updateEnabled: true,
-        attributes: { COURSE: exam.title },
-      }),
-    });
-    if (res.ok || res.status === 204) return 'ok';
-    const data = await res.json().catch(() => ({}));
-    return `error ${res.status}${data.code ? ' ' + data.code : ''}`;
+    return (await addToCampaignsList(env, 'courses', email)) ? 'ok' : 'error';
   } catch (err) {
-    return 'error network';
+    return 'error';
   }
 }

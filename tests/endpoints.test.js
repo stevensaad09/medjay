@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeD1, seedDummyKeys, answersWithScore } from './d1-shim.js';
-import { ctx, mockFetch } from './helpers.js';
+import { ctx, mockFetch, seedZohoCampaigns } from './helpers.js';
+import { _resetZohoTokenCache } from '../functions/_lib/zoho-campaigns.js';
 import { onRequestPost as submit } from '../functions/api/exam/submit.js';
 import { onRequestPost as claim } from '../functions/api/exam/claim.js';
 import { claimCertificate } from '../functions/_lib/exam-db.js';
@@ -13,7 +14,8 @@ const CLAIM = 'https://medjay.pro/api/exam/claim';
 function setup() {
   const DB = makeD1();
   const key = seedDummyKeys(DB, SLUG);
-  const env = { DB, TURNSTILE_SECRET_KEY: 'test-secret', BREVO_API_KEY: 'test-brevo' };
+  // BREVO_API_KEY stays in the env on purpose: claim must ignore it.
+  const env = { DB, TURNSTILE_SECRET_KEY: 'test-secret', ZEPTOMAIL_NOTIFY_API_KEY: 'test-notify', BREVO_API_KEY: 'test-brevo', ...seedZohoCampaigns(DB) };
   return { DB, key, env };
 }
 
@@ -36,7 +38,11 @@ async function passAttempt(env, key, score = 16) {
 }
 
 let fx;
-test.beforeEach(() => { fx = mockFetch(); });
+test.beforeEach(() => { _resetZohoTokenCache(); fx = mockFetch(); });
+
+const zeptoCalls = () => fx.calls.filter((x) => x.url.startsWith('https://cpaas.zoho.com/v1.1/email'));
+const subscribeCalls = () => fx.calls.filter((x) => x.url.startsWith('https://campaigns.zoho.com/api/v1.1/json/listsubscribe'));
+const brevoCalls = () => fx.calls.filter((x) => x.url.includes('brevo'));
 test.afterEach(() => fx.restore());
 
 // ---------- submit ----------
@@ -144,23 +150,75 @@ test('claim: passed attempt creates certificate with correct fields', async () =
   assert.equal(c.attempt_id, id);
   assert.equal(new Date(c.purge_after).getUTCFullYear(), new Date(c.issued_at).getUTCFullYear() + 10);
   assert.equal(DB.raw.prepare('SELECT certificate_no FROM exam_attempts WHERE id = ?').get(id).certificate_no, c.certificate_no);
-  // transactional email always sent; list 57 only when ticked
-  const brevo = fx.calls.filter((x) => x.url.includes('brevo'));
-  assert.equal(brevo.length, 1);
-  assert.ok(brevo[0].url.endsWith('/smtp/email'));
-  assert.ok(brevo[0].init.body.includes(c.certificate_no));
+  // transactional email always sent (ZeptoMail); Campaigns only when ticked; never Brevo
+  const mail = zeptoCalls();
+  assert.equal(mail.length, 1);
+  assert.equal(mail[0].init.headers.Authorization, 'Zoho-enczapikey test-notify');
+  const sent = JSON.parse(mail[0].init.body);
+  assert.deepEqual(sent.from, { address: 'notifications@medjayjobs.com', name: 'MEDJAY' });
+  assert.deepEqual(sent.to, [{ email_address: { address: 'steven@example.com', name: 'Steven Saad' } }]);
+  assert.equal(sent.subject, 'Your MEDJAY certificate: Retail Sales Essentials (Level 1)');
+  assert.ok(sent.htmlbody.includes(c.certificate_no));
+  assert.ok(sent.htmlbody.includes('Hello Steven Saad,'));
+  assert.ok(sent.htmlbody.includes(`/verify/`));
+  assert.equal(sent.reply_to, undefined);
+  assert.equal(subscribeCalls().length, 0);
+  assert.equal(brevoCalls().length, 0);
 });
 
-test('claim: updates ticked adds contact to Brevo list 57', async () => {
+test('claim: updates ticked subscribes the email (only) to the Campaigns courses list', async () => {
   const { key, env } = setup();
   const id = await passAttempt(env, key);
   await doClaim(env, { course: SLUG, attempt_id: id, full_name: 'Jane Doe', email: 'jane@example.com', updates: true });
-  const list = fx.calls.find((x) => x.url.endsWith('/v3/contacts'));
-  assert.ok(list);
-  assert.deepEqual(JSON.parse(list.init.body).listIds, [57]);
+  const sub = subscribeCalls();
+  assert.equal(sub.length, 1);
+  const q = new URL(sub[0].url).searchParams;
+  assert.equal(q.get('listkey'), 'courses-listkey');
+  assert.equal(q.get('email'), 'jane@example.com');
+  assert.deepEqual(JSON.parse(q.get('contactinfo')), { 'Contact Email': 'jane@example.com' });
+  assert.equal(zeptoCalls().length, 1);
+  assert.equal(brevoCalls().length, 0);
 });
 
-test('claim: Brevo failure does not block the certificate', async () => {
+test('claim: missing ZEPTOMAIL_NOTIFY_API_KEY — certificate still issued, no send, list add still runs', async () => {
+  const { DB, key, env } = setup();
+  delete env.ZEPTOMAIL_NOTIFY_API_KEY;
+  const id = await passAttempt(env, key);
+  const errs = [];
+  const origErr = console.error;
+  console.error = (...a) => errs.push(a.join(' '));
+  try {
+    const r = await doClaim(env, { course: SLUG, attempt_id: id, full_name: 'Jane Doe', email: 'jane@example.com', updates: true });
+    assert.equal(r.status, 201);
+  } finally {
+    console.error = origErr;
+  }
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM certificates').get().n, 1);
+  assert.equal(zeptoCalls().length, 0);
+  assert.equal(subscribeCalls().length, 1);
+  assert.equal(brevoCalls().length, 0);
+  assert.ok(!errs.join('\n').includes('jane@example.com'), 'email never logged');
+});
+
+test('claim: ZeptoMail and Campaigns HTTP errors do not block the certificate', async () => {
+  const { DB, key, env } = setup();
+  const id = await passAttempt(env, key);
+  fx.restore();
+  fx = mockFetch({ zeptoStatus: 500, campaignsStatus: 500 });
+  const origErr = console.error;
+  console.error = () => {};
+  try {
+    const r = await doClaim(env, { course: SLUG, attempt_id: id, full_name: 'Jane Doe', email: 'jane@example.com', updates: true });
+    assert.equal(r.status, 201);
+  } finally {
+    console.error = origErr;
+  }
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM certificates').get().n, 1);
+  assert.equal(zeptoCalls().length, 1);
+  assert.equal(subscribeCalls().length, 1);
+});
+
+test('claim: network failure on email / list add does not block the certificate', async () => {
   const { DB, key, env } = setup();
   const id = await passAttempt(env, key);
   fx.restore();
@@ -308,7 +366,7 @@ function setupL2() {
   const DB = makeD1();
   const key = seedDummyKeys(DB, L2_SLUG, 40);
   DB.raw.prepare('INSERT INTO exam_access_codes (code, course_slug) VALUES (?, ?)').run(L2_CODE, L2_SLUG);
-  const env = { DB, TURNSTILE_SECRET_KEY: 'test-secret', BREVO_API_KEY: 'test-brevo' };
+  const env = { DB, TURNSTILE_SECRET_KEY: 'test-secret', ZEPTOMAIL_NOTIFY_API_KEY: 'test-notify', BREVO_API_KEY: 'test-brevo', ...seedZohoCampaigns(DB) };
   return { DB, key, env };
 }
 async function passL2(env, key, score = 30) {
@@ -368,8 +426,9 @@ test('level2 claim: wrong code -> 403, right code binds to first email, second e
   assert.equal(r.status, 201);
   assert.match(r.data.certificate_no, /^MJ-2RS-\d{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/);
   assert.equal(DB.raw.prepare('SELECT email FROM exam_access_codes WHERE code = ?').get(L2_CODE).email, 'jane@example.com');
-  const brevo = fx.calls.filter((x) => x.url.includes('brevo'));
-  assert.ok(brevo[0].init.body.includes('(Level 2)'), 'certificate email says Level 2');
+  const mail = zeptoCalls();
+  assert.equal(JSON.parse(mail[0].init.body).subject.endsWith('(Level 2)'), true, 'certificate email says Level 2');
+  assert.ok(mail[0].init.body.includes('(Level 2)'), 'certificate email says Level 2');
   // second passing attempt, same code, different email -> 409, no second certificate
   const id2 = await passL2(env, key, 35);
   const b = await doClaim(env, { course: L2_SLUG, attempt_id: id2, full_name: 'Mallory', email: 'mallory@example.com', access_code: L2_CODE });
