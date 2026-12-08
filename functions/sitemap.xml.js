@@ -105,7 +105,11 @@ const STATIC_PAGES = [
 // hreflang pairs for the pages that have an Arabic twin (Phase 1: all 8
 // pages; Phase 2: the 7 job-seeker pages and the 3 job-seeker articles;
 // Phase 3: USA x3, Contractors, Advanced Courses, Books, Founders,
-// First Customer landing; Phase 4: the 10 remaining articles).
+// First Customer landing; Phase 4: the 10 remaining articles;
+// Phase 5: the 11 Level 1 course landings, 55 day pages and 10
+// First Customer day pages (pairs generated from COURSE_SLUGS
+// and COURSE_DAY_PAGES below, so the sitemap cannot drift
+// from the pages).
 // The Arabic twin carries the reverse pair.
 const HREFLANG = {
   '/': { en: '/', ar: '/ar/' },
@@ -288,7 +292,23 @@ const COURSE_PAGES = [
   { path: '/courses/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-01' },
   ...COURSE_SLUGS.map((slug) => ({ path: `/courses/${slug}/`, changefreq: 'monthly', priority: '0.7', lastmod: COURSE_LASTMOD[slug] || '2026-12-01' })),
   ...COURSE_DAY_PAGES,
+  // Phase 5: Arabic twins of the 11 Level 1 course landings, the 55
+  // day pages and the 10 First Customer day pages (lastmod = creation
+  // date, 2026-12-08, like Phases 1-4).
+  ...COURSE_SLUGS.map((slug) => ({ path: `/ar/courses/${slug}/`, changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' })),
+  ...COURSE_DAY_PAGES.map((p) => ({ ...p, path: `/ar${p.path}`, lastmod: '2026-12-08' })),
 ];
+
+// Phase 5: hreflang pairs for the course twins, generated from the same
+// lists (HREFLANG is a const object, so extending it here is fine).
+for (const slug of COURSE_SLUGS) {
+  HREFLANG[`/courses/${slug}/`] = { en: `/courses/${slug}/`, ar: `/ar/courses/${slug}/` };
+  HREFLANG[`/ar/courses/${slug}/`] = { en: `/courses/${slug}/`, ar: `/ar/courses/${slug}/` };
+}
+for (const { path } of COURSE_DAY_PAGES) {
+  HREFLANG[path] = { en: path, ar: `/ar${path}` };
+  HREFLANG[`/ar${path}`] = { en: path, ar: `/ar${path}` };
+}
 
 export async function onRequestGet(context) {
   const { env } = context;
