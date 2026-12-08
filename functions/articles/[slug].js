@@ -6,6 +6,15 @@
 
 const TURNSTILE_SITE_KEY = '0x4AAAAAAEdGei9y6nHiNLdP';
 
+// Phase 2: job-seeker articles with a static Arabic twin under
+// /ar/articles/<slug>/. The English page carries the hreflang pair
+// (no العربية toggle — it stays hidden until launch).
+const ARABIC_ARTICLE_SLUGS = new Set([
+  'how-to-write-a-cv-that-gets-interviews-uae',
+  'job-application-emails-that-get-replies',
+  'fix-your-linkedin-profile-before-you-apply',
+]);
+
 export async function onRequestGet(context) {
   const { env, params } = context;
   const slug = params.slug;
@@ -276,6 +285,9 @@ function renderArticlePage(article, comments) {
     title: `${article.title} | MEDJAY`,
     description,
     canonical,
+    hreflangAr: ARABIC_ARTICLE_SLUGS.has(article.slug)
+      ? `https://medjay.pro/ar/articles/${article.slug}/`
+      : null,
     jsonLd,
     bodyContent,
     extraScript,
@@ -319,7 +331,7 @@ function renderNotFoundPage() {
   });
 }
 
-function pageShell({ title, description, canonical, jsonLd, bodyContent, extraScript, includeTurnstile }) {
+function pageShell({ title, description, canonical, hreflangAr, jsonLd, bodyContent, extraScript, includeTurnstile }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -328,6 +340,7 @@ function pageShell({ title, description, canonical, jsonLd, bodyContent, extraSc
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 ${canonical ? `<link rel="canonical" href="${canonical}">` : ''}
+${hreflangAr ? `<link rel="alternate" hreflang="en" href="${canonical}"> <link rel="alternate" hreflang="ar" href="${hreflangAr}"> <link rel="alternate" hreflang="x-default" href="${canonical}">` : ''}
 <meta name="theme-color" content="#0a1428">
 <meta name="robots" content="index, follow">
 <meta name="author" content="Steven Saad">
