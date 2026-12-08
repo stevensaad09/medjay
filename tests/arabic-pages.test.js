@@ -353,6 +353,40 @@ test('KASU stays English on the live First Job day pages, First Customer landing
   for (const w of want) assert.ok(ct.includes(`<span dir="ltr">${w}</span>`), `Contractors: carries ${w}`);
 });
 
+test('First Customer day pages keep the English structure (Dec 2026 audit, fix/ar-fc-audit)', () => {
+  // Translator E's build shifted every Arabic text one node late: h2s
+  // held body paragraphs, asides held section/quiz text, the tail
+  // repeated Upskill/Model Answers/answer key in English. Rebuilt from
+  // the English skeleton, so the structure must match the English twin:
+  // same h2 count, short headings, same aside count, no English aside.
+  const latin = (t) => {
+    const letters = [...t].filter((c) => /[A-Za-z]/.test(c)).length;
+    const alpha = [...t].filter((c) => /[A-Za-z\u0600-\u06FF]/.test(c)).length;
+    return alpha ? letters / alpha : 0;
+  };
+  for (let d = 1; d <= 10; d++) {
+    const f = `ar/founders/first-customer/day-${d}/index.html`;
+    const h = read(f);
+    const en = read(`founders/first-customer/day-${d}/index.html`);
+    const h2s = [...h.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+    const enH2s = [...en.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+    assert.equal(h2s.length, enH2s.length, `${f}: h2 count matches English twin`);
+    for (const t of h2s) assert.ok(t.length <= 90, `${f}: heading is a title, not body text: ${t.slice(0, 60)}`);
+    assert.ok(h.includes('إجابات نموذجية'), `${f}: Model Answers heading in Arabic`);
+    assert.ok(h.includes('المراجع'), `${f}: References heading in Arabic`);
+    assert.ok(!/<h2[^>]*>Model Answers<\/h2>/.test(h), `${f}: no English Model Answers h2`);
+    assert.ok(!/<h2[^>]*>References<\/h2>/.test(h), `${f}: no English References h2`);
+    const asides = [...h.matchAll(/<aside class="note">([\s\S]*?)<\/aside>/g)].map((m) => m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+    const enAsides = [...en.matchAll(/<aside class="note">([\s\S]*?)<\/aside>/g)];
+    assert.equal(asides.length, enAsides.length, `${f}: aside count matches English twin`);
+    for (const a of asides) assert.ok(latin(a) <= 0.5, `${f}: no English aside: ${a.slice(0, 60)}`);
+    // The English tail duplicates are gone: the model-answers intro and
+    // the final English notes must not appear anywhere in the file.
+    assert.ok(!h.includes('These are examples, not scripts'), `${f}: no English model-answers intro`);
+    assert.ok(!h.includes('Quiz answer key:'), `${f}: no English answer key`);
+  }
+});
+
 test('Arabic font is self-hosted and the RTL sheet keeps the current colours', () => {
   // The 8 woff2 files cannot ride the push-files flow (UTF-8 text only),
   // so this commit carries the identical font bytes as data URIs in
