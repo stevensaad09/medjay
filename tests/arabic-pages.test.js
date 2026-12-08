@@ -281,9 +281,9 @@ test('KASU stays English (Steven, 8 Dec 2026): letter + English word + Egyptian 
   // Same logic as SMART goals: K Knowledge, A Attitude, S Skill,
   // U Upskill — never Arabic-only labels (المعرفة/الاتجاه/المهارة/
   // الهدف الإضافي with no English letter+word). Scoped to the 76
-  // Phase 5 pages only: the live First Job day pages and First
-  // Customer landing (Phases 2-3) still carry the old Arabic-only
-  // labels and need a separate follow-up PR after #104 merges.
+  // Phase 5 pages only; the live First Job day pages, First Customer
+  // landing and Contractors page are covered by the follow-up guard
+  // below (Dec 2026, fix/ar-kasu-live).
   const phase5 = AR.filter((p) =>
     /^ar\/courses\/[a-z0-9-]+-essentials\/(day-\d+\/)?index\.html$/.test(p.file)
     || /^ar\/founders\/first-customer\/day-\d+\/index\.html$/.test(p.file));
@@ -317,6 +317,40 @@ test('KASU stays English (Steven, 8 Dec 2026): letter + English word + Egyptian 
     }
   }
   assert.equal(dls, 65, '65 kasu blocks (55 Level 1 day pages + 10 First Customer day pages)');
+});
+
+test('KASU stays English on the live First Job day pages, First Customer landing and Contractors page (Dec 2026 follow-up to PR #104)', () => {
+  // Same rule as the Phase 5 guard. These pages went live in
+  // Phases 2-3 with Arabic-only KASU labels; fixed here after #104
+  // merged. Days 4-5 of First Job use «هدف إضافي» (no ال) — kept
+  // as-is, only the English letter+word was added.
+  const bare = ['<dt>المعرفة</dt>', '<dt>الاتجاه</dt>', '<dt>المهارة</dt>', '<dt>الهدف الإضافي</dt>', '<dt>هدف إضافي</dt>',
+    '<strong>هتتعلم إيه:</strong>', '<strong>هتفكر إزاي:</strong>', '<strong>الهدف الإضافي:</strong>'];
+  const want = ['K Knowledge', 'A Attitude', 'S Skill', 'U Upskill'];
+  const labels = ['المعرفة', 'الاتجاه', 'المهارة', 'الهدف الإضافي'];
+  for (let d = 1; d <= 5; d++) {
+    const f = `ar/job-seekers/first-job/day-${d}/index.html`;
+    const h = read(f);
+    for (const b of bare) assert.ok(!h.includes(b), `${f}: bare Arabic-only KASU label: ${b}`);
+    assert.ok(h.includes('أهداف النهاردة (KASU)'), `${f}: objectives heading carries KASU`);
+    const blocks = [...h.matchAll(/<dl class="kasu">([\s\S]*?)<\/dl>/g)];
+    assert.equal(blocks.length, 1, `${f}: one kasu block`);
+    const dts = [...blocks[0][1].matchAll(/<dt>([\s\S]*?)<\/dt>/g)].map((m) => m[1]);
+    assert.equal(dts.length, 4, `${f}: kasu block has 4 rows`);
+    dts.forEach((dt, i) => {
+      assert.ok(dt.includes(`<span dir="ltr">${want[i]}</span>`), `${f}: row ${i + 1} carries ${want[i]}`);
+      assert.ok(dt.includes(labels[i]) || (i === 3 && dt.includes('هدف إضافي')), `${f}: row ${i + 1} carries its Arabic label`);
+    });
+  }
+  // First Customer landing: 10 day summaries, K/A/U each (no S on landings, same as Phase 5).
+  const fc = read('ar/founders/first-customer/index.html');
+  for (const b of bare) assert.ok(!fc.includes(b), `FC landing: bare Arabic-only KASU label: ${b}`);
+  for (const w of ['K Knowledge', 'A Attitude', 'U Upskill']) {
+    assert.equal((fc.match(new RegExp(`<span dir="ltr">${w}</span>`, 'g')) || []).length, 10, `FC landing: 10x ${w}`);
+  }
+  // Contractors: the one KASU sentence now carries all four letters.
+  const ct = read('ar/programs/selling-to-contractors/index.html');
+  for (const w of want) assert.ok(ct.includes(`<span dir="ltr">${w}</span>`), `Contractors: carries ${w}`);
 });
 
 test('Arabic font is self-hosted and the RTL sheet keeps the current colours', () => {
