@@ -1,7 +1,10 @@
-// Arabic version, Phase 1 first step (Steven, 8 Dec 2026): Arabic homepage
-// and Arabic founder info page only. Pure Egyptian, current colours only
-// (Navy + Gold), Rule 1 terms stay in English and are explained, never
-// literally translated. No PDF work, no other Phase 1 pages yet.
+// Arabic version, Phase 1 (Steven, 8 Dec 2026): all 8 money pages —
+// Arabic homepage, founder info page, and the 6 program sales pages.
+// Pure Egyptian, current colours only (Navy + Gold), Rule 1 terms stay
+// in English and are explained, never literally translated. No PDF work.
+// Sales pages carry the honesty notice before the first buy button.
+// The العربية toggle is hidden from English pages until launch (Steven,
+// 8 Dec 2026): English twins carry hreflang only, no visible toggle.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,6 +20,12 @@ const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const AR = [
   { file: 'ar/index.html', url: 'https://medjay.pro/ar/', en: 'index.html', enUrl: 'https://medjay.pro/' },
   { file: 'ar/info/stevensaad/index.html', url: 'https://medjay.pro/ar/info/stevensaad/', en: 'info/stevensaad/index.html', enUrl: 'https://medjay.pro/info/stevensaad/' },
+  { file: 'ar/programs/index.html', url: 'https://medjay.pro/ar/programs/', en: 'programs/index.html', enUrl: 'https://medjay.pro/programs/', sales: true, prices: ['$497', '$597', 'AED 1,274', 'AED 1,642', 'AED 10,000', '$4,900', '$7,900', '$12,900', '$29', '$39'] },
+  { file: 'ar/programs/uae-real-estate/index.html', url: 'https://medjay.pro/ar/programs/uae-real-estate/', en: 'programs/uae-real-estate/index.html', enUrl: 'https://medjay.pro/programs/uae-real-estate/', sales: true, prices: ['AED 1,274', 'AED 1,642', '$597', '$497', '$347', '$447'] },
+  { file: 'ar/programs/uae-real-estate-video/index.html', url: 'https://medjay.pro/ar/programs/uae-real-estate-video/', en: 'programs/uae-real-estate-video/index.html', enUrl: 'https://medjay.pro/programs/uae-real-estate-video/', sales: true, prices: ['$597', 'AED 2,192', 'AED 1,274', 'AED 1,642'] },
+  { file: 'ar/programs/uae-beginner-kit-video/index.html', url: 'https://medjay.pro/ar/programs/uae-beginner-kit-video/', en: 'programs/uae-beginner-kit-video/index.html', enUrl: 'https://medjay.pro/programs/uae-beginner-kit-video/', sales: true, prices: ['$497', 'AED 1,825', 'AED 1,642'] },
+  { file: 'ar/programs/uae-real-estate-enterprise/index.html', url: 'https://medjay.pro/ar/programs/uae-real-estate-enterprise/', en: 'programs/uae-real-estate-enterprise/index.html', enUrl: 'https://medjay.pro/programs/uae-real-estate-enterprise/', sales: true, prices: ['AED 17,995', 'AED 29,013', 'AED 47,375', '$4,900', '$7,900', '$12,900'] },
+  { file: 'ar/programs/rak-real-estate-enterprise/index.html', url: 'https://medjay.pro/ar/programs/rak-real-estate-enterprise/', en: 'programs/rak-real-estate-enterprise/index.html', enUrl: 'https://medjay.pro/programs/rak-real-estate-enterprise/', sales: true, prices: ['AED 10,000', '$2,723'] },
 ];
 
 // What a browser shows: <template> content, comments, scripts and styles removed.
@@ -32,7 +41,7 @@ const AR_NAV = [
   ['/ar/', 'الرئيسية'],
   ['/books/', 'الكتب'],
   ['/ar/info/stevensaad/', 'عن ستيفن'],
-  ['/programs/', 'البرامج'],
+  ['/ar/programs/', 'البرامج'],
   ['/courses/', 'كورسات مجانية'],
   ['/courses/advanced/', 'كورسات متقدمة'],
   ['/founders/', 'المؤسسين'],
@@ -90,11 +99,37 @@ for (const p of AR) {
     }
   });
 
-  test(`arabic page has no buy button, so no honesty notice is required: ${p.file}`, () => {
-    const h = read(p.file);
-    assert.ok(!/gumroad\.com|payhip\.com/i.test(h), 'no checkout links');
-    assert.ok(!/اشترِ الآن|Buy Now/i.test(visible(h)), 'no buy button');
-  });
+  if (p.sales) {
+    test(`sales page carries the honesty notice before the first buy button: ${p.file}`, () => {
+      const text = visible(read(p.file));
+      const notice = 'مهم تعرف قبل ما تشتري';
+      assert.ok(text.includes(notice), 'honesty notice present');
+      // The notice must come before any buy / proposal CTA on the page.
+      const buyAt = text.search(/اشترِ الآن|اطلب عرض سعر/);
+      if (buyAt >= 0) {
+        assert.ok(text.indexOf(notice) < buyAt, 'notice precedes the first buy/proposal button');
+      }
+      // Checkout links (Gumroad / Payhip) are kept, never removed — on
+      // pages that have a buy button. The hub has none: its cards link
+      // to the program pages, each of which carries its own notice.
+      if (buyAt >= 0) {
+        assert.ok(/gumroad\.com|payhip\.com/i.test(read(p.file)), 'checkout links kept');
+      }
+    });
+
+    test(`sales page prices are unchanged from the English source: ${p.file}`, () => {
+      const text = visible(read(p.file));
+      for (const price of p.prices) {
+        assert.ok(text.includes(price), `price present unchanged: ${price}`);
+      }
+    });
+  } else {
+    test(`arabic page has no buy button, so no honesty notice is required: ${p.file}`, () => {
+      const h = read(p.file);
+      assert.ok(!/gumroad\.com|payhip\.com/i.test(h), 'no checkout links');
+      assert.ok(!/اشترِ الآن|Buy Now/i.test(visible(h)), 'no buy button');
+    });
+  }
 }
 
 test('Rule 1: framework A.R.T. stays English with each letter explained in Egyptian', () => {
@@ -169,4 +204,19 @@ test('Blank-screen fix (Dec 2026): hero visible on first paint, skip link cannot
   // RTL safety net: no horizontal overflow can widen the page again.
   const ar = read('assets/arabic.css');
   assert.ok(ar.includes('overflow-x: clip'), 'arabic.css clips horizontal overflow');
+});
+
+test('Toggle hidden until launch: no English page shows an العربية toggle', () => {
+  // Steven, 8 Dec 2026: the العربية button stays hidden until all Arabic
+  // pages are ready. English twins carry hreflang only; the /ar/ URLs
+  // still work directly and stay in the sitemap. Restore the toggle at
+  // launch by re-adding the anchor to the 8 English twins.
+  for (const p of AR) {
+    const en = read(p.en);
+    assert.ok(!/<a class="lang-toggle"/.test(en), `${p.en}: no visible toggle`);
+    assert.ok(!en.includes('>العربية</a>'), `${p.en}: no العربية button`);
+    // The Arabic page keeps its English toggle back.
+    const ar = read(p.file);
+    assert.ok(ar.includes(`<a class="lang-toggle" href="${p.enUrl.replace('https://medjay.pro', '')}" lang="en" hreflang="en">English</a>`), `${p.file}: English toggle kept`);
+  }
 });

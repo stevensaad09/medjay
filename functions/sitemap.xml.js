@@ -46,16 +46,34 @@ const STATIC_PAGES = [
   { path: '/job-seekers/rate-your-cv/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-04' },
   { path: '/ar/', changefreq: 'monthly', priority: '1.0', lastmod: '2026-12-08' },
   { path: '/ar/info/stevensaad/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
+  { path: '/ar/programs/', changefreq: 'monthly', priority: '0.9', lastmod: '2026-12-08' },
+  { path: '/ar/programs/uae-real-estate/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/programs/uae-real-estate-video/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/programs/uae-beginner-kit-video/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/programs/uae-real-estate-enterprise/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/programs/rak-real-estate-enterprise/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
   { path: '/privacy/', changefreq: 'yearly', priority: '0.3', lastmod: '2026-12-01' },
 ];
 
-// hreflang pairs for the pages that have an Arabic twin (Phase 1: home +
-// founder info only). The Arabic twin carries the reverse pair.
+// hreflang pairs for the pages that have an Arabic twin (Phase 1: all 8
+// pages). The Arabic twin carries the reverse pair.
 const HREFLANG = {
   '/': { en: '/', ar: '/ar/' },
   '/ar/': { en: '/', ar: '/ar/' },
   '/info/stevensaad/': { en: '/info/stevensaad/', ar: '/ar/info/stevensaad/' },
   '/ar/info/stevensaad/': { en: '/info/stevensaad/', ar: '/ar/info/stevensaad/' },
+  '/programs/': { en: '/programs/', ar: '/ar/programs/' },
+  '/ar/programs/': { en: '/programs/', ar: '/ar/programs/' },
+  '/programs/uae-real-estate/': { en: '/programs/uae-real-estate/', ar: '/ar/programs/uae-real-estate/' },
+  '/ar/programs/uae-real-estate/': { en: '/programs/uae-real-estate/', ar: '/ar/programs/uae-real-estate/' },
+  '/programs/uae-real-estate-video/': { en: '/programs/uae-real-estate-video/', ar: '/ar/programs/uae-real-estate-video/' },
+  '/ar/programs/uae-real-estate-video/': { en: '/programs/uae-real-estate-video/', ar: '/ar/programs/uae-real-estate-video/' },
+  '/programs/uae-beginner-kit-video/': { en: '/programs/uae-beginner-kit-video/', ar: '/ar/programs/uae-beginner-kit-video/' },
+  '/ar/programs/uae-beginner-kit-video/': { en: '/programs/uae-beginner-kit-video/', ar: '/ar/programs/uae-beginner-kit-video/' },
+  '/programs/uae-real-estate-enterprise/': { en: '/programs/uae-real-estate-enterprise/', ar: '/ar/programs/uae-real-estate-enterprise/' },
+  '/ar/programs/uae-real-estate-enterprise/': { en: '/programs/uae-real-estate-enterprise/', ar: '/ar/programs/uae-real-estate-enterprise/' },
+  '/programs/rak-real-estate-enterprise/': { en: '/programs/rak-real-estate-enterprise/', ar: '/ar/programs/rak-real-estate-enterprise/' },
+  '/ar/programs/rak-real-estate-enterprise/': { en: '/programs/rak-real-estate-enterprise/', ar: '/ar/programs/rak-real-estate-enterprise/' },
 };
 
 const COURSE_SLUGS = [
@@ -216,13 +234,18 @@ function renderUrl(u) {
       `    <xhtml:link rel="alternate" hreflang="ar" href="${escapeXml(ORIGIN + u.alternates.ar)}" />\n` +
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(ORIGIN + u.alternates.en)}" />\n`
     : '';
+  // Alternates come AFTER lastmod/changefreq/priority: several tests
+  // match `<loc>...</loc>` followed directly by `<lastmod>`, and the
+  // xhtml:link lines between them broke that match when the first
+  // hreflang pairs landed (Dec 2026). Order inside <url> is not
+  // significant to the sitemap spec.
   return (
     '  <url>\n' +
     `    <loc>${escapeXml(u.loc)}</loc>\n` +
-    alt +
     (u.lastmod ? `    <lastmod>${u.lastmod}</lastmod>\n` : '') +
     `    <changefreq>${u.changefreq}</changefreq>\n` +
     `    <priority>${u.priority}</priority>\n` +
+    alt +
     '  </url>\n'
   );
 }
