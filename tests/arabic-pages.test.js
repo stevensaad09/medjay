@@ -277,6 +277,48 @@ test('Rule 1: framework A.R.T. stays English with each letter explained in Egypt
   assert.ok(!/إطار/.test(h), 'no إطار anywhere');
 });
 
+test('KASU stays English (Steven, 8 Dec 2026): letter + English word + Egyptian meaning on all 76 Phase 5 pages', () => {
+  // Same logic as SMART goals: K Knowledge, A Attitude, S Skill,
+  // U Upskill — never Arabic-only labels (المعرفة/الاتجاه/المهارة/
+  // الهدف الإضافي with no English letter+word). Scoped to the 76
+  // Phase 5 pages only: the live First Job day pages and First
+  // Customer landing (Phases 2-3) still carry the old Arabic-only
+  // labels and need a separate follow-up PR after #104 merges.
+  const phase5 = AR.filter((p) =>
+    /^ar\/courses\/[a-z0-9-]+-essentials\/(day-\d+\/)?index\.html$/.test(p.file)
+    || /^ar\/founders\/first-customer\/day-\d+\/index\.html$/.test(p.file));
+  assert.equal(phase5.length, 76, '76 Phase 5 pages');
+  const bare = ['<dt>المعرفة</dt>', '<dt>الاتجاه</dt>', '<dt>المهارة</dt>', '<dt>الهدف الإضافي</dt>',
+    '<strong>الهدف الإضافي:</strong>', '<strong>هتتعلم إيه:</strong>', '<strong>اللي هتتعلمه:</strong>',
+    '<strong>إيه اللي هتتعلمه:</strong>', '<strong>إزاي هتفكر:</strong>', '<strong>هتفكر إزاي:</strong>'];
+  const want = ['K Knowledge', 'A Attitude', 'S Skill', 'U Upskill'];
+  const labels = ['المعرفة', 'الاتجاه', 'المهارة', 'الهدف الإضافي'];
+  let dls = 0;
+  for (const p of phase5) {
+    const h = read(p.file);
+    for (const b of bare) {
+      assert.ok(!h.includes(b), `${p.file}: bare Arabic-only KASU label: ${b}`);
+    }
+    const blocks = [...h.matchAll(/<dl class="kasu">([\s\S]*?)<\/dl>/g)];
+    dls += blocks.length;
+    for (const [, body] of blocks) {
+      const dts = [...body.matchAll(/<dt>([\s\S]*?)<\/dt>/g)].map((m) => m[1]);
+      assert.equal(dts.length, 4, `${p.file}: kasu block has 4 rows`);
+      dts.forEach((dt, i) => {
+        assert.ok(dt.includes(`<span dir="ltr">${want[i]}</span>`), `${p.file}: row ${i + 1} carries ${want[i]}`);
+        assert.ok(dt.includes(labels[i]), `${p.file}: row ${i + 1} carries ${labels[i]}`);
+      });
+    }
+    if (p.file.endsWith('/index.html') && p.file.includes('/courses/') && !p.file.includes('/day-')) {
+      // Landing day-points: every day summary carries K, A and U labels.
+      assert.ok(h.includes('<span dir="ltr">K Knowledge</span>'), `${p.file}: landing carries K Knowledge`);
+      assert.ok(h.includes('<span dir="ltr">A Attitude</span>'), `${p.file}: landing carries A Attitude`);
+      assert.ok(h.includes('<span dir="ltr">U Upskill</span>'), `${p.file}: landing carries U Upskill`);
+    }
+  }
+  assert.equal(dls, 65, '65 kasu blocks (55 Level 1 day pages + 10 First Customer day pages)');
+});
+
 test('Arabic font is self-hosted and the RTL sheet keeps the current colours', () => {
   // The 8 woff2 files cannot ride the push-files flow (UTF-8 text only),
   // so this commit carries the identical font bytes as data URIs in
