@@ -9,6 +9,10 @@
 // pages stay in Phase 5). The interest form (#request, Turnstile +
 // /api/program-interest) is kept translated on the 4 pages whose
 // English source has it (USA x3 + Contractors).
+// Phase 4 (Steven, 8 Dec 2026): the 10 remaining articles — 5
+// real-estate, 3 first-days-at-work, 2 sales (ids 1-10; Phase 2 did
+// ids 11-13). Articles have no buy buttons, so no honesty notice;
+// paid-product links carry an English-language note before them.
 // The CV rater is English-only: the Arabic hub says so before its link.
 // No download list exists on any day page (the free day PDFs belong to
 // Phase 5), so no English-PDF label was invented for them.
@@ -63,6 +67,16 @@ const AR_ARTICLES = [
   { file: 'ar/articles/how-to-write-a-cv-that-gets-interviews-uae/index.html', url: 'https://medjay.pro/ar/articles/how-to-write-a-cv-that-gets-interviews-uae/', enUrl: 'https://medjay.pro/articles/how-to-write-a-cv-that-gets-interviews-uae', id: 11 },
   { file: 'ar/articles/job-application-emails-that-get-replies/index.html', url: 'https://medjay.pro/ar/articles/job-application-emails-that-get-replies/', enUrl: 'https://medjay.pro/articles/job-application-emails-that-get-replies', id: 12 },
   { file: 'ar/articles/fix-your-linkedin-profile-before-you-apply/index.html', url: 'https://medjay.pro/ar/articles/fix-your-linkedin-profile-before-you-apply/', enUrl: 'https://medjay.pro/articles/fix-your-linkedin-profile-before-you-apply', id: 13 },
+  { file: 'ar/articles/batman-or-superman/index.html', url: 'https://medjay.pro/ar/articles/batman-or-superman/', enUrl: 'https://medjay.pro/articles/batman-or-superman', id: 1 },
+  { file: 'ar/articles/the-most-dangerous-words-in-sales/index.html', url: 'https://medjay.pro/ar/articles/the-most-dangerous-words-in-sales/', enUrl: 'https://medjay.pro/articles/the-most-dangerous-words-in-sales', id: 2 },
+  { file: 'ar/articles/how-to-become-a-real-estate-agent-in-dubai/index.html', url: 'https://medjay.pro/ar/articles/how-to-become-a-real-estate-agent-in-dubai/', enUrl: 'https://medjay.pro/articles/how-to-become-a-real-estate-agent-in-dubai', id: 3 },
+  { file: 'ar/articles/what-happens-after-you-get-your-real-estate-license/index.html', url: 'https://medjay.pro/ar/articles/what-happens-after-you-get-your-real-estate-license/', enUrl: 'https://medjay.pro/articles/what-happens-after-you-get-your-real-estate-license', id: 4 },
+  { file: 'ar/articles/first-day-at-work-what-to-do/index.html', url: 'https://medjay.pro/ar/articles/first-day-at-work-what-to-do/', enUrl: 'https://medjay.pro/articles/first-day-at-work-what-to-do', id: 5 },
+  { file: 'ar/articles/first-week-at-work-how-to-settle-in/index.html', url: 'https://medjay.pro/ar/articles/first-week-at-work-how-to-settle-in/', enUrl: 'https://medjay.pro/articles/first-week-at-work-how-to-settle-in', id: 6 },
+  { file: 'ar/articles/first-month-at-work-how-to-prove-yourself/index.html', url: 'https://medjay.pro/ar/articles/first-month-at-work-how-to-prove-yourself/', enUrl: 'https://medjay.pro/articles/first-month-at-work-how-to-prove-yourself', id: 7 },
+  { file: 'ar/articles/real-estate-sales-training-dubai-after-rera/index.html', url: 'https://medjay.pro/ar/articles/real-estate-sales-training-dubai-after-rera/', enUrl: 'https://medjay.pro/articles/real-estate-sales-training-dubai-after-rera', id: 8 },
+  { file: 'ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/index.html', url: 'https://medjay.pro/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/', enUrl: 'https://medjay.pro/articles/sales-training-real-estate-brokers-uae-buyers-guide', id: 9 },
+  { file: 'ar/articles/real-estate-sales-training-usa-after-license/index.html', url: 'https://medjay.pro/ar/articles/real-estate-sales-training-usa-after-license/', enUrl: 'https://medjay.pro/articles/real-estate-sales-training-usa-after-license', id: 10 },
 ];
 
 // What a browser shows: <template> content, comments, scripts and styles removed.
@@ -315,7 +329,9 @@ for (const p of AR_ARTICLES) {
 
 test('sitemap lists the 3 Arabic article twins with hreflang alternates', async () => {
   const xml = await (await sitemap({ env: {} })).text();
-  for (const p of AR_ARTICLES) {
+  // Phase 2 twins only (ids 11-13); the Phase 4 twins (ids 1-10) have
+  // their own test below with their own lastmod dates.
+  for (const p of AR_ARTICLES.filter((a) => a.id >= 11)) {
     const block = xml.match(new RegExp(`<url>\\s*<loc>${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc>[\\s\\S]*?</url>`));
     assert.ok(block, `sitemap lists ${p.url}`);
     assert.match(block[0], /<lastmod>2026-12-03<\/lastmod>/, 'lastmod is the article date');
@@ -377,5 +393,36 @@ test('Phase 3: interest form kept translated on the 4 pages whose English source
     assert.ok(!/\.hp-field\{[^}]*left:-9999px/.test(h), `${file}: no left:-9999px honeypot`);
     // Proposal buttons go to the form, not to /ar/#contact.
     assert.ok(h.includes('href="#request"'), `${file}: proposal button points at the form`);
+  }
+});
+
+test('sitemap lists the 10 Phase 4 Arabic article twins with hreflang alternates', async () => {
+  const xml = await (await sitemap({ env: {} })).text();
+  const LASTMOD = {
+    'batman-or-superman': '2026-08-27',
+    'the-most-dangerous-words-in-sales': '2026-09-04',
+    'how-to-become-a-real-estate-agent-in-dubai': '2026-11-13',
+    'what-happens-after-you-get-your-real-estate-license': '2026-11-13',
+    'first-day-at-work-what-to-do': '2026-11-22',
+    'first-week-at-work-how-to-settle-in': '2026-11-22',
+    'first-month-at-work-how-to-prove-yourself': '2026-11-22',
+    'real-estate-sales-training-dubai-after-rera': '2026-12-01',
+    'sales-training-real-estate-brokers-uae-buyers-guide': '2026-12-01',
+    'real-estate-sales-training-usa-after-license': '2026-12-01',
+  };
+  for (const p of AR_ARTICLES.filter((a) => a.id <= 10)) {
+    const slug = p.file.split('/')[2];
+    const block = xml.match(new RegExp(`<url>\\s*<loc>${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc>[\\s\\S]*?</url>`));
+    assert.ok(block, `sitemap lists ${p.url}`);
+    assert.match(block[0], new RegExp(`<lastmod>${LASTMOD[slug]}</lastmod>`), 'lastmod is the article date');
+    assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="en" href="${p.enUrl}" />`), 'hreflang en');
+    assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="ar" href="${p.url}" />`), 'hreflang ar');
+  }
+});
+
+test('Phase 4: English article renderer carries the hreflang pair for the 10 new twins', () => {
+  const fn = read('functions/articles/[slug].js');
+  for (const slug of ['batman-or-superman', 'the-most-dangerous-words-in-sales', 'how-to-become-a-real-estate-agent-in-dubai', 'what-happens-after-you-get-your-real-estate-license', 'first-day-at-work-what-to-do', 'first-week-at-work-how-to-settle-in', 'first-month-at-work-how-to-prove-yourself', 'real-estate-sales-training-dubai-after-rera', 'sales-training-real-estate-brokers-uae-buyers-guide', 'real-estate-sales-training-usa-after-license']) {
+    assert.ok(fn.includes(`'${slug}'`), `twin listed: ${slug}`);
   }
 });
