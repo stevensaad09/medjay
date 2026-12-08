@@ -3,6 +3,12 @@
 // Phase 2 (Steven, 8 Dec 2026): the 10 job-seeker pages — job-seekers
 // index, First Job landing, the 5 First Job day pages, and the 3
 // job-seeker articles (static twins of the DB-rendered English articles).
+// Phase 3 (Steven, 8 Dec 2026): the 8 remaining sales pages — USA
+// self-study, USA video, USA enterprise, Contractors, Advanced Courses,
+// Books, Founders, First Customer landing (landing only; its 10 day
+// pages stay in Phase 5). The interest form (#request, Turnstile +
+// /api/program-interest) is kept translated on the 4 pages whose
+// English source has it (USA x3 + Contractors).
 // The CV rater is English-only: the Arabic hub says so before its link.
 // No download list exists on any day page (the free day PDFs belong to
 // Phase 5), so no English-PDF label was invented for them.
@@ -39,6 +45,14 @@ const AR = [
   { file: 'ar/job-seekers/first-job/day-3/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/day-3/', en: 'job-seekers/first-job/day-3/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/day-3/' },
   { file: 'ar/job-seekers/first-job/day-4/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/day-4/', en: 'job-seekers/first-job/day-4/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/day-4/' },
   { file: 'ar/job-seekers/first-job/day-5/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/day-5/', en: 'job-seekers/first-job/day-5/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/day-5/' },
+  { file: 'ar/programs/usa-real-estate/index.html', url: 'https://medjay.pro/ar/programs/usa-real-estate/', en: 'programs/usa-real-estate/index.html', enUrl: 'https://medjay.pro/programs/usa-real-estate/', sales: true, prices: ['$347', '$497'] },
+  { file: 'ar/programs/usa-real-estate-video/index.html', url: 'https://medjay.pro/ar/programs/usa-real-estate-video/', en: 'programs/usa-real-estate-video/index.html', enUrl: 'https://medjay.pro/programs/usa-real-estate-video/', sales: true, prices: ['$497', '$347'] },
+  { file: 'ar/programs/usa-real-estate-enterprise/index.html', url: 'https://medjay.pro/ar/programs/usa-real-estate-enterprise/', en: 'programs/usa-real-estate-enterprise/index.html', enUrl: 'https://medjay.pro/programs/usa-real-estate-enterprise/', sales: true, prices: ['$4,900', '$7,900', '$12,900'] },
+  { file: 'ar/programs/selling-to-contractors/index.html', url: 'https://medjay.pro/ar/programs/selling-to-contractors/', en: 'programs/selling-to-contractors/index.html', enUrl: 'https://medjay.pro/programs/selling-to-contractors/', sales: true, prices: ['$3,900', '$9,900', '$24,900', '$120'] },
+  { file: 'ar/courses/advanced/index.html', url: 'https://medjay.pro/ar/courses/advanced/', en: 'courses/advanced/index.html', enUrl: 'https://medjay.pro/courses/advanced/', sales: true, prices: ['$29', '$39'] },
+  { file: 'ar/books/index.html', url: 'https://medjay.pro/ar/books/', en: 'books/index.html', enUrl: 'https://medjay.pro/books/', sales: true, prices: ['$9.99', '$70', '$65'] },
+  { file: 'ar/founders/index.html', url: 'https://medjay.pro/ar/founders/', en: 'founders/index.html', enUrl: 'https://medjay.pro/founders/' },
+  { file: 'ar/founders/first-customer/index.html', url: 'https://medjay.pro/ar/founders/first-customer/', en: 'founders/first-customer/index.html', enUrl: 'https://medjay.pro/founders/first-customer/' },
 ];
 
 // Phase 2 articles: static Arabic twins of the 3 DB-rendered English
@@ -62,12 +76,12 @@ function visible(html) {
 
 const AR_NAV = [
   ['/ar/', 'الرئيسية'],
-  ['/books/', 'الكتب'],
+  ['/ar/books/', 'الكتب'],
   ['/ar/info/stevensaad/', 'عن ستيفن'],
   ['/ar/programs/', 'البرامج'],
   ['/courses/', 'كورسات مجانية'],
-  ['/courses/advanced/', 'كورسات متقدمة'],
-  ['/founders/', 'المؤسسين'],
+  ['/ar/courses/advanced/', 'كورسات متقدمة'],
+  ['/ar/founders/', 'المؤسسين'],
   ['/articles/', 'مقالات'],
   ['/ar/job-seekers/', 'الباحثين عن شغل'],
   ['/ar/#contact', 'تواصل معانا'],
@@ -233,7 +247,7 @@ test('Toggle hidden until launch: no English page shows an العربية toggle
   // Steven, 8 Dec 2026: the العربية button stays hidden until all Arabic
   // pages are ready. English twins carry hreflang only; the /ar/ URLs
   // still work directly and stay in the sitemap. Restore the toggle at
-  // launch by re-adding the anchor to the 15 English twins.
+  // launch by re-adding the anchor to the 23 English twins.
   for (const p of AR) {
     const en = read(p.en);
     assert.ok(!/<a class="lang-toggle"/.test(en), `${p.en}: no visible toggle`);
@@ -340,4 +354,28 @@ test('Phase 2: English article renderer carries the hreflang pair for the 3 twin
   assert.ok(fn.includes('hreflangAr'), 'hreflangAr plumbed into pageShell');
   assert.ok(fn.includes('hreflang="ar"'), 'alternate ar emitted');
   assert.ok(!/<a class="lang-toggle"/.test(fn), 'no العربية toggle in the renderer');
+});
+
+test('Phase 3: interest form kept translated on the 4 pages whose English source has one', () => {
+  const forms = [
+    ['ar/programs/usa-real-estate/index.html', 'usa-real-estate', 'كلمنا عن التفاصيل'],
+    ['ar/programs/usa-real-estate-video/index.html', 'usa-real-estate-video', 'كلمنا عن التفاصيل'],
+    ['ar/programs/usa-real-estate-enterprise/index.html', 'usa-real-estate-enterprise', 'اطلب عرض سعر'],
+    ['ar/programs/selling-to-contractors/index.html', 'selling-to-contractors', 'اطلب عرض سعر'],
+  ];
+  for (const [file, program, submit] of forms) {
+    const h = read(file);
+    assert.ok(h.includes('<form id="interest-form"'), `${file}: form present`);
+    assert.ok(h.includes(`<input type="hidden" name="program" value="${program}">`), `${file}: program value`);
+    assert.ok(h.includes('https://challenges.cloudflare.com/turnstile/v0/api.js'), `${file}: Turnstile script`);
+    assert.ok(h.includes('0x4AAAAAAEdGei9y6nHiNLdP'), `${file}: Turnstile site key`);
+    assert.ok(h.includes("fetch('/api/program-interest'"), `${file}: submits to the program-interest API`);
+    assert.ok(h.includes(`<button type="submit" class="btn-primary">${submit}</button>`), `${file}: submit label`);
+    // The honeypot hides with clip, never left:-9999px (PR #97 bug).
+    // (The skip-link CSS comment mentions left:-9999px by name, so
+    // match the actual .hp-field rule, not the bare string.)
+    assert.ok(!/\.hp-field\{[^}]*left:-9999px/.test(h), `${file}: no left:-9999px honeypot`);
+    // Proposal buttons go to the form, not to /ar/#contact.
+    assert.ok(h.includes('href="#request"'), `${file}: proposal button points at the form`);
+  }
 });

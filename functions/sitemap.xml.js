@@ -61,6 +61,14 @@ const STATIC_PAGES = [
   { path: '/ar/programs/uae-beginner-kit-video/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
   { path: '/ar/programs/uae-real-estate-enterprise/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
   { path: '/ar/programs/rak-real-estate-enterprise/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/programs/usa-real-estate/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/programs/usa-real-estate-video/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/programs/usa-real-estate-enterprise/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/programs/selling-to-contractors/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/courses/advanced/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/books/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/founders/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/founders/first-customer/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
   { path: '/ar/job-seekers/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-08' },
   { path: '/ar/job-seekers/first-job/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-08' },
   { path: '/ar/job-seekers/first-job/day-1/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
@@ -75,7 +83,9 @@ const STATIC_PAGES = [
 ];
 
 // hreflang pairs for the pages that have an Arabic twin (Phase 1: all 8
-// pages; Phase 2: the 7 job-seeker pages and the 3 job-seeker articles).
+// pages; Phase 2: the 7 job-seeker pages and the 3 job-seeker articles;
+// Phase 3: USA x3, Contractors, Advanced Courses, Books, Founders,
+// First Customer landing).
 // The Arabic twin carries the reverse pair.
 const HREFLANG = {
   '/': { en: '/', ar: '/ar/' },
@@ -93,6 +103,22 @@ const HREFLANG = {
   '/programs/uae-real-estate-enterprise/': { en: '/programs/uae-real-estate-enterprise/', ar: '/ar/programs/uae-real-estate-enterprise/' },
   '/ar/programs/uae-real-estate-enterprise/': { en: '/programs/uae-real-estate-enterprise/', ar: '/ar/programs/uae-real-estate-enterprise/' },
   '/programs/rak-real-estate-enterprise/': { en: '/programs/rak-real-estate-enterprise/', ar: '/ar/programs/rak-real-estate-enterprise/' },
+  '/programs/usa-real-estate/': { en: '/programs/usa-real-estate/', ar: '/ar/programs/usa-real-estate/' },
+  '/ar/programs/usa-real-estate/': { en: '/programs/usa-real-estate/', ar: '/ar/programs/usa-real-estate/' },
+  '/programs/usa-real-estate-video/': { en: '/programs/usa-real-estate-video/', ar: '/ar/programs/usa-real-estate-video/' },
+  '/ar/programs/usa-real-estate-video/': { en: '/programs/usa-real-estate-video/', ar: '/ar/programs/usa-real-estate-video/' },
+  '/programs/usa-real-estate-enterprise/': { en: '/programs/usa-real-estate-enterprise/', ar: '/ar/programs/usa-real-estate-enterprise/' },
+  '/ar/programs/usa-real-estate-enterprise/': { en: '/programs/usa-real-estate-enterprise/', ar: '/ar/programs/usa-real-estate-enterprise/' },
+  '/programs/selling-to-contractors/': { en: '/programs/selling-to-contractors/', ar: '/ar/programs/selling-to-contractors/' },
+  '/ar/programs/selling-to-contractors/': { en: '/programs/selling-to-contractors/', ar: '/ar/programs/selling-to-contractors/' },
+  '/courses/advanced/': { en: '/courses/advanced/', ar: '/ar/courses/advanced/' },
+  '/ar/courses/advanced/': { en: '/courses/advanced/', ar: '/ar/courses/advanced/' },
+  '/books/': { en: '/books/', ar: '/ar/books/' },
+  '/ar/books/': { en: '/books/', ar: '/ar/books/' },
+  '/founders/': { en: '/founders/', ar: '/ar/founders/' },
+  '/ar/founders/': { en: '/founders/', ar: '/ar/founders/' },
+  '/founders/first-customer/': { en: '/founders/first-customer/', ar: '/ar/founders/first-customer/' },
+  '/ar/founders/first-customer/': { en: '/founders/first-customer/', ar: '/ar/founders/first-customer/' },
   '/job-seekers/': { en: '/job-seekers/', ar: '/ar/job-seekers/' },
   '/ar/job-seekers/': { en: '/job-seekers/', ar: '/ar/job-seekers/' },
   '/job-seekers/first-job/': { en: '/job-seekers/first-job/', ar: '/ar/job-seekers/first-job/' },
