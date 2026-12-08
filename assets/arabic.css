@@ -26,6 +26,14 @@
   font-family: 'IBM Plex Sans Arabic', 'Fraunces', serif;
 }
 
+/* Safety net (Dec 2026): no horizontal overflow on RTL pages. The old
+ * skip-link trick (left:-9999px) expanded the layout viewport to
+ * 1,560px wide and loaded the page as a blank screen; clip() keeps
+ * anything off-screen from ever widening the page again. */
+html, body {
+  overflow-x: clip;
+}
+
 /* Letter-spacing breaks Arabic letter joining: turn it off wherever the
  * English styles use it, and use the Arabic font for mono-styled labels. */
 [dir="rtl"] .eyebrow,
