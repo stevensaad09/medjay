@@ -44,8 +44,19 @@ const STATIC_PAGES = [
   { path: '/job-seekers/first-job/day-4/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-04' },
   { path: '/job-seekers/first-job/day-5/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-04' },
   { path: '/job-seekers/rate-your-cv/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-04' },
+  { path: '/ar/', changefreq: 'monthly', priority: '1.0', lastmod: '2026-12-08' },
+  { path: '/ar/info/stevensaad/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
   { path: '/privacy/', changefreq: 'yearly', priority: '0.3', lastmod: '2026-12-01' },
 ];
+
+// hreflang pairs for the pages that have an Arabic twin (Phase 1: home +
+// founder info only). The Arabic twin carries the reverse pair.
+const HREFLANG = {
+  '/': { en: '/', ar: '/ar/' },
+  '/ar/': { en: '/', ar: '/ar/' },
+  '/info/stevensaad/': { en: '/info/stevensaad/', ar: '/ar/info/stevensaad/' },
+  '/ar/info/stevensaad/': { en: '/info/stevensaad/', ar: '/ar/info/stevensaad/' },
+};
 
 const COURSE_SLUGS = [
   'retail-sales-essentials',
@@ -163,6 +174,7 @@ export async function onRequestGet(context) {
     lastmod: p.lastmod,
     changefreq: p.changefreq,
     priority: p.priority,
+    alternates: HREFLANG[p.path] || null,
   }));
 
   if (env.DB) {
@@ -185,7 +197,7 @@ export async function onRequestGet(context) {
 
   const body =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
     urls.map(renderUrl).join('') +
     '</urlset>\n';
 
@@ -199,9 +211,15 @@ export async function onRequestGet(context) {
 }
 
 function renderUrl(u) {
+  const alt = u.alternates
+    ? `    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(ORIGIN + u.alternates.en)}" />\n` +
+      `    <xhtml:link rel="alternate" hreflang="ar" href="${escapeXml(ORIGIN + u.alternates.ar)}" />\n` +
+      `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(ORIGIN + u.alternates.en)}" />\n`
+    : '';
   return (
     '  <url>\n' +
     `    <loc>${escapeXml(u.loc)}</loc>\n` +
+    alt +
     (u.lastmod ? `    <lastmod>${u.lastmod}</lastmod>\n` : '') +
     `    <changefreq>${u.changefreq}</changefreq>\n` +
     `    <priority>${u.priority}</priority>\n` +
