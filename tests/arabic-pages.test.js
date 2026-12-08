@@ -1,5 +1,11 @@
 // Arabic version, Phase 1 (Steven, 8 Dec 2026): all 8 money pages —
 // Arabic homepage, founder info page, and the 6 program sales pages.
+// Phase 2 (Steven, 8 Dec 2026): the 10 job-seeker pages — job-seekers
+// index, First Job landing, the 5 First Job day pages, and the 3
+// job-seeker articles (static twins of the DB-rendered English articles).
+// The CV rater is English-only: the Arabic hub says so before its link.
+// No download list exists on any day page (the free day PDFs belong to
+// Phase 5), so no English-PDF label was invented for them.
 // Pure Egyptian, current colours only (Navy + Gold), Rule 1 terms stay
 // in English and are explained, never literally translated. No PDF work.
 // Sales pages carry the honesty notice before the first buy button.
@@ -26,6 +32,23 @@ const AR = [
   { file: 'ar/programs/uae-beginner-kit-video/index.html', url: 'https://medjay.pro/ar/programs/uae-beginner-kit-video/', en: 'programs/uae-beginner-kit-video/index.html', enUrl: 'https://medjay.pro/programs/uae-beginner-kit-video/', sales: true, prices: ['$497', 'AED 1,825', 'AED 1,642'] },
   { file: 'ar/programs/uae-real-estate-enterprise/index.html', url: 'https://medjay.pro/ar/programs/uae-real-estate-enterprise/', en: 'programs/uae-real-estate-enterprise/index.html', enUrl: 'https://medjay.pro/programs/uae-real-estate-enterprise/', sales: true, prices: ['AED 17,995', 'AED 29,013', 'AED 47,375', '$4,900', '$7,900', '$12,900'] },
   { file: 'ar/programs/rak-real-estate-enterprise/index.html', url: 'https://medjay.pro/ar/programs/rak-real-estate-enterprise/', en: 'programs/rak-real-estate-enterprise/index.html', enUrl: 'https://medjay.pro/programs/rak-real-estate-enterprise/', sales: true, prices: ['AED 10,000', '$2,723'] },
+  { file: 'ar/job-seekers/index.html', url: 'https://medjay.pro/ar/job-seekers/', en: 'job-seekers/index.html', enUrl: 'https://medjay.pro/job-seekers/' },
+  { file: 'ar/job-seekers/first-job/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/', en: 'job-seekers/first-job/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/' },
+  { file: 'ar/job-seekers/first-job/day-1/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/day-1/', en: 'job-seekers/first-job/day-1/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/day-1/' },
+  { file: 'ar/job-seekers/first-job/day-2/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/day-2/', en: 'job-seekers/first-job/day-2/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/day-2/' },
+  { file: 'ar/job-seekers/first-job/day-3/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/day-3/', en: 'job-seekers/first-job/day-3/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/day-3/' },
+  { file: 'ar/job-seekers/first-job/day-4/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/day-4/', en: 'job-seekers/first-job/day-4/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/day-4/' },
+  { file: 'ar/job-seekers/first-job/day-5/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/day-5/', en: 'job-seekers/first-job/day-5/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/day-5/' },
+];
+
+// Phase 2 articles: static Arabic twins of the 3 DB-rendered English
+// articles. They have no static English twin file (the English page is
+// rendered by functions/articles/[slug].js), so they are not in AR above
+// and get their own tests below.
+const AR_ARTICLES = [
+  { file: 'ar/articles/how-to-write-a-cv-that-gets-interviews-uae/index.html', url: 'https://medjay.pro/ar/articles/how-to-write-a-cv-that-gets-interviews-uae/', enUrl: 'https://medjay.pro/articles/how-to-write-a-cv-that-gets-interviews-uae', id: 11 },
+  { file: 'ar/articles/job-application-emails-that-get-replies/index.html', url: 'https://medjay.pro/ar/articles/job-application-emails-that-get-replies/', enUrl: 'https://medjay.pro/articles/job-application-emails-that-get-replies', id: 12 },
+  { file: 'ar/articles/fix-your-linkedin-profile-before-you-apply/index.html', url: 'https://medjay.pro/ar/articles/fix-your-linkedin-profile-before-you-apply/', enUrl: 'https://medjay.pro/articles/fix-your-linkedin-profile-before-you-apply', id: 13 },
 ];
 
 // What a browser shows: <template> content, comments, scripts and styles removed.
@@ -46,7 +69,7 @@ const AR_NAV = [
   ['/courses/advanced/', 'كورسات متقدمة'],
   ['/founders/', 'المؤسسين'],
   ['/articles/', 'مقالات'],
-  ['/job-seekers/', 'الباحثين عن شغل'],
+  ['/ar/job-seekers/', 'الباحثين عن شغل'],
   ['/ar/#contact', 'تواصل معانا'],
 ];
 
@@ -210,7 +233,7 @@ test('Toggle hidden until launch: no English page shows an العربية toggle
   // Steven, 8 Dec 2026: the العربية button stays hidden until all Arabic
   // pages are ready. English twins carry hreflang only; the /ar/ URLs
   // still work directly and stay in the sitemap. Restore the toggle at
-  // launch by re-adding the anchor to the 8 English twins.
+  // launch by re-adding the anchor to the 15 English twins.
   for (const p of AR) {
     const en = read(p.en);
     assert.ok(!/<a class="lang-toggle"/.test(en), `${p.en}: no visible toggle`);
@@ -219,4 +242,102 @@ test('Toggle hidden until launch: no English page shows an العربية toggle
     const ar = read(p.file);
     assert.ok(ar.includes(`<a class="lang-toggle" href="${p.enUrl.replace('https://medjay.pro', '')}" lang="en" hreflang="en">English</a>`), `${p.file}: English toggle kept`);
   }
+});
+
+// ---- Phase 2 articles: static Arabic twins of the DB-rendered articles ----
+
+for (const p of AR_ARTICLES) {
+  test(`arabic article exists with rtl head: ${p.file}`, () => {
+    assert.ok(existsSync(join(ROOT, p.file)), `${p.file} exists`);
+    const h = read(p.file);
+    assert.ok(h.includes('<html lang="ar" dir="rtl">'), 'lang="ar" dir="rtl"');
+    assert.ok(h.includes(`<link rel="canonical" href="${p.url}">`), 'canonical is the Arabic URL');
+    assert.ok(h.includes(`<meta property="og:url" content="${p.url}">`), 'og:url is the Arabic URL');
+    assert.ok(h.includes('<meta property="og:locale" content="ar_EG">'), 'og:locale ar_EG');
+    assert.ok(h.includes('"inLanguage": "ar"'), 'JSON-LD inLanguage ar');
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/arabic.css">'), 'arabic.css linked');
+    assert.ok(h.includes('<link rel="preload" as="style" href="/assets/arabic-fonts.css"'), 'arabic-fonts.css preloaded (non-blocking)');
+    assert.ok(h.includes('<noscript><link rel="stylesheet" href="/assets/arabic-fonts.css"></noscript>'), 'fonts fallback without JS');
+    const noNoscript = h.replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
+    assert.ok(!noNoscript.includes('<link rel="stylesheet" href="/assets/arabic-fonts.css">'), 'fonts CSS is not render-blocking');
+    // hreflang: the English article canonical has no trailing slash
+    // (functions/articles/[slug].js); the Arabic URL has one.
+    assert.ok(h.includes(`<link rel="alternate" hreflang="en" href="${p.enUrl}">`), 'hreflang en');
+    assert.ok(h.includes(`<link rel="alternate" hreflang="ar" href="${p.url}">`), 'hreflang ar');
+    assert.ok(h.includes(`<link rel="alternate" hreflang="x-default" href="${p.enUrl}">`), 'hreflang x-default');
+    // English toggle back to the English article; no العربية toggle.
+    const slug = p.file.split('/')[2];
+    assert.ok(h.includes(`<a class="lang-toggle" href="/articles/${slug}/" lang="en" hreflang="en">English</a>`), 'toggle to English twin');
+    assert.ok(!h.includes('>العربية</a>'), 'no العربية button');
+    // Same comment thread as the English article (the API is keyed by
+    // article id, so the Arabic page loads and posts to the same thread).
+    assert.ok(h.includes(`encodeURIComponent(${p.id})`), 'comments load from the shared thread');
+    assert.ok(h.includes(`article_id: ${p.id},`), 'comment submit carries the English article_id');
+    assert.ok(h.includes('0x4AAAAAAEdGei9y6nHiNLdP'), 'Turnstile site key kept');
+    // Arabic nav points at the Arabic hub.
+    assert.ok(h.includes('<li><a href="/ar/job-seekers/">الباحثين عن شغل</a></li>'), 'nav job-seekers link is the Arabic hub');
+    // Blank-screen guards, same as the static pages.
+    assert.ok(!/\.skip-link\{[^}]*left:-9999px/.test(h), 'no left:-9999px skip link');
+    assert.ok(h.includes('clip-path:inset(50%)'), 'skip link hidden with clip');
+    assert.ok(h.includes('threshold:0'), 'observer threshold 0');
+    assert.ok(h.includes("rootMargin:'0px 0px 200px 0px'"), 'observer rootMargin 200px');
+    assert.ok(h.includes('revealInView()'), 'in-view reveal on load');
+    assert.ok(h.includes('setTimeout(() => { if (revealedByObserver === 0)'), '1s safety net');
+  });
+
+  test(`arabic article has no forbidden rendering: ${p.file}`, () => {
+    const text = visible(read(p.file));
+    for (const bad of ['إطار', 'نجمة', 'إطار الفن', 'سمسار', 'سماسرة', 'سمسرة', 'دورة', 'زبون', 'إغلاق الصفقة']) {
+      assert.ok(!text.includes(bad), `forbidden rendering present: ${bad}`);
+    }
+  });
+
+  test(`arabic article has no buy button: ${p.file}`, () => {
+    const h = read(p.file);
+    assert.ok(!/gumroad\.com|payhip\.com/i.test(h), 'no checkout links');
+    assert.ok(!/اشترِ الآن|Buy Now/i.test(visible(h)), 'no buy button');
+  });
+}
+
+test('sitemap lists the 3 Arabic article twins with hreflang alternates', async () => {
+  const xml = await (await sitemap({ env: {} })).text();
+  for (const p of AR_ARTICLES) {
+    const block = xml.match(new RegExp(`<url>\\s*<loc>${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc>[\\s\\S]*?</url>`));
+    assert.ok(block, `sitemap lists ${p.url}`);
+    assert.match(block[0], /<lastmod>2026-12-03<\/lastmod>/, 'lastmod is the article date');
+    assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="en" href="${p.enUrl}" />`), 'hreflang en');
+    assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="ar" href="${p.url}" />`), 'hreflang ar');
+  }
+});
+
+test('Phase 2 Rule 1: STAR stays English on day 4 with each letter explained in Egyptian', () => {
+  const h = visible(read('ar/job-seekers/first-job/day-4/index.html'));
+  assert.ok(h.includes('STAR'), 'STAR stays English');
+  assert.ok(!h.includes('نجمة'), 'never نجمة');
+  for (const w of ['Situation', 'Task', 'Action', 'Result']) {
+    assert.ok(h.includes(w), `${w} explained`);
+  }
+  assert.ok(/framework developed by Steven Saad/.test(h), 'framework stays English in the credit line');
+  assert.ok(h.includes('A.R.T. (Acknowledge, Reframe, Transition) is a MEDJAY framework developed by Steven Saad.'), 'credit line verbatim in English');
+  assert.ok(!h.includes('إطار'), 'no إطار anywhere on day 4');
+});
+
+test('Phase 2: CV rater is English-only, said plainly before its link', () => {
+  const h = read('ar/job-seekers/index.html');
+  const note = 'مقيّم السيرة الذاتية بالإنجليزي بس.';
+  assert.ok(h.includes(note), 'English-only note present');
+  const linkAt = h.indexOf('href="/job-seekers/rate-your-cv/"');
+  assert.ok(linkAt > 0, 'rater link present');
+  assert.ok(h.indexOf(note) < linkAt, 'note precedes the rater link');
+});
+
+test('Phase 2: English article renderer carries the hreflang pair for the 3 twins', () => {
+  const fn = read('functions/articles/[slug].js');
+  assert.ok(fn.includes('ARABIC_ARTICLE_SLUGS'), 'twin slug set exists');
+  for (const slug of ['how-to-write-a-cv-that-gets-interviews-uae', 'job-application-emails-that-get-replies', 'fix-your-linkedin-profile-before-you-apply']) {
+    assert.ok(fn.includes(`'${slug}'`), `twin listed: ${slug}`);
+  }
+  assert.ok(fn.includes('hreflangAr'), 'hreflangAr plumbed into pageShell');
+  assert.ok(fn.includes('hreflang="ar"'), 'alternate ar emitted');
+  assert.ok(!/<a class="lang-toggle"/.test(fn), 'no العربية toggle in the renderer');
 });

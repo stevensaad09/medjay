@@ -18,6 +18,15 @@
 
 const ORIGIN = 'https://medjay.pro';
 
+// Phase 2: job-seeker articles with an Arabic twin (static HTML under
+// /ar/articles/<slug>/). Used for hreflang on the DB-driven English
+// article entries in the sitemap.
+const ARABIC_ARTICLE_SLUGS = new Set([
+  'how-to-write-a-cv-that-gets-interviews-uae',
+  'job-application-emails-that-get-replies',
+  'fix-your-linkedin-profile-before-you-apply',
+]);
+
 const STATIC_PAGES = [
   { path: '/', changefreq: 'monthly', priority: '1.0', lastmod: '2026-12-01' },
   { path: '/programs/', changefreq: 'monthly', priority: '0.9', lastmod: '2026-12-01' },
@@ -52,11 +61,22 @@ const STATIC_PAGES = [
   { path: '/ar/programs/uae-beginner-kit-video/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
   { path: '/ar/programs/uae-real-estate-enterprise/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
   { path: '/ar/programs/rak-real-estate-enterprise/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/job-seekers/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/job-seekers/first-job/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/job-seekers/first-job/day-1/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
+  { path: '/ar/job-seekers/first-job/day-2/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
+  { path: '/ar/job-seekers/first-job/day-3/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
+  { path: '/ar/job-seekers/first-job/day-4/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
+  { path: '/ar/job-seekers/first-job/day-5/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
+  { path: '/ar/articles/how-to-write-a-cv-that-gets-interviews-uae/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-03' },
+  { path: '/ar/articles/job-application-emails-that-get-replies/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-03' },
+  { path: '/ar/articles/fix-your-linkedin-profile-before-you-apply/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-03' },
   { path: '/privacy/', changefreq: 'yearly', priority: '0.3', lastmod: '2026-12-01' },
 ];
 
 // hreflang pairs for the pages that have an Arabic twin (Phase 1: all 8
-// pages). The Arabic twin carries the reverse pair.
+// pages; Phase 2: the 7 job-seeker pages and the 3 job-seeker articles).
+// The Arabic twin carries the reverse pair.
 const HREFLANG = {
   '/': { en: '/', ar: '/ar/' },
   '/ar/': { en: '/', ar: '/ar/' },
@@ -73,6 +93,26 @@ const HREFLANG = {
   '/programs/uae-real-estate-enterprise/': { en: '/programs/uae-real-estate-enterprise/', ar: '/ar/programs/uae-real-estate-enterprise/' },
   '/ar/programs/uae-real-estate-enterprise/': { en: '/programs/uae-real-estate-enterprise/', ar: '/ar/programs/uae-real-estate-enterprise/' },
   '/programs/rak-real-estate-enterprise/': { en: '/programs/rak-real-estate-enterprise/', ar: '/ar/programs/rak-real-estate-enterprise/' },
+  '/job-seekers/': { en: '/job-seekers/', ar: '/ar/job-seekers/' },
+  '/ar/job-seekers/': { en: '/job-seekers/', ar: '/ar/job-seekers/' },
+  '/job-seekers/first-job/': { en: '/job-seekers/first-job/', ar: '/ar/job-seekers/first-job/' },
+  '/ar/job-seekers/first-job/': { en: '/job-seekers/first-job/', ar: '/ar/job-seekers/first-job/' },
+  '/job-seekers/first-job/day-1/': { en: '/job-seekers/first-job/day-1/', ar: '/ar/job-seekers/first-job/day-1/' },
+  '/ar/job-seekers/first-job/day-1/': { en: '/job-seekers/first-job/day-1/', ar: '/ar/job-seekers/first-job/day-1/' },
+  '/job-seekers/first-job/day-2/': { en: '/job-seekers/first-job/day-2/', ar: '/ar/job-seekers/first-job/day-2/' },
+  '/ar/job-seekers/first-job/day-2/': { en: '/job-seekers/first-job/day-2/', ar: '/ar/job-seekers/first-job/day-2/' },
+  '/job-seekers/first-job/day-3/': { en: '/job-seekers/first-job/day-3/', ar: '/ar/job-seekers/first-job/day-3/' },
+  '/ar/job-seekers/first-job/day-3/': { en: '/job-seekers/first-job/day-3/', ar: '/ar/job-seekers/first-job/day-3/' },
+  '/job-seekers/first-job/day-4/': { en: '/job-seekers/first-job/day-4/', ar: '/ar/job-seekers/first-job/day-4/' },
+  '/ar/job-seekers/first-job/day-4/': { en: '/job-seekers/first-job/day-4/', ar: '/ar/job-seekers/first-job/day-4/' },
+  '/job-seekers/first-job/day-5/': { en: '/job-seekers/first-job/day-5/', ar: '/ar/job-seekers/first-job/day-5/' },
+  '/ar/job-seekers/first-job/day-5/': { en: '/job-seekers/first-job/day-5/', ar: '/ar/job-seekers/first-job/day-5/' },
+  '/articles/how-to-write-a-cv-that-gets-interviews-uae': { en: '/articles/how-to-write-a-cv-that-gets-interviews-uae', ar: '/ar/articles/how-to-write-a-cv-that-gets-interviews-uae/' },
+  '/ar/articles/how-to-write-a-cv-that-gets-interviews-uae/': { en: '/articles/how-to-write-a-cv-that-gets-interviews-uae', ar: '/ar/articles/how-to-write-a-cv-that-gets-interviews-uae/' },
+  '/articles/job-application-emails-that-get-replies': { en: '/articles/job-application-emails-that-get-replies', ar: '/ar/articles/job-application-emails-that-get-replies/' },
+  '/ar/articles/job-application-emails-that-get-replies/': { en: '/articles/job-application-emails-that-get-replies', ar: '/ar/articles/job-application-emails-that-get-replies/' },
+  '/articles/fix-your-linkedin-profile-before-you-apply': { en: '/articles/fix-your-linkedin-profile-before-you-apply', ar: '/ar/articles/fix-your-linkedin-profile-before-you-apply/' },
+  '/ar/articles/fix-your-linkedin-profile-before-you-apply/': { en: '/articles/fix-your-linkedin-profile-before-you-apply', ar: '/ar/articles/fix-your-linkedin-profile-before-you-apply/' },
   '/ar/programs/rak-real-estate-enterprise/': { en: '/programs/rak-real-estate-enterprise/', ar: '/ar/programs/rak-real-estate-enterprise/' },
 };
 
@@ -206,6 +246,10 @@ export async function onRequestGet(context) {
           lastmod: toDate(a.updated_at || a.created_at),
           changefreq: 'monthly',
           priority: '0.6',
+          // Phase 2: the 3 job-seeker articles have Arabic twins.
+          alternates: ARABIC_ARTICLE_SLUGS.has(a.slug)
+            ? { en: `/articles/${encodeURIComponent(a.slug)}`, ar: `/ar/articles/${encodeURIComponent(a.slug)}/` }
+            : null,
         });
       }
     } catch (err) {
