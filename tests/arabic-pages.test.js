@@ -327,6 +327,27 @@ for (const p of AR_ARTICLES) {
   });
 }
 
+test('Phase 2 articles: template markup is balanced (Dec 2026 fix)', () => {
+  // The 3 live Phase 2 article pages shipped with a doubled <style> tag,
+  // an unclosed .skip-link:focus rule (RTL rules nested inside it, never
+  // applied), and an unclosed <footer>. Guard the fix; Phase 4 articles
+  // have their own template and are not covered here.
+  for (const p of AR_ARTICLES.filter((a) => a.id >= 11)) {
+    const h = read(p.file);
+    const styleOpens = (h.match(/<style/g) || []).length;
+    const styleCloses = (h.match(/<\/style>/g) || []).length;
+    assert.equal(styleOpens, styleCloses, `${p.file}: <style> opens == closes`);
+    assert.ok(!/<style>\s*<style>/.test(h), `${p.file}: no doubled <style>`);
+    const footerOpens = (h.match(/<footer/g) || []).length;
+    const footerCloses = (h.match(/<\/footer>/g) || []).length;
+    assert.equal(footerOpens, footerCloses, `${p.file}: <footer> opens == closes`);
+    const focus = h.indexOf('.skip-link:focus{');
+    assert.ok(focus !== -1, `${p.file}: skip-link:focus rule exists`);
+    const after = h.slice(focus);
+    assert.ok(after.indexOf('}') < after.indexOf('/* RTL:'), `${p.file}: skip-link:focus rule closed before RTL rules`);
+  }
+});
+
 test('sitemap lists the 3 Arabic article twins with hreflang alternates', async () => {
   const xml = await (await sitemap({ env: {} })).text();
   // Phase 2 twins only (ids 11-13); the Phase 4 twins (ids 1-10) have
