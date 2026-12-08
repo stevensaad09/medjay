@@ -19,12 +19,22 @@
 const ORIGIN = 'https://medjay.pro';
 
 // Phase 2: job-seeker articles with an Arabic twin (static HTML under
-// /ar/articles/<slug>/). Used for hreflang on the DB-driven English
-// article entries in the sitemap.
+// /ar/articles/<slug>/). Phase 4: the 10 remaining articles. Used for
+// hreflang on the DB-driven English article entries in the sitemap.
 const ARABIC_ARTICLE_SLUGS = new Set([
   'how-to-write-a-cv-that-gets-interviews-uae',
   'job-application-emails-that-get-replies',
   'fix-your-linkedin-profile-before-you-apply',
+  'batman-or-superman',
+  'the-most-dangerous-words-in-sales',
+  'how-to-become-a-real-estate-agent-in-dubai',
+  'what-happens-after-you-get-your-real-estate-license',
+  'first-day-at-work-what-to-do',
+  'first-week-at-work-how-to-settle-in',
+  'first-month-at-work-how-to-prove-yourself',
+  'real-estate-sales-training-dubai-after-rera',
+  'sales-training-real-estate-brokers-uae-buyers-guide',
+  'real-estate-sales-training-usa-after-license',
 ]);
 
 const STATIC_PAGES = [
@@ -79,13 +89,23 @@ const STATIC_PAGES = [
   { path: '/ar/articles/how-to-write-a-cv-that-gets-interviews-uae/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-03' },
   { path: '/ar/articles/job-application-emails-that-get-replies/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-03' },
   { path: '/ar/articles/fix-your-linkedin-profile-before-you-apply/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-03' },
+  { path: '/ar/articles/batman-or-superman/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-08-27' },
+  { path: '/ar/articles/the-most-dangerous-words-in-sales/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-09-04' },
+  { path: '/ar/articles/how-to-become-a-real-estate-agent-in-dubai/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-11-13' },
+  { path: '/ar/articles/what-happens-after-you-get-your-real-estate-license/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-11-13' },
+  { path: '/ar/articles/first-day-at-work-what-to-do/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-11-22' },
+  { path: '/ar/articles/first-week-at-work-how-to-settle-in/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-11-22' },
+  { path: '/ar/articles/first-month-at-work-how-to-prove-yourself/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-11-22' },
+  { path: '/ar/articles/real-estate-sales-training-dubai-after-rera/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
+  { path: '/ar/articles/real-estate-sales-training-usa-after-license/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
   { path: '/privacy/', changefreq: 'yearly', priority: '0.3', lastmod: '2026-12-01' },
 ];
 
 // hreflang pairs for the pages that have an Arabic twin (Phase 1: all 8
 // pages; Phase 2: the 7 job-seeker pages and the 3 job-seeker articles;
 // Phase 3: USA x3, Contractors, Advanced Courses, Books, Founders,
-// First Customer landing).
+// First Customer landing; Phase 4: the 10 remaining articles).
 // The Arabic twin carries the reverse pair.
 const HREFLANG = {
   '/': { en: '/', ar: '/ar/' },
@@ -139,6 +159,26 @@ const HREFLANG = {
   '/ar/articles/job-application-emails-that-get-replies/': { en: '/articles/job-application-emails-that-get-replies', ar: '/ar/articles/job-application-emails-that-get-replies/' },
   '/articles/fix-your-linkedin-profile-before-you-apply': { en: '/articles/fix-your-linkedin-profile-before-you-apply', ar: '/ar/articles/fix-your-linkedin-profile-before-you-apply/' },
   '/ar/articles/fix-your-linkedin-profile-before-you-apply/': { en: '/articles/fix-your-linkedin-profile-before-you-apply', ar: '/ar/articles/fix-your-linkedin-profile-before-you-apply/' },
+  '/articles/batman-or-superman': { en: '/articles/batman-or-superman', ar: '/ar/articles/batman-or-superman/' },
+  '/ar/articles/batman-or-superman/': { en: '/articles/batman-or-superman', ar: '/ar/articles/batman-or-superman/' },
+  '/articles/the-most-dangerous-words-in-sales': { en: '/articles/the-most-dangerous-words-in-sales', ar: '/ar/articles/the-most-dangerous-words-in-sales/' },
+  '/ar/articles/the-most-dangerous-words-in-sales/': { en: '/articles/the-most-dangerous-words-in-sales', ar: '/ar/articles/the-most-dangerous-words-in-sales/' },
+  '/articles/how-to-become-a-real-estate-agent-in-dubai': { en: '/articles/how-to-become-a-real-estate-agent-in-dubai', ar: '/ar/articles/how-to-become-a-real-estate-agent-in-dubai/' },
+  '/ar/articles/how-to-become-a-real-estate-agent-in-dubai/': { en: '/articles/how-to-become-a-real-estate-agent-in-dubai', ar: '/ar/articles/how-to-become-a-real-estate-agent-in-dubai/' },
+  '/articles/what-happens-after-you-get-your-real-estate-license': { en: '/articles/what-happens-after-you-get-your-real-estate-license', ar: '/ar/articles/what-happens-after-you-get-your-real-estate-license/' },
+  '/ar/articles/what-happens-after-you-get-your-real-estate-license/': { en: '/articles/what-happens-after-you-get-your-real-estate-license', ar: '/ar/articles/what-happens-after-you-get-your-real-estate-license/' },
+  '/articles/first-day-at-work-what-to-do': { en: '/articles/first-day-at-work-what-to-do', ar: '/ar/articles/first-day-at-work-what-to-do/' },
+  '/ar/articles/first-day-at-work-what-to-do/': { en: '/articles/first-day-at-work-what-to-do', ar: '/ar/articles/first-day-at-work-what-to-do/' },
+  '/articles/first-week-at-work-how-to-settle-in': { en: '/articles/first-week-at-work-how-to-settle-in', ar: '/ar/articles/first-week-at-work-how-to-settle-in/' },
+  '/ar/articles/first-week-at-work-how-to-settle-in/': { en: '/articles/first-week-at-work-how-to-settle-in', ar: '/ar/articles/first-week-at-work-how-to-settle-in/' },
+  '/articles/first-month-at-work-how-to-prove-yourself': { en: '/articles/first-month-at-work-how-to-prove-yourself', ar: '/ar/articles/first-month-at-work-how-to-prove-yourself/' },
+  '/ar/articles/first-month-at-work-how-to-prove-yourself/': { en: '/articles/first-month-at-work-how-to-prove-yourself', ar: '/ar/articles/first-month-at-work-how-to-prove-yourself/' },
+  '/articles/real-estate-sales-training-dubai-after-rera': { en: '/articles/real-estate-sales-training-dubai-after-rera', ar: '/ar/articles/real-estate-sales-training-dubai-after-rera/' },
+  '/ar/articles/real-estate-sales-training-dubai-after-rera/': { en: '/articles/real-estate-sales-training-dubai-after-rera', ar: '/ar/articles/real-estate-sales-training-dubai-after-rera/' },
+  '/articles/sales-training-real-estate-brokers-uae-buyers-guide': { en: '/articles/sales-training-real-estate-brokers-uae-buyers-guide', ar: '/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/' },
+  '/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/': { en: '/articles/sales-training-real-estate-brokers-uae-buyers-guide', ar: '/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/' },
+  '/articles/real-estate-sales-training-usa-after-license': { en: '/articles/real-estate-sales-training-usa-after-license', ar: '/ar/articles/real-estate-sales-training-usa-after-license/' },
+  '/ar/articles/real-estate-sales-training-usa-after-license/': { en: '/articles/real-estate-sales-training-usa-after-license', ar: '/ar/articles/real-estate-sales-training-usa-after-license/' },
   '/ar/programs/rak-real-estate-enterprise/': { en: '/programs/rak-real-estate-enterprise/', ar: '/ar/programs/rak-real-estate-enterprise/' },
 };
 

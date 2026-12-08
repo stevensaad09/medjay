@@ -124,14 +124,15 @@ test('sitemap lists the new route and not the old one', async () => {
 test('sitemap gives every static URL a lastmod date', async () => {
   const xml = await (await sitemap({ env: {} })).text();
   const urls = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
-  // 129 = 52 static pages in STATIC_PAGES (26 + 8 Arabic Phase 1
-  // + 10 Arabic Phase 2 job-seeker pages + 8 Arabic Phase 3 pages)
+  // 139 = 62 static pages in STATIC_PAGES (26 + 8 Arabic Phase 1
+  // + 10 Arabic Phase 2 job-seeker pages + 8 Arabic Phase 3 pages
+  // + 10 Arabic Phase 4 articles)
   // + 12 course pages
   // (/courses/ + 11 slugs) + 65 day pages (11 courses x 5 days
   // + 10 First Customer days) in functions/sitemap.xml.js. Update the
   // count when a page is added to the sitemap; the per-URL lastmod
   // check below is the real guard.
-  assert.equal(urls.length, 129, '52 static pages + courses index + 11 course pages + 55 course day pages + 10 first-customer day pages');
+  assert.equal(urls.length, 139, '62 static pages + courses index + 11 course pages + 55 course day pages + 10 first-customer day pages');
   for (const u of urls) {
     const loc = u.match(/<loc>([^<]+)<\/loc>/)[1];
     assert.match(u, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, `${loc}: no lastmod`);

@@ -7,12 +7,23 @@
 const TURNSTILE_SITE_KEY = '0x4AAAAAAEdGei9y6nHiNLdP';
 
 // Phase 2: job-seeker articles with a static Arabic twin under
-// /ar/articles/<slug>/. The English page carries the hreflang pair
-// (no العربية toggle — it stays hidden until launch).
+// /ar/articles/<slug>/. Phase 4: the 10 remaining articles. The
+// English page carries the hreflang pair (no العربية toggle — it
+// stays hidden until launch).
 const ARABIC_ARTICLE_SLUGS = new Set([
   'how-to-write-a-cv-that-gets-interviews-uae',
   'job-application-emails-that-get-replies',
   'fix-your-linkedin-profile-before-you-apply',
+  'batman-or-superman',
+  'the-most-dangerous-words-in-sales',
+  'how-to-become-a-real-estate-agent-in-dubai',
+  'what-happens-after-you-get-your-real-estate-license',
+  'first-day-at-work-what-to-do',
+  'first-week-at-work-how-to-settle-in',
+  'first-month-at-work-how-to-prove-yourself',
+  'real-estate-sales-training-dubai-after-rera',
+  'sales-training-real-estate-brokers-uae-buyers-guide',
+  'real-estate-sales-training-usa-after-license',
 ]);
 
 export async function onRequestGet(context) {
