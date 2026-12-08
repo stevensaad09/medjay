@@ -1,0 +1,81 @@
+/* Arabic (RTL) overrides for /ar/ pages.
+ * Loaded after each page's own inline <style>. Reuses the page's own
+ * --navy / --gold variables: the Arabic version keeps the live site's
+ * current colours (Navy #0a1428 + Gold #c9a24b). No new colours here.
+ * Font: IBM Plex Sans Arabic (self-hosted, see /assets/fonts.css). */
+
+[dir="rtl"] body,
+[dir="rtl"] .btn-primary,
+[dir="rtl"] .btn-ghost,
+[dir="rtl"] .skip-link,
+[dir="rtl"] .newsletter-form input[type="email"] {
+  font-family: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
+}
+
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] .brandmark span,
+[dir="rtl"] .closing-line,
+[dir="rtl"] .shift-closing,
+[dir="rtl"] .founder-closing,
+[dir="rtl"] .founder-copy .line-pair,
+[dir="rtl"] .shift-body strong,
+[dir="rtl"] .founder-copy strong,
+[dir="rtl"] .bridge h2 {
+  font-family: 'IBM Plex Sans Arabic', 'Fraunces', serif;
+}
+
+/* Letter-spacing breaks Arabic letter joining: turn it off wherever the
+ * English styles use it, and use the Arabic font for mono-styled labels. */
+[dir="rtl"] .eyebrow,
+[dir="rtl"] .tagline-small,
+[dir="rtl"] .trust-line,
+[dir="rtl"] .note-week,
+[dir="rtl"] .shift-transition,
+[dir="rtl"] .newsletter-status,
+[dir="rtl"] .footer-col h4,
+[dir="rtl"] .method-list li {
+  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Mono', monospace;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[dir="rtl"] .closing-line {
+  border-left: none;
+  border-right: 2px solid var(--gold);
+  padding-left: 0;
+  padding-right: 18px;
+}
+
+[dir="rtl"] .problem-item::before {
+  margin-right: 0;
+  margin-left: 10px;
+}
+
+/* The watch-line dot patrols right-to-left in RTL. */
+[dir="rtl"] .watchline::before {
+  animation-name: patrol-rtl;
+}
+@keyframes patrol-rtl {
+  0% { right: 0; left: auto; }
+  50% { right: calc(100% - 7px); left: auto; }
+  100% { right: 0; left: auto; }
+}
+
+/* Language toggle in the header (outside the nav links list, so the
+ * main-menu test that requires identical menus is unaffected). */
+.lang-toggle {
+  font-size: 14px;
+  text-decoration: none;
+  color: var(--white-dim);
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  border-radius: 2px;
+  white-space: nowrap;
+  transition: color .2s, border-color .2s;
+}
+.lang-toggle:hover {
+  color: var(--white);
+  border-color: var(--gold);
+}
