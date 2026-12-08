@@ -51,7 +51,16 @@ for (const p of AR) {
     assert.ok(h.includes('<meta property="og:locale" content="ar_EG">'), 'og:locale ar_EG');
     assert.ok(h.includes('"inLanguage": "ar"'), 'JSON-LD inLanguage ar');
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/arabic.css">'), 'arabic.css linked');
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/arabic-fonts.css">'), 'arabic-fonts.css linked');
+    // Dec 2026 blank-screen fix: the 341KB font CSS must NOT be a
+    // render-blocking stylesheet (it delayed first paint to ~2.4s on
+    // Slow 4G). It is preloaded and applied on load, with a noscript
+    // fallback for no-JS browsers.
+    assert.ok(h.includes('<link rel="preload" as="style" href="/assets/arabic-fonts.css"'), 'arabic-fonts.css preloaded (non-blocking)');
+    assert.ok(h.includes('<noscript><link rel="stylesheet" href="/assets/arabic-fonts.css"></noscript>'), 'fonts fallback without JS');
+    // The noscript fallback is the only plain stylesheet link for the
+    // fonts file; outside <noscript> it must only ever be preloaded.
+    const noNoscript = h.replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
+    assert.ok(!noNoscript.includes('<link rel="stylesheet" href="/assets/arabic-fonts.css">'), 'fonts CSS is not render-blocking');
     // hreflang pair + x-default, both directions
     assert.ok(h.includes(`<link rel="alternate" hreflang="en" href="${p.enUrl}">`), 'hreflang en');
     assert.ok(h.includes(`<link rel="alternate" hreflang="ar" href="${p.url}">`), 'hreflang ar');
@@ -129,4 +138,35 @@ test('sitemap lists both Arabic pages with lastmod and hreflang alternates', asy
   // The English twins carry the same alternates in their own entries.
   assert.ok(xml.includes('<xhtml:link rel="alternate" hreflang="ar" href="https://medjay.pro/ar/" />'));
   assert.ok(xml.includes('<xhtml:link rel="alternate" hreflang="ar" href="https://medjay.pro/ar/info/stevensaad/" />'));
+});
+
+test('Blank-screen fix (Dec 2026): hero visible on first paint, skip link cannot widen the page', () => {
+  for (const p of AR) {
+    const h = read(p.file);
+    // Skip link: clip technique, never left:-9999px (in RTL that created
+    // ~10,000px of horizontal overflow and loaded a blank navy screen).
+    assert.ok(!/\.skip-link\{[^}]*left:-9999px/.test(h), `${p.file}: no left:-9999px skip link`);
+    assert.ok(h.includes('clip-path:inset(50%)'), `${p.file}: skip link hidden with clip`);
+    assert.ok(h.includes('.skip-link:focus'), `${p.file}: skip link shows on focus`);
+    // Observer must fire early and must have a safety net: threshold 0,
+    // 200px rootMargin, immediate in-view reveal, 1s fallback.
+    assert.ok(h.includes('threshold:0'), `${p.file}: observer threshold 0`);
+    assert.ok(h.includes("rootMargin:'0px 0px 200px 0px'"), `${p.file}: observer rootMargin 200px`);
+    assert.ok(h.includes('revealInView()'), `${p.file}: in-view reveal on load`);
+    assert.ok(h.includes('setTimeout(() => { if (revealedByObserver === 0)'), `${p.file}: 1s safety net`);
+  }
+  // Hero content carries no .reveal class: visible on first paint.
+  const home = read('ar/index.html');
+  for (const el of ['<p class="tagline-small">', '<span class="eyebrow">', '<h1>', '<p class="lede">', '<div class="trust-line">']) {
+    assert.ok(home.includes(el), `hero element visible without reveal: ${el}`);
+  }
+  assert.ok(!home.includes('<p class="tagline-small reveal">'), 'hero tagline has no reveal class');
+  assert.ok(!home.includes('<h1 class="reveal">'), 'hero h1 has no reveal class');
+  // Info page: its only content blocks carry no .reveal class.
+  const info = read('ar/info/stevensaad/index.html');
+  assert.ok(info.includes('<div class="founder-copy">'), 'founder copy visible without reveal');
+  assert.ok(info.includes('<div class="credentials">'), 'credentials visible without reveal');
+  // RTL safety net: no horizontal overflow can widen the page again.
+  const ar = read('assets/arabic.css');
+  assert.ok(ar.includes('overflow-x: clip'), 'arabic.css clips horizontal overflow');
 });

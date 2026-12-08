@@ -590,27 +590,49 @@
   }
   .reveal.in{opacity:1; transform:translateY(0);}
 
-  /* accessibility: skip link */
+  /* accessibility: skip link — clip technique, NOT left:-9999px.
+   * In RTL, left:-9999px creates ~10,000px of horizontal scrollable
+   * overflow: the browser expands the layout viewport and the page
+   * loads as a blank navy screen (measured Dec 2026: scrollWidth
+   * 10,389px, layout viewport 1,560px wide). Clipping hides the link
+   * without taking up any layout space, in LTR and RTL alike. */
   .skip-link{
     position:absolute;
-    left:-9999px;
-    top:0;
+    width:1px;
+    height:1px;
+    padding:0;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0 0 0 0);
+    clip-path:inset(50%);
+    white-space:nowrap;
+    border:0;
     background:var(--gold);
     color:var(--navy);
     font-family:'Inter', sans-serif;
     font-weight:600;
     font-size:14px;
-    padding:12px 20px;
-    z-index:100;
-    border-radius:0 0 4px 0;
     text-decoration:none;
+    z-index:100;
   }
   .skip-link:focus{
+    position:absolute;
+    width:auto;
+    height:auto;
+    padding:12px 20px;
+    margin:0;
+    overflow:visible;
+    clip:auto;
+    clip-path:none;
+    white-space:normal;
+    top:0;
     left:0;
+    border-radius:0 0 4px 0;
   }
 </style>
 <noscript><style>.reveal{opacity:1; transform:none;}</style></noscript>
-<link rel="stylesheet" href="/assets/arabic-fonts.css">
+<link rel="preload" as="style" href="/assets/arabic-fonts.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/assets/arabic-fonts.css"></noscript>
 <link rel="stylesheet" href="/assets/arabic.css">
 </head>
 <body>
@@ -644,14 +666,14 @@
 <main id="main">
 <section class="hero">
   <div class="wrap">
-    <p class="tagline-small reveal">سيكولوجية البيع، بشكل عملي، في المكان اللي اتجربت فيه.</p>
-    <span class="eyebrow reveal">اقرا اللي قدامك. مش السكريبت.</span>
-    <h1 class="reveal">البيع مش بيتحسم بالسكريبتات.<br>بيتحسم بفهم الناس.</h1>
-    <p class="lede reveal">MEDJAY بيدرّب فرق المبيعات تقرا اللي بيحصل فعلا في المحادثة — مش بس تحفظ تقول إيه بعد كده.</p>
-    <div class="hero-ctas reveal">
+    <p class="tagline-small">سيكولوجية البيع، بشكل عملي، في المكان اللي اتجربت فيه.</p>
+    <span class="eyebrow">اقرا اللي قدامك. مش السكريبت.</span>
+    <h1>البيع مش بيتحسم بالسكريبتات.<br>بيتحسم بفهم الناس.</h1>
+    <p class="lede">MEDJAY بيدرّب فرق المبيعات تقرا اللي بيحصل فعلا في المحادثة — مش بس تحفظ تقول إيه بعد كده.</p>
+    <div class="hero-ctas">
       <a href="/ar/#contact" class="btn-ghost">احجز مكالمة تعارف</a>
     </div>
-    <div class="trust-line reveal">أكتر من 10 سنين في المبيعات · أكتر من 6 سنين في التدريب · أكتر من 2,500 متدرب · رأس الخيمة، الإمارات</div>
+    <div class="trust-line">أكتر من 10 سنين في المبيعات · أكتر من 6 سنين في التدريب · أكتر من 2,500 متدرب · رأس الخيمة، الإمارات</div>
   </div>
 </section>
 
@@ -905,16 +927,36 @@
 </footer>
 
 <script>
+  // Reveal on scroll — Arabic pages (Dec 2026 fix): a section must never
+  // sit invisible while the user scrolls through it. The observer fires
+  // as soon as any pixel enters (threshold 0) and 200px before the
+  // element reaches the viewport; in-view elements are revealed
+  // immediately on load; and if the observer has revealed nothing
+  // within 1s (slow or blocked observer) everything is revealed as a
+  // safety net. Hero content carries no .reveal class at all, so it is
+  // visible on first paint.
   const revealEls = document.querySelectorAll('.reveal');
-  const io = new IntersectionObserver((entries)=>{
-    entries.forEach(e=>{
-      if(e.isIntersecting){
-        e.target.classList.add('in');
-        io.unobserve(e.target);
-      }
+  const revealInView = () => {
+    revealEls.forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('in');
     });
-  }, {threshold:0.12});
-  revealEls.forEach(el=>io.observe(el));
+  };
+  let revealedByObserver = 0;
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting){
+          e.target.classList.add('in');
+          revealedByObserver++;
+          io.unobserve(e.target);
+        }
+      });
+    }, {threshold:0, rootMargin:'0px 0px 200px 0px'});
+    revealEls.forEach(el=>io.observe(el));
+  }
+  revealInView();
+  setTimeout(() => { if (revealedByObserver === 0) revealEls.forEach(el=>el.classList.add('in')); }, 1000);
 
   const newsletterForm = document.getElementById('newsletter-form');
   const newsletterStatus = document.getElementById('newsletter-status');
