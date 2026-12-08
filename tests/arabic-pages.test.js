@@ -348,6 +348,18 @@ test('Phase 2 articles: template markup is balanced (Dec 2026 fix)', () => {
   }
 });
 
+test('Phase 4 articles: <footer> is closed (Dec 2026 fix)', () => {
+  // 7 of the 10 Phase 4 article pages shipped with an unclosed <footer>
+  // (1 open / 0 closes); the other 3 were already balanced. Guard the
+  // fix across all 10 so a regression in any of them is caught.
+  for (const p of AR_ARTICLES.filter((a) => a.id <= 10)) {
+    const h = read(p.file);
+    const footerOpens = (h.match(/<footer/g) || []).length;
+    const footerCloses = (h.match(/<\/footer>/g) || []).length;
+    assert.equal(footerOpens, footerCloses, `${p.file}: <footer> opens == closes`);
+  }
+});
+
 test('sitemap lists the 3 Arabic article twins with hreflang alternates', async () => {
   const xml = await (await sitemap({ env: {} })).text();
   // Phase 2 twins only (ids 11-13); the Phase 4 twins (ids 1-10) have
