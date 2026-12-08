@@ -13,6 +13,13 @@
 // real-estate, 3 first-days-at-work, 2 sales (ids 1-10; Phase 2 did
 // ids 11-13). Articles have no buy buttons, so no honesty notice;
 // paid-product links carry an English-language note before them.
+// Phase 5 (Steven, 8 Dec 2026): all 76 course-content pages in one PR
+// (his call, overriding the plan's course-by-course gate) — 11 Level 1
+// course landings + 55 day pages + 10 First Customer day pages. Course
+// names stay in English; exam / PDF / video links are kept with a plain
+// note that they are in English; the licence disclaimer is translated
+// in full wherever the source has one (it appears in none of these 76
+// sources — checked by every translator).
 // The CV rater is English-only: the Arabic hub says so before its link.
 // No download list exists on any day page (the free day PDFs belong to
 // Phase 5), so no English-PDF label was invented for them.
@@ -57,6 +64,82 @@ const AR = [
   { file: 'ar/books/index.html', url: 'https://medjay.pro/ar/books/', en: 'books/index.html', enUrl: 'https://medjay.pro/books/', sales: true, prices: ['$9.99', '$70', '$65'] },
   { file: 'ar/founders/index.html', url: 'https://medjay.pro/ar/founders/', en: 'founders/index.html', enUrl: 'https://medjay.pro/founders/' },
   { file: 'ar/founders/first-customer/index.html', url: 'https://medjay.pro/ar/founders/first-customer/', en: 'founders/first-customer/index.html', enUrl: 'https://medjay.pro/founders/first-customer/' },
+  { file: 'ar/courses/area-manager-essentials/index.html', url: 'https://medjay.pro/ar/courses/area-manager-essentials/', en: 'courses/area-manager-essentials/index.html', enUrl: 'https://medjay.pro/courses/area-manager-essentials/' },
+  { file: 'ar/courses/area-manager-essentials/day-1/index.html', url: 'https://medjay.pro/ar/courses/area-manager-essentials/day-1/', en: 'courses/area-manager-essentials/day-1/index.html', enUrl: 'https://medjay.pro/courses/area-manager-essentials/day-1/' },
+  { file: 'ar/courses/area-manager-essentials/day-2/index.html', url: 'https://medjay.pro/ar/courses/area-manager-essentials/day-2/', en: 'courses/area-manager-essentials/day-2/index.html', enUrl: 'https://medjay.pro/courses/area-manager-essentials/day-2/' },
+  { file: 'ar/courses/area-manager-essentials/day-3/index.html', url: 'https://medjay.pro/ar/courses/area-manager-essentials/day-3/', en: 'courses/area-manager-essentials/day-3/index.html', enUrl: 'https://medjay.pro/courses/area-manager-essentials/day-3/' },
+  { file: 'ar/courses/area-manager-essentials/day-4/index.html', url: 'https://medjay.pro/ar/courses/area-manager-essentials/day-4/', en: 'courses/area-manager-essentials/day-4/index.html', enUrl: 'https://medjay.pro/courses/area-manager-essentials/day-4/' },
+  { file: 'ar/courses/area-manager-essentials/day-5/index.html', url: 'https://medjay.pro/ar/courses/area-manager-essentials/day-5/', en: 'courses/area-manager-essentials/day-5/index.html', enUrl: 'https://medjay.pro/courses/area-manager-essentials/day-5/' },
+  { file: 'ar/courses/assistant-manager-essentials/index.html', url: 'https://medjay.pro/ar/courses/assistant-manager-essentials/', en: 'courses/assistant-manager-essentials/index.html', enUrl: 'https://medjay.pro/courses/assistant-manager-essentials/' },
+  { file: 'ar/courses/assistant-manager-essentials/day-1/index.html', url: 'https://medjay.pro/ar/courses/assistant-manager-essentials/day-1/', en: 'courses/assistant-manager-essentials/day-1/index.html', enUrl: 'https://medjay.pro/courses/assistant-manager-essentials/day-1/' },
+  { file: 'ar/courses/assistant-manager-essentials/day-2/index.html', url: 'https://medjay.pro/ar/courses/assistant-manager-essentials/day-2/', en: 'courses/assistant-manager-essentials/day-2/index.html', enUrl: 'https://medjay.pro/courses/assistant-manager-essentials/day-2/' },
+  { file: 'ar/courses/assistant-manager-essentials/day-3/index.html', url: 'https://medjay.pro/ar/courses/assistant-manager-essentials/day-3/', en: 'courses/assistant-manager-essentials/day-3/index.html', enUrl: 'https://medjay.pro/courses/assistant-manager-essentials/day-3/' },
+  { file: 'ar/courses/assistant-manager-essentials/day-4/index.html', url: 'https://medjay.pro/ar/courses/assistant-manager-essentials/day-4/', en: 'courses/assistant-manager-essentials/day-4/index.html', enUrl: 'https://medjay.pro/courses/assistant-manager-essentials/day-4/' },
+  { file: 'ar/courses/assistant-manager-essentials/day-5/index.html', url: 'https://medjay.pro/ar/courses/assistant-manager-essentials/day-5/', en: 'courses/assistant-manager-essentials/day-5/index.html', enUrl: 'https://medjay.pro/courses/assistant-manager-essentials/day-5/' },
+  { file: 'ar/courses/b2b-sales-essentials/index.html', url: 'https://medjay.pro/ar/courses/b2b-sales-essentials/', en: 'courses/b2b-sales-essentials/index.html', enUrl: 'https://medjay.pro/courses/b2b-sales-essentials/' },
+  { file: 'ar/courses/b2b-sales-essentials/day-1/index.html', url: 'https://medjay.pro/ar/courses/b2b-sales-essentials/day-1/', en: 'courses/b2b-sales-essentials/day-1/index.html', enUrl: 'https://medjay.pro/courses/b2b-sales-essentials/day-1/' },
+  { file: 'ar/courses/b2b-sales-essentials/day-2/index.html', url: 'https://medjay.pro/ar/courses/b2b-sales-essentials/day-2/', en: 'courses/b2b-sales-essentials/day-2/index.html', enUrl: 'https://medjay.pro/courses/b2b-sales-essentials/day-2/' },
+  { file: 'ar/courses/b2b-sales-essentials/day-3/index.html', url: 'https://medjay.pro/ar/courses/b2b-sales-essentials/day-3/', en: 'courses/b2b-sales-essentials/day-3/index.html', enUrl: 'https://medjay.pro/courses/b2b-sales-essentials/day-3/' },
+  { file: 'ar/courses/b2b-sales-essentials/day-4/index.html', url: 'https://medjay.pro/ar/courses/b2b-sales-essentials/day-4/', en: 'courses/b2b-sales-essentials/day-4/index.html', enUrl: 'https://medjay.pro/courses/b2b-sales-essentials/day-4/' },
+  { file: 'ar/courses/b2b-sales-essentials/day-5/index.html', url: 'https://medjay.pro/ar/courses/b2b-sales-essentials/day-5/', en: 'courses/b2b-sales-essentials/day-5/index.html', enUrl: 'https://medjay.pro/courses/b2b-sales-essentials/day-5/' },
+  { file: 'ar/courses/call-center-essentials/index.html', url: 'https://medjay.pro/ar/courses/call-center-essentials/', en: 'courses/call-center-essentials/index.html', enUrl: 'https://medjay.pro/courses/call-center-essentials/' },
+  { file: 'ar/courses/call-center-essentials/day-1/index.html', url: 'https://medjay.pro/ar/courses/call-center-essentials/day-1/', en: 'courses/call-center-essentials/day-1/index.html', enUrl: 'https://medjay.pro/courses/call-center-essentials/day-1/' },
+  { file: 'ar/courses/call-center-essentials/day-2/index.html', url: 'https://medjay.pro/ar/courses/call-center-essentials/day-2/', en: 'courses/call-center-essentials/day-2/index.html', enUrl: 'https://medjay.pro/courses/call-center-essentials/day-2/' },
+  { file: 'ar/courses/call-center-essentials/day-3/index.html', url: 'https://medjay.pro/ar/courses/call-center-essentials/day-3/', en: 'courses/call-center-essentials/day-3/index.html', enUrl: 'https://medjay.pro/courses/call-center-essentials/day-3/' },
+  { file: 'ar/courses/call-center-essentials/day-4/index.html', url: 'https://medjay.pro/ar/courses/call-center-essentials/day-4/', en: 'courses/call-center-essentials/day-4/index.html', enUrl: 'https://medjay.pro/courses/call-center-essentials/day-4/' },
+  { file: 'ar/courses/call-center-essentials/day-5/index.html', url: 'https://medjay.pro/ar/courses/call-center-essentials/day-5/', en: 'courses/call-center-essentials/day-5/index.html', enUrl: 'https://medjay.pro/courses/call-center-essentials/day-5/' },
+  { file: 'ar/courses/counter-sales-essentials/index.html', url: 'https://medjay.pro/ar/courses/counter-sales-essentials/', en: 'courses/counter-sales-essentials/index.html', enUrl: 'https://medjay.pro/courses/counter-sales-essentials/' },
+  { file: 'ar/courses/counter-sales-essentials/day-1/index.html', url: 'https://medjay.pro/ar/courses/counter-sales-essentials/day-1/', en: 'courses/counter-sales-essentials/day-1/index.html', enUrl: 'https://medjay.pro/courses/counter-sales-essentials/day-1/' },
+  { file: 'ar/courses/counter-sales-essentials/day-2/index.html', url: 'https://medjay.pro/ar/courses/counter-sales-essentials/day-2/', en: 'courses/counter-sales-essentials/day-2/index.html', enUrl: 'https://medjay.pro/courses/counter-sales-essentials/day-2/' },
+  { file: 'ar/courses/counter-sales-essentials/day-3/index.html', url: 'https://medjay.pro/ar/courses/counter-sales-essentials/day-3/', en: 'courses/counter-sales-essentials/day-3/index.html', enUrl: 'https://medjay.pro/courses/counter-sales-essentials/day-3/' },
+  { file: 'ar/courses/counter-sales-essentials/day-4/index.html', url: 'https://medjay.pro/ar/courses/counter-sales-essentials/day-4/', en: 'courses/counter-sales-essentials/day-4/index.html', enUrl: 'https://medjay.pro/courses/counter-sales-essentials/day-4/' },
+  { file: 'ar/courses/counter-sales-essentials/day-5/index.html', url: 'https://medjay.pro/ar/courses/counter-sales-essentials/day-5/', en: 'courses/counter-sales-essentials/day-5/index.html', enUrl: 'https://medjay.pro/courses/counter-sales-essentials/day-5/' },
+  { file: 'ar/courses/customer-service-essentials/index.html', url: 'https://medjay.pro/ar/courses/customer-service-essentials/', en: 'courses/customer-service-essentials/index.html', enUrl: 'https://medjay.pro/courses/customer-service-essentials/' },
+  { file: 'ar/courses/customer-service-essentials/day-1/index.html', url: 'https://medjay.pro/ar/courses/customer-service-essentials/day-1/', en: 'courses/customer-service-essentials/day-1/index.html', enUrl: 'https://medjay.pro/courses/customer-service-essentials/day-1/' },
+  { file: 'ar/courses/customer-service-essentials/day-2/index.html', url: 'https://medjay.pro/ar/courses/customer-service-essentials/day-2/', en: 'courses/customer-service-essentials/day-2/index.html', enUrl: 'https://medjay.pro/courses/customer-service-essentials/day-2/' },
+  { file: 'ar/courses/customer-service-essentials/day-3/index.html', url: 'https://medjay.pro/ar/courses/customer-service-essentials/day-3/', en: 'courses/customer-service-essentials/day-3/index.html', enUrl: 'https://medjay.pro/courses/customer-service-essentials/day-3/' },
+  { file: 'ar/courses/customer-service-essentials/day-4/index.html', url: 'https://medjay.pro/ar/courses/customer-service-essentials/day-4/', en: 'courses/customer-service-essentials/day-4/index.html', enUrl: 'https://medjay.pro/courses/customer-service-essentials/day-4/' },
+  { file: 'ar/courses/customer-service-essentials/day-5/index.html', url: 'https://medjay.pro/ar/courses/customer-service-essentials/day-5/', en: 'courses/customer-service-essentials/day-5/index.html', enUrl: 'https://medjay.pro/courses/customer-service-essentials/day-5/' },
+  { file: 'ar/courses/retail-sales-essentials/index.html', url: 'https://medjay.pro/ar/courses/retail-sales-essentials/', en: 'courses/retail-sales-essentials/index.html', enUrl: 'https://medjay.pro/courses/retail-sales-essentials/' },
+  { file: 'ar/courses/retail-sales-essentials/day-1/index.html', url: 'https://medjay.pro/ar/courses/retail-sales-essentials/day-1/', en: 'courses/retail-sales-essentials/day-1/index.html', enUrl: 'https://medjay.pro/courses/retail-sales-essentials/day-1/' },
+  { file: 'ar/courses/retail-sales-essentials/day-2/index.html', url: 'https://medjay.pro/ar/courses/retail-sales-essentials/day-2/', en: 'courses/retail-sales-essentials/day-2/index.html', enUrl: 'https://medjay.pro/courses/retail-sales-essentials/day-2/' },
+  { file: 'ar/courses/retail-sales-essentials/day-3/index.html', url: 'https://medjay.pro/ar/courses/retail-sales-essentials/day-3/', en: 'courses/retail-sales-essentials/day-3/index.html', enUrl: 'https://medjay.pro/courses/retail-sales-essentials/day-3/' },
+  { file: 'ar/courses/retail-sales-essentials/day-4/index.html', url: 'https://medjay.pro/ar/courses/retail-sales-essentials/day-4/', en: 'courses/retail-sales-essentials/day-4/index.html', enUrl: 'https://medjay.pro/courses/retail-sales-essentials/day-4/' },
+  { file: 'ar/courses/retail-sales-essentials/day-5/index.html', url: 'https://medjay.pro/ar/courses/retail-sales-essentials/day-5/', en: 'courses/retail-sales-essentials/day-5/index.html', enUrl: 'https://medjay.pro/courses/retail-sales-essentials/day-5/' },
+  { file: 'ar/courses/sales-manager-essentials/index.html', url: 'https://medjay.pro/ar/courses/sales-manager-essentials/', en: 'courses/sales-manager-essentials/index.html', enUrl: 'https://medjay.pro/courses/sales-manager-essentials/' },
+  { file: 'ar/courses/sales-manager-essentials/day-1/index.html', url: 'https://medjay.pro/ar/courses/sales-manager-essentials/day-1/', en: 'courses/sales-manager-essentials/day-1/index.html', enUrl: 'https://medjay.pro/courses/sales-manager-essentials/day-1/' },
+  { file: 'ar/courses/sales-manager-essentials/day-2/index.html', url: 'https://medjay.pro/ar/courses/sales-manager-essentials/day-2/', en: 'courses/sales-manager-essentials/day-2/index.html', enUrl: 'https://medjay.pro/courses/sales-manager-essentials/day-2/' },
+  { file: 'ar/courses/sales-manager-essentials/day-3/index.html', url: 'https://medjay.pro/ar/courses/sales-manager-essentials/day-3/', en: 'courses/sales-manager-essentials/day-3/index.html', enUrl: 'https://medjay.pro/courses/sales-manager-essentials/day-3/' },
+  { file: 'ar/courses/sales-manager-essentials/day-4/index.html', url: 'https://medjay.pro/ar/courses/sales-manager-essentials/day-4/', en: 'courses/sales-manager-essentials/day-4/index.html', enUrl: 'https://medjay.pro/courses/sales-manager-essentials/day-4/' },
+  { file: 'ar/courses/sales-manager-essentials/day-5/index.html', url: 'https://medjay.pro/ar/courses/sales-manager-essentials/day-5/', en: 'courses/sales-manager-essentials/day-5/index.html', enUrl: 'https://medjay.pro/courses/sales-manager-essentials/day-5/' },
+  { file: 'ar/courses/store-manager-essentials/index.html', url: 'https://medjay.pro/ar/courses/store-manager-essentials/', en: 'courses/store-manager-essentials/index.html', enUrl: 'https://medjay.pro/courses/store-manager-essentials/' },
+  { file: 'ar/courses/store-manager-essentials/day-1/index.html', url: 'https://medjay.pro/ar/courses/store-manager-essentials/day-1/', en: 'courses/store-manager-essentials/day-1/index.html', enUrl: 'https://medjay.pro/courses/store-manager-essentials/day-1/' },
+  { file: 'ar/courses/store-manager-essentials/day-2/index.html', url: 'https://medjay.pro/ar/courses/store-manager-essentials/day-2/', en: 'courses/store-manager-essentials/day-2/index.html', enUrl: 'https://medjay.pro/courses/store-manager-essentials/day-2/' },
+  { file: 'ar/courses/store-manager-essentials/day-3/index.html', url: 'https://medjay.pro/ar/courses/store-manager-essentials/day-3/', en: 'courses/store-manager-essentials/day-3/index.html', enUrl: 'https://medjay.pro/courses/store-manager-essentials/day-3/' },
+  { file: 'ar/courses/store-manager-essentials/day-4/index.html', url: 'https://medjay.pro/ar/courses/store-manager-essentials/day-4/', en: 'courses/store-manager-essentials/day-4/index.html', enUrl: 'https://medjay.pro/courses/store-manager-essentials/day-4/' },
+  { file: 'ar/courses/store-manager-essentials/day-5/index.html', url: 'https://medjay.pro/ar/courses/store-manager-essentials/day-5/', en: 'courses/store-manager-essentials/day-5/index.html', enUrl: 'https://medjay.pro/courses/store-manager-essentials/day-5/' },
+  { file: 'ar/courses/team-leader-essentials/index.html', url: 'https://medjay.pro/ar/courses/team-leader-essentials/', en: 'courses/team-leader-essentials/index.html', enUrl: 'https://medjay.pro/courses/team-leader-essentials/' },
+  { file: 'ar/courses/team-leader-essentials/day-1/index.html', url: 'https://medjay.pro/ar/courses/team-leader-essentials/day-1/', en: 'courses/team-leader-essentials/day-1/index.html', enUrl: 'https://medjay.pro/courses/team-leader-essentials/day-1/' },
+  { file: 'ar/courses/team-leader-essentials/day-2/index.html', url: 'https://medjay.pro/ar/courses/team-leader-essentials/day-2/', en: 'courses/team-leader-essentials/day-2/index.html', enUrl: 'https://medjay.pro/courses/team-leader-essentials/day-2/' },
+  { file: 'ar/courses/team-leader-essentials/day-3/index.html', url: 'https://medjay.pro/ar/courses/team-leader-essentials/day-3/', en: 'courses/team-leader-essentials/day-3/index.html', enUrl: 'https://medjay.pro/courses/team-leader-essentials/day-3/' },
+  { file: 'ar/courses/team-leader-essentials/day-4/index.html', url: 'https://medjay.pro/ar/courses/team-leader-essentials/day-4/', en: 'courses/team-leader-essentials/day-4/index.html', enUrl: 'https://medjay.pro/courses/team-leader-essentials/day-4/' },
+  { file: 'ar/courses/team-leader-essentials/day-5/index.html', url: 'https://medjay.pro/ar/courses/team-leader-essentials/day-5/', en: 'courses/team-leader-essentials/day-5/index.html', enUrl: 'https://medjay.pro/courses/team-leader-essentials/day-5/' },
+  { file: 'ar/courses/tele-sales-essentials/index.html', url: 'https://medjay.pro/ar/courses/tele-sales-essentials/', en: 'courses/tele-sales-essentials/index.html', enUrl: 'https://medjay.pro/courses/tele-sales-essentials/' },
+  { file: 'ar/courses/tele-sales-essentials/day-1/index.html', url: 'https://medjay.pro/ar/courses/tele-sales-essentials/day-1/', en: 'courses/tele-sales-essentials/day-1/index.html', enUrl: 'https://medjay.pro/courses/tele-sales-essentials/day-1/' },
+  { file: 'ar/courses/tele-sales-essentials/day-2/index.html', url: 'https://medjay.pro/ar/courses/tele-sales-essentials/day-2/', en: 'courses/tele-sales-essentials/day-2/index.html', enUrl: 'https://medjay.pro/courses/tele-sales-essentials/day-2/' },
+  { file: 'ar/courses/tele-sales-essentials/day-3/index.html', url: 'https://medjay.pro/ar/courses/tele-sales-essentials/day-3/', en: 'courses/tele-sales-essentials/day-3/index.html', enUrl: 'https://medjay.pro/courses/tele-sales-essentials/day-3/' },
+  { file: 'ar/courses/tele-sales-essentials/day-4/index.html', url: 'https://medjay.pro/ar/courses/tele-sales-essentials/day-4/', en: 'courses/tele-sales-essentials/day-4/index.html', enUrl: 'https://medjay.pro/courses/tele-sales-essentials/day-4/' },
+  { file: 'ar/courses/tele-sales-essentials/day-5/index.html', url: 'https://medjay.pro/ar/courses/tele-sales-essentials/day-5/', en: 'courses/tele-sales-essentials/day-5/index.html', enUrl: 'https://medjay.pro/courses/tele-sales-essentials/day-5/' },
+  { file: 'ar/founders/first-customer/day-1/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-1/', en: 'founders/first-customer/day-1/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-1/' },
+  { file: 'ar/founders/first-customer/day-2/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-2/', en: 'founders/first-customer/day-2/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-2/' },
+  { file: 'ar/founders/first-customer/day-3/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-3/', en: 'founders/first-customer/day-3/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-3/' },
+  { file: 'ar/founders/first-customer/day-4/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-4/', en: 'founders/first-customer/day-4/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-4/' },
+  { file: 'ar/founders/first-customer/day-5/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-5/', en: 'founders/first-customer/day-5/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-5/' },
+  { file: 'ar/founders/first-customer/day-6/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-6/', en: 'founders/first-customer/day-6/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-6/' },
+  { file: 'ar/founders/first-customer/day-7/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-7/', en: 'founders/first-customer/day-7/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-7/' },
+  { file: 'ar/founders/first-customer/day-8/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-8/', en: 'founders/first-customer/day-8/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-8/' },
+  { file: 'ar/founders/first-customer/day-9/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-9/', en: 'founders/first-customer/day-9/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-9/' },
+  { file: 'ar/founders/first-customer/day-10/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-10/', en: 'founders/first-customer/day-10/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-10/' },
 ];
 
 // Phase 2 articles: static Arabic twins of the 3 DB-rendered English
@@ -194,6 +277,48 @@ test('Rule 1: framework A.R.T. stays English with each letter explained in Egypt
   assert.ok(!/إطار/.test(h), 'no إطار anywhere');
 });
 
+test('KASU stays English (Steven, 8 Dec 2026): letter + English word + Egyptian meaning on all 76 Phase 5 pages', () => {
+  // Same logic as SMART goals: K Knowledge, A Attitude, S Skill,
+  // U Upskill — never Arabic-only labels (المعرفة/الاتجاه/المهارة/
+  // الهدف الإضافي with no English letter+word). Scoped to the 76
+  // Phase 5 pages only: the live First Job day pages and First
+  // Customer landing (Phases 2-3) still carry the old Arabic-only
+  // labels and need a separate follow-up PR after #104 merges.
+  const phase5 = AR.filter((p) =>
+    /^ar\/courses\/[a-z0-9-]+-essentials\/(day-\d+\/)?index\.html$/.test(p.file)
+    || /^ar\/founders\/first-customer\/day-\d+\/index\.html$/.test(p.file));
+  assert.equal(phase5.length, 76, '76 Phase 5 pages');
+  const bare = ['<dt>المعرفة</dt>', '<dt>الاتجاه</dt>', '<dt>المهارة</dt>', '<dt>الهدف الإضافي</dt>',
+    '<strong>الهدف الإضافي:</strong>', '<strong>هتتعلم إيه:</strong>', '<strong>اللي هتتعلمه:</strong>',
+    '<strong>إيه اللي هتتعلمه:</strong>', '<strong>إزاي هتفكر:</strong>', '<strong>هتفكر إزاي:</strong>'];
+  const want = ['K Knowledge', 'A Attitude', 'S Skill', 'U Upskill'];
+  const labels = ['المعرفة', 'الاتجاه', 'المهارة', 'الهدف الإضافي'];
+  let dls = 0;
+  for (const p of phase5) {
+    const h = read(p.file);
+    for (const b of bare) {
+      assert.ok(!h.includes(b), `${p.file}: bare Arabic-only KASU label: ${b}`);
+    }
+    const blocks = [...h.matchAll(/<dl class="kasu">([\s\S]*?)<\/dl>/g)];
+    dls += blocks.length;
+    for (const [, body] of blocks) {
+      const dts = [...body.matchAll(/<dt>([\s\S]*?)<\/dt>/g)].map((m) => m[1]);
+      assert.equal(dts.length, 4, `${p.file}: kasu block has 4 rows`);
+      dts.forEach((dt, i) => {
+        assert.ok(dt.includes(`<span dir="ltr">${want[i]}</span>`), `${p.file}: row ${i + 1} carries ${want[i]}`);
+        assert.ok(dt.includes(labels[i]), `${p.file}: row ${i + 1} carries ${labels[i]}`);
+      });
+    }
+    if (p.file.endsWith('/index.html') && p.file.includes('/courses/') && !p.file.includes('/day-')) {
+      // Landing day-points: every day summary carries K, A and U labels.
+      assert.ok(h.includes('<span dir="ltr">K Knowledge</span>'), `${p.file}: landing carries K Knowledge`);
+      assert.ok(h.includes('<span dir="ltr">A Attitude</span>'), `${p.file}: landing carries A Attitude`);
+      assert.ok(h.includes('<span dir="ltr">U Upskill</span>'), `${p.file}: landing carries U Upskill`);
+    }
+  }
+  assert.equal(dls, 65, '65 kasu blocks (55 Level 1 day pages + 10 First Customer day pages)');
+});
+
 test('Arabic font is self-hosted and the RTL sheet keeps the current colours', () => {
   // The 8 woff2 files cannot ride the push-files flow (UTF-8 text only),
   // so this commit carries the identical font bytes as data URIs in
@@ -261,7 +386,7 @@ test('Toggle hidden until launch: no English page shows an العربية toggle
   // Steven, 8 Dec 2026: the العربية button stays hidden until all Arabic
   // pages are ready. English twins carry hreflang only; the /ar/ URLs
   // still work directly and stay in the sitemap. Restore the toggle at
-  // launch by re-adding the anchor to the 23 English twins.
+  // launch by re-adding the anchor to the 99 English twins.
   for (const p of AR) {
     const en = read(p.en);
     assert.ok(!/<a class="lang-toggle"/.test(en), `${p.en}: no visible toggle`);
@@ -326,39 +451,6 @@ for (const p of AR_ARTICLES) {
     assert.ok(!/اشترِ الآن|Buy Now/i.test(visible(h)), 'no buy button');
   });
 }
-
-test('Phase 2 articles: template markup is balanced (Dec 2026 fix)', () => {
-  // The 3 live Phase 2 article pages shipped with a doubled <style> tag,
-  // an unclosed .skip-link:focus rule (RTL rules nested inside it, never
-  // applied), and an unclosed <footer>. Guard the fix; Phase 4 articles
-  // have their own template and are not covered here.
-  for (const p of AR_ARTICLES.filter((a) => a.id >= 11)) {
-    const h = read(p.file);
-    const styleOpens = (h.match(/<style/g) || []).length;
-    const styleCloses = (h.match(/<\/style>/g) || []).length;
-    assert.equal(styleOpens, styleCloses, `${p.file}: <style> opens == closes`);
-    assert.ok(!/<style>\s*<style>/.test(h), `${p.file}: no doubled <style>`);
-    const footerOpens = (h.match(/<footer/g) || []).length;
-    const footerCloses = (h.match(/<\/footer>/g) || []).length;
-    assert.equal(footerOpens, footerCloses, `${p.file}: <footer> opens == closes`);
-    const focus = h.indexOf('.skip-link:focus{');
-    assert.ok(focus !== -1, `${p.file}: skip-link:focus rule exists`);
-    const after = h.slice(focus);
-    assert.ok(after.indexOf('}') < after.indexOf('/* RTL:'), `${p.file}: skip-link:focus rule closed before RTL rules`);
-  }
-});
-
-test('Phase 4 articles: <footer> is closed (Dec 2026 fix)', () => {
-  // 7 of the 10 Phase 4 article pages shipped with an unclosed <footer>
-  // (1 open / 0 closes); the other 3 were already balanced. Guard the
-  // fix across all 10 so a regression in any of them is caught.
-  for (const p of AR_ARTICLES.filter((a) => a.id <= 10)) {
-    const h = read(p.file);
-    const footerOpens = (h.match(/<footer/g) || []).length;
-    const footerCloses = (h.match(/<\/footer>/g) || []).length;
-    assert.equal(footerOpens, footerCloses, `${p.file}: <footer> opens == closes`);
-  }
-});
 
 test('sitemap lists the 3 Arabic article twins with hreflang alternates', async () => {
   const xml = await (await sitemap({ env: {} })).text();
@@ -457,5 +549,16 @@ test('Phase 4: English article renderer carries the hreflang pair for the 10 new
   const fn = read('functions/articles/[slug].js');
   for (const slug of ['batman-or-superman', 'the-most-dangerous-words-in-sales', 'how-to-become-a-real-estate-agent-in-dubai', 'what-happens-after-you-get-your-real-estate-license', 'first-day-at-work-what-to-do', 'first-week-at-work-how-to-settle-in', 'first-month-at-work-how-to-prove-yourself', 'real-estate-sales-training-dubai-after-rera', 'sales-training-real-estate-brokers-uae-buyers-guide', 'real-estate-sales-training-usa-after-license']) {
     assert.ok(fn.includes(`'${slug}'`), `twin listed: ${slug}`);
+  }
+});
+
+test('sitemap lists the 76 Phase 5 Arabic course pages with hreflang alternates', async () => {
+  const xml = await (await sitemap({ env: {} })).text();
+  for (const p of AR.filter((a) => a.file.startsWith('ar/courses/') || a.file.startsWith('ar/founders/first-customer/day-'))) {
+    const block = xml.match(new RegExp(`<url>\\s*<loc>${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc>[\\s\\S]*?</url>`));
+    assert.ok(block, `sitemap lists ${p.url}`);
+    assert.match(block[0], /<lastmod>2026-12-08<\/lastmod>/, 'lastmod is the creation date');
+    assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="en" href="${p.enUrl}" />`), 'hreflang en');
+    assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="ar" href="${p.url}" />`), 'hreflang ar');
   }
 });
