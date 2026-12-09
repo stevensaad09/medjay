@@ -523,6 +523,17 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     white-space:nowrap;
   }
   .nav-cta:hover{background:var(--gold-bright);}
+  .lang-toggle{
+    font-size:14px;
+    text-decoration:none;
+    color:var(--white-dim);
+    border:1px solid var(--line);
+    padding:10px 14px;
+    border-radius:2px;
+    white-space:nowrap;
+    transition:color .2s, border-color .2s;
+  }
+  .lang-toggle:hover{color:var(--white);border-color:var(--gold);}
 
   .hero{
     padding:88px 0 80px;
@@ -745,6 +756,7 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
       <li><a href="/#contact">Contact Us</a></li>
     </ul>
     <a class="nav-cta" href="/#contact">Book a Discovery Call</a>
+    ${hreflangAr ? `<a class="lang-toggle" href="${hreflangAr.replace('https://medjay.pro', '')}" lang="ar" hreflang="ar">العربية</a>` : ''}
   </nav>
 </header>
 
