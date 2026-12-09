@@ -26,8 +26,9 @@
 // Pure Egyptian, current colours only (Navy + Gold), Rule 1 terms stay
 // in English and are explained, never literally translated. No PDF work.
 // Sales pages carry the honesty notice before the first buy button.
-// The العربية toggle is hidden from English pages until launch (Steven,
-// 8 Dec 2026): English twins carry hreflang only, no visible toggle.
+// The العربية toggle is live on English pages since launch (Steven,
+// 9 Dec 2026): every English twin carries the toggle to its Arabic twin.
+// Pages with no Arabic twin carry no toggle.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -450,18 +451,28 @@ test('Blank-screen fix (Dec 2026): hero visible on first paint, skip link cannot
   assert.ok(ar.includes('overflow-x: clip'), 'arabic.css clips horizontal overflow');
 });
 
-test('Toggle hidden until launch: no English page shows an العربية toggle', () => {
-  // Steven, 8 Dec 2026: the العربية button stays hidden until all Arabic
-  // pages are ready. English twins carry hreflang only; the /ar/ URLs
-  // still work directly and stay in the sitemap. Restore the toggle at
-  // launch by re-adding the anchor to the 99 English twins.
+test('Launch: every English twin shows an العربية toggle to its Arabic twin', () => {
+  // Steven, 9 Dec 2026 (launch): the العربية button is live on all 99
+  // English twins, linking to the Arabic twin. Restore was by re-adding
+  // the anchor after the nav-cta line, plus the arabic.css link for the
+  // .lang-toggle rule.
   for (const p of AR) {
     const en = read(p.en);
-    assert.ok(!/<a class="lang-toggle"/.test(en), `${p.en}: no visible toggle`);
-    assert.ok(!en.includes('>العربية</a>'), `${p.en}: no العربية button`);
+    assert.ok(en.includes(`<a class="lang-toggle" href="${p.url.replace('https://medjay.pro', '')}" lang="ar" hreflang="ar">العربية</a>`), `${p.en}: العربية toggle with correct href`);
+    assert.ok(en.includes('<link rel="stylesheet" href="/assets/arabic.css">'), `${p.en}: arabic.css linked for .lang-toggle`);
     // The Arabic page keeps its English toggle back.
     const ar = read(p.file);
     assert.ok(ar.includes(`<a class="lang-toggle" href="${p.enUrl.replace('https://medjay.pro', '')}" lang="en" hreflang="en">English</a>`), `${p.file}: English toggle kept`);
+  }
+});
+
+test('Launch: English pages with no Arabic twin carry no toggle', () => {
+  // /courses/ hub, /articles/ index, the English-only CV rater, /privacy/
+  // and the closed launch page have no Arabic twin, so no toggle.
+  for (const f of ['courses/index.html', 'articles/index.html', 'job-seekers/rate-your-cv/index.html', 'privacy/index.html', 'programs/uae-launch/index.html']) {
+    const html = read(f);
+    assert.ok(!/<a class="lang-toggle"/.test(html), `${f}: no toggle`);
+    assert.ok(!html.includes('>العربية</a>'), `${f}: no العربية button`);
   }
 });
 
@@ -562,7 +573,11 @@ test('Phase 2: English article renderer carries the hreflang pair for the 3 twin
   }
   assert.ok(fn.includes('hreflangAr'), 'hreflangAr plumbed into pageShell');
   assert.ok(fn.includes('hreflang="ar"'), 'alternate ar emitted');
-  assert.ok(!/<a class="lang-toggle"/.test(fn), 'no العربية toggle in the renderer');
+  // Launch (Steven, 9 Dec 2026): the renderer emits the العربية toggle only
+  // when the article has an Arabic twin (hreflangAr set); otherwise none.
+  assert.ok(fn.includes('hreflangAr ? `<a class="lang-toggle"'), 'conditional العربية toggle in the renderer');
+  assert.ok(fn.includes("hreflangAr.replace('https://medjay.pro', '')"), 'toggle href is the Arabic twin path');
+  assert.ok(fn.includes('.lang-toggle{'), 'toggle styled inline in the renderer');
 });
 
 test('Phase 3: interest form kept translated on the 4 pages whose English source has one', () => {
