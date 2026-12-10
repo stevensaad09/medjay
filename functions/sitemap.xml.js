@@ -62,6 +62,7 @@ const STATIC_PAGES = [
   { path: '/job-seekers/first-job/day-3/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-04' },
   { path: '/job-seekers/first-job/day-4/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-04' },
   { path: '/job-seekers/first-job/day-5/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-04' },
+  { path: '/job-seekers/first-90-days/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-10' },
   { path: '/job-seekers/rate-your-cv/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-04' },
   { path: '/ar/', changefreq: 'monthly', priority: '1.0', lastmod: '2026-12-08' },
   { path: '/ar/info/stevensaad/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
