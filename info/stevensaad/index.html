@@ -19,16 +19,18 @@
 <meta property="og:title" content="Info — Steven Saad | MEDJAY">
 <meta property="og:description" content="A decade in sales, a diploma in psychology and emotional intelligence, and the method behind MEDJAY's training programs.">
 <meta property="og:url" content="https://medjay.pro/info/stevensaad/">
-<meta property="og:image" content="https://medjay.pro/assets/icon-512.png">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
+<meta property="og:image" content="https://medjay.pro/assets/og/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MEDJAY: sales psychology training for real estate and sales teams">
 <meta property="og:locale" content="en_US">
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Info — Steven Saad | MEDJAY">
 <meta name="twitter:description" content="The scout behind MEDJAY — a decade in sales, a diploma in psychology, and the method that became MEDJAY.">
-<meta name="twitter:image" content="https://medjay.pro/assets/icon-512.png">
+<meta name="twitter:image" content="https://medjay.pro/assets/og/home.jpg">
+<meta name="twitter:image:alt" content="MEDJAY: sales psychology training for real estate and sales teams">
 
 <!-- Favicons & App Icons -->
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -55,7 +57,9 @@
         "https://www.youtube.com/@StevenSaadConsultant",
         "https://www.instagram.com/medjay.pro/"
       ],
-      "founder": { "@id": "https://medjay.pro/#founder" },
+      "founder": {
+        "@id": "https://medjay.pro/#founder"
+      },
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Ras Al Khaimah",
@@ -69,17 +73,57 @@
       "name": "Steven Saad",
       "jobTitle": "Founder & Sales Psychology Trainer",
       "hasCredential": "IBCT Associate Trainer",
-      "worksFor": { "@id": "https://medjay.pro/#organization" },
-      "sameAs": ["https://linkedin.com/in/steven-saad", "https://www.udemy.com/user/steven-saad-3/"],
-      "email": "steven@medjay.pro"
+      "worksFor": {
+        "@type": "Organization",
+        "@id": "https://medjay.pro/#organization",
+        "name": "MEDJAY"
+      },
+      "sameAs": [
+        "https://linkedin.com/in/steven-saad",
+        "https://www.udemy.com/user/steven-saad-3/",
+        "https://stevensaad.com/"
+      ],
+      "email": "steven@medjay.pro",
+      "url": "https://medjay.pro/info/stevensaad/",
+      "description": "Meet Steven Saad, founder of MEDJAY — a decade in sales, a diploma in psychology and emotional intelligence, and the method behind MEDJAY's training programs.",
+      "image": "https://medjay.pro/assets/icon-512.png"
     },
     {
       "@type": "WebSite",
       "@id": "https://medjay.pro/#website",
       "url": "https://medjay.pro/",
       "name": "MEDJAY",
-      "publisher": { "@id": "https://medjay.pro/#organization" },
+      "publisher": {
+        "@id": "https://medjay.pro/#organization"
+      },
       "inLanguage": "en"
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": "https://medjay.pro/info/stevensaad/#profile",
+      "url": "https://medjay.pro/info/stevensaad/",
+      "name": "Info — Steven Saad | MEDJAY",
+      "inLanguage": "en",
+      "mainEntity": {
+        "@id": "https://medjay.pro/#founder"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://medjay.pro/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Info",
+          "item": "https://medjay.pro/info/stevensaad/"
+        }
+      ]
     }
   ]
 }

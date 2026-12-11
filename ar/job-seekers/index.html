@@ -19,16 +19,18 @@
 <meta property="og:title" content="الباحثين عن شغل — أول شغل ليك، صح من الأول | MEDJAY">
 <meta property="og:description" content="مساعدة مجانية للباحثين عن شغل في الإمارات: كورس مجاني 5 أيام لأول شغل، وأدلة عن السيرة الذاتية وإيميلات التقديم وLinkedIn، وكورسات مجانية لأول شهور ليك في الشغل.">
 <meta property="og:url" content="https://medjay.pro/ar/job-seekers/">
-<meta property="og:image" content="https://medjay.pro/assets/icon-512.png">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
+<meta property="og:image" content="https://medjay.pro/assets/og/job-seekers-ar.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MEDJAY للباحثين عن شغل: اشتغل أول شغلانة ليك في الإمارات">
 <meta property="og:locale" content="ar_EG">
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="الباحثين عن شغل — أول شغل ليك، صح من الأول | MEDJAY">
 <meta name="twitter:description" content="مساعدة مجانية للباحثين عن شغل في الإمارات: كورس أول شغل، وأدلة السيرة الذاتية والتقديم، وكورسات مجانية للشغل.">
-<meta name="twitter:image" content="https://medjay.pro/assets/icon-512.png">
+<meta name="twitter:image" content="https://medjay.pro/assets/og/job-seekers-ar.jpg">
+<meta name="twitter:image:alt" content="MEDJAY للباحثين عن شغل: اشتغل أول شغلانة ليك في الإمارات">
 
 <!-- Favicons & App Icons -->
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -55,7 +57,9 @@
         "https://www.youtube.com/@StevenSaadConsultant",
         "https://www.instagram.com/medjay.pro/"
       ],
-      "founder": { "@id": "https://medjay.pro/#founder" },
+      "founder": {
+        "@id": "https://medjay.pro/#founder"
+      },
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Ras Al Khaimah",
@@ -69,17 +73,45 @@
       "name": "Steven Saad",
       "jobTitle": "Founder & Sales Psychology Trainer",
       "hasCredential": "IBCT Associate Trainer",
-      "worksFor": { "@id": "https://medjay.pro/#organization" },
-      "sameAs": ["https://linkedin.com/in/steven-saad"],
-      "email": "steven@medjay.pro"
+      "worksFor": {
+        "@type": "Organization",
+        "@id": "https://medjay.pro/#organization",
+        "name": "MEDJAY"
+      },
+      "sameAs": [
+        "https://linkedin.com/in/steven-saad",
+        "https://www.udemy.com/user/steven-saad-3/",
+        "https://stevensaad.com/"
+      ],
+      "email": "steven@medjay.pro",
+      "url": "https://medjay.pro/info/stevensaad/"
     },
     {
       "@type": "WebSite",
       "@id": "https://medjay.pro/#website",
       "url": "https://medjay.pro/ar/job-seekers/",
       "name": "MEDJAY",
-      "publisher": { "@id": "https://medjay.pro/#organization" },
+      "publisher": {
+        "@id": "https://medjay.pro/#organization"
+      },
       "inLanguage": "ar"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "الرئيسية",
+          "item": "https://medjay.pro/ar/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "الباحثين عن شغل",
+          "item": "https://medjay.pro/ar/job-seekers/"
+        }
+      ]
     }
   ]
 }
@@ -557,6 +589,8 @@
 
   async function loadArticles(){
     const grid = document.getElementById('articles-grid');
+    // Already rendered on the server (functions/_lib/article-list.js).
+    if(!grid || grid.dataset.ssr) return;
     try{
       const res = await fetch('/api/articles?audience=job-seekers');
       const data = await res.json().catch(()=>({}));

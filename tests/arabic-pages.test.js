@@ -148,19 +148,19 @@ const AR = [
 // rendered by functions/articles/[slug].js), so they are not in AR above
 // and get their own tests below.
 const AR_ARTICLES = [
-  { file: 'ar/articles/how-to-write-a-cv-that-gets-interviews-uae/index.html', url: 'https://medjay.pro/ar/articles/how-to-write-a-cv-that-gets-interviews-uae/', enUrl: 'https://medjay.pro/articles/how-to-write-a-cv-that-gets-interviews-uae', id: 11 },
-  { file: 'ar/articles/job-application-emails-that-get-replies/index.html', url: 'https://medjay.pro/ar/articles/job-application-emails-that-get-replies/', enUrl: 'https://medjay.pro/articles/job-application-emails-that-get-replies', id: 12 },
-  { file: 'ar/articles/fix-your-linkedin-profile-before-you-apply/index.html', url: 'https://medjay.pro/ar/articles/fix-your-linkedin-profile-before-you-apply/', enUrl: 'https://medjay.pro/articles/fix-your-linkedin-profile-before-you-apply', id: 13 },
-  { file: 'ar/articles/batman-or-superman/index.html', url: 'https://medjay.pro/ar/articles/batman-or-superman/', enUrl: 'https://medjay.pro/articles/batman-or-superman', id: 1 },
-  { file: 'ar/articles/the-most-dangerous-words-in-sales/index.html', url: 'https://medjay.pro/ar/articles/the-most-dangerous-words-in-sales/', enUrl: 'https://medjay.pro/articles/the-most-dangerous-words-in-sales', id: 2 },
-  { file: 'ar/articles/how-to-become-a-real-estate-agent-in-dubai/index.html', url: 'https://medjay.pro/ar/articles/how-to-become-a-real-estate-agent-in-dubai/', enUrl: 'https://medjay.pro/articles/how-to-become-a-real-estate-agent-in-dubai', id: 3 },
-  { file: 'ar/articles/what-happens-after-you-get-your-real-estate-license/index.html', url: 'https://medjay.pro/ar/articles/what-happens-after-you-get-your-real-estate-license/', enUrl: 'https://medjay.pro/articles/what-happens-after-you-get-your-real-estate-license', id: 4 },
-  { file: 'ar/articles/first-day-at-work-what-to-do/index.html', url: 'https://medjay.pro/ar/articles/first-day-at-work-what-to-do/', enUrl: 'https://medjay.pro/articles/first-day-at-work-what-to-do', id: 5 },
-  { file: 'ar/articles/first-week-at-work-how-to-settle-in/index.html', url: 'https://medjay.pro/ar/articles/first-week-at-work-how-to-settle-in/', enUrl: 'https://medjay.pro/articles/first-week-at-work-how-to-settle-in', id: 6 },
-  { file: 'ar/articles/first-month-at-work-how-to-prove-yourself/index.html', url: 'https://medjay.pro/ar/articles/first-month-at-work-how-to-prove-yourself/', enUrl: 'https://medjay.pro/articles/first-month-at-work-how-to-prove-yourself', id: 7 },
-  { file: 'ar/articles/real-estate-sales-training-dubai-after-rera/index.html', url: 'https://medjay.pro/ar/articles/real-estate-sales-training-dubai-after-rera/', enUrl: 'https://medjay.pro/articles/real-estate-sales-training-dubai-after-rera', id: 8 },
-  { file: 'ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/index.html', url: 'https://medjay.pro/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/', enUrl: 'https://medjay.pro/articles/sales-training-real-estate-brokers-uae-buyers-guide', id: 9 },
-  { file: 'ar/articles/real-estate-sales-training-usa-after-license/index.html', url: 'https://medjay.pro/ar/articles/real-estate-sales-training-usa-after-license/', enUrl: 'https://medjay.pro/articles/real-estate-sales-training-usa-after-license', id: 10 },
+  { file: 'ar/articles/how-to-write-a-cv-that-gets-interviews-uae/index.html', url: 'https://medjay.pro/ar/articles/how-to-write-a-cv-that-gets-interviews-uae/', enUrl: 'https://medjay.pro/articles/how-to-write-a-cv-that-gets-interviews-uae/', id: 11 },
+  { file: 'ar/articles/job-application-emails-that-get-replies/index.html', url: 'https://medjay.pro/ar/articles/job-application-emails-that-get-replies/', enUrl: 'https://medjay.pro/articles/job-application-emails-that-get-replies/', id: 12 },
+  { file: 'ar/articles/fix-your-linkedin-profile-before-you-apply/index.html', url: 'https://medjay.pro/ar/articles/fix-your-linkedin-profile-before-you-apply/', enUrl: 'https://medjay.pro/articles/fix-your-linkedin-profile-before-you-apply/', id: 13 },
+  { file: 'ar/articles/batman-or-superman/index.html', url: 'https://medjay.pro/ar/articles/batman-or-superman/', enUrl: 'https://medjay.pro/articles/batman-or-superman/', id: 1 },
+  { file: 'ar/articles/the-most-dangerous-words-in-sales/index.html', url: 'https://medjay.pro/ar/articles/the-most-dangerous-words-in-sales/', enUrl: 'https://medjay.pro/articles/the-most-dangerous-words-in-sales/', id: 2 },
+  { file: 'ar/articles/how-to-become-a-real-estate-agent-in-dubai/index.html', url: 'https://medjay.pro/ar/articles/how-to-become-a-real-estate-agent-in-dubai/', enUrl: 'https://medjay.pro/articles/how-to-become-a-real-estate-agent-in-dubai/', id: 3 },
+  { file: 'ar/articles/what-happens-after-you-get-your-real-estate-license/index.html', url: 'https://medjay.pro/ar/articles/what-happens-after-you-get-your-real-estate-license/', enUrl: 'https://medjay.pro/articles/what-happens-after-you-get-your-real-estate-license/', id: 4 },
+  { file: 'ar/articles/first-day-at-work-what-to-do/index.html', url: 'https://medjay.pro/ar/articles/first-day-at-work-what-to-do/', enUrl: 'https://medjay.pro/articles/first-day-at-work-what-to-do/', id: 5 },
+  { file: 'ar/articles/first-week-at-work-how-to-settle-in/index.html', url: 'https://medjay.pro/ar/articles/first-week-at-work-how-to-settle-in/', enUrl: 'https://medjay.pro/articles/first-week-at-work-how-to-settle-in/', id: 6 },
+  { file: 'ar/articles/first-month-at-work-how-to-prove-yourself/index.html', url: 'https://medjay.pro/ar/articles/first-month-at-work-how-to-prove-yourself/', enUrl: 'https://medjay.pro/articles/first-month-at-work-how-to-prove-yourself/', id: 7 },
+  { file: 'ar/articles/real-estate-sales-training-dubai-after-rera/index.html', url: 'https://medjay.pro/ar/articles/real-estate-sales-training-dubai-after-rera/', enUrl: 'https://medjay.pro/articles/real-estate-sales-training-dubai-after-rera/', id: 8 },
+  { file: 'ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/index.html', url: 'https://medjay.pro/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/', enUrl: 'https://medjay.pro/articles/sales-training-real-estate-brokers-uae-buyers-guide/', id: 9 },
+  { file: 'ar/articles/real-estate-sales-training-usa-after-license/index.html', url: 'https://medjay.pro/ar/articles/real-estate-sales-training-usa-after-license/', enUrl: 'https://medjay.pro/articles/real-estate-sales-training-usa-after-license/', id: 10 },
 ];
 
 // What a browser shows: <template> content, comments, scripts and styles removed.
@@ -492,8 +492,8 @@ for (const p of AR_ARTICLES) {
     assert.ok(h.includes('<noscript><link rel="stylesheet" href="/assets/arabic-fonts.css"></noscript>'), 'fonts fallback without JS');
     const noNoscript = h.replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
     assert.ok(!noNoscript.includes('<link rel="stylesheet" href="/assets/arabic-fonts.css">'), 'fonts CSS is not render-blocking');
-    // hreflang: the English article canonical has no trailing slash
-    // (functions/articles/[slug].js); the Arabic URL has one.
+    // hreflang: both the English article canonical
+    // (functions/articles/[slug].js) and the Arabic URL end in a slash.
     assert.ok(h.includes(`<link rel="alternate" hreflang="en" href="${p.enUrl}">`), 'hreflang en');
     assert.ok(h.includes(`<link rel="alternate" hreflang="ar" href="${p.url}">`), 'hreflang ar');
     assert.ok(h.includes(`<link rel="alternate" hreflang="x-default" href="${p.enUrl}">`), 'hreflang x-default');

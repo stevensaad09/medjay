@@ -1,8 +1,20 @@
 // Cloudflare Pages Function
-// Handles GET /articles/:slug
+// Handles GET /articles/:slug/
 // Server-renders a single published article (matching the site's design
 // system) with a comment form (protected by Turnstile) and the existing
 // comment list. Returns 404 for missing or unpublished articles.
+// The canonical URL ends in a slash like every other page; the old form
+// without it (/articles/:slug) gets a 301 to the slash form.
+// After the article: a "Related" block (up to 3 other published articles
+// with the same audience tag) and a link to the matching free course or
+// program (nextStepFor in functions/_lib/articles.js).
+
+import siteSeo from '../_data/site-seo.json';
+import { ogFor } from '../_lib/og.js';
+import {
+  renderArticleContent, stripMarkdown, nextStepFor, isMissingAudienceColumn,
+  formatArticleDate, isoDate,
+} from '../_lib/articles.js';
 
 const TURNSTILE_SITE_KEY = '0x4AAAAAAEdGei9y6nHiNLdP';
 
@@ -27,8 +39,12 @@ const ARABIC_ARTICLE_SLUGS = new Set([
 ]);
 
 export async function onRequestGet(context) {
-  const { env, params } = context;
+  const { env, params, request } = context;
   const slug = params.slug;
+  const url = request ? new URL(request.url) : null;
+  if (url && !url.pathname.endsWith('/')) {
+    return new Response(null, { status: 301, headers: { Location: `${url.pathname}/${url.search}` } });
+  }
 
   if (!env.DB) {
     return new Response('Server not configured.', { status: 500 });
@@ -37,10 +53,20 @@ export async function onRequestGet(context) {
   let article;
   try {
     article = await env.DB.prepare(
-      'SELECT id, slug, title, content, excerpt, created_at, updated_at FROM articles WHERE slug = ? AND published = 1'
+      'SELECT id, slug, title, content, excerpt, audience, created_at, updated_at FROM articles WHERE slug = ? AND published = 1'
     ).bind(slug).first();
   } catch (err) {
-    return new Response('Something went wrong. Please try again.', { status: 500 });
+    // Database without migration 0004: read the article without its audience.
+    if (!isMissingAudienceColumn(err)) {
+      return new Response('Something went wrong. Please try again.', { status: 500 });
+    }
+    try {
+      article = await env.DB.prepare(
+        'SELECT id, slug, title, content, excerpt, created_at, updated_at FROM articles WHERE slug = ? AND published = 1'
+      ).bind(slug).first();
+    } catch (err2) {
+      return new Response('Something went wrong. Please try again.', { status: 500 });
+    }
   }
 
   if (!article) {
@@ -60,19 +86,77 @@ export async function onRequestGet(context) {
     comments = [];
   }
 
-  return new Response(renderArticlePage(article, comments), {
+  const related = await relatedArticles(env, article);
+
+  return new Response(renderArticlePage(article, comments, related), {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=UTF-8' },
   });
 }
 
-function renderArticlePage(article, comments) {
+// Up to 3 other published articles with the same audience tag, newest
+// first; topped up with the newest other articles when the tag has
+// fewer than 2. Never fails the page.
+async function relatedArticles(env, article) {
+  const LIMIT = 3;
+  try {
+    let rows = [];
+    if (article.audience) {
+      const { results } = await env.DB.prepare(
+        'SELECT slug, title, excerpt, created_at FROM articles WHERE published = 1 AND audience = ? AND id != ? ORDER BY created_at DESC LIMIT ?'
+      ).bind(article.audience, article.id, LIMIT).all();
+      rows = results || [];
+    }
+    if (rows.length < 2) {
+      const { results } = await env.DB.prepare(
+        'SELECT slug, title, excerpt, created_at FROM articles WHERE published = 1 AND id != ? ORDER BY created_at DESC LIMIT ?'
+      ).bind(article.id, LIMIT + rows.length).all();
+      for (const r of results || []) {
+        if (rows.length >= LIMIT) break;
+        if (!rows.some((x) => x.slug === r.slug)) rows.push(r);
+      }
+    }
+    return rows.slice(0, LIMIT);
+  } catch (err) {
+    return [];
+  }
+}
+
+function renderRelated(related, article) {
+  const step = nextStepFor(article);
+  const cards = related.map((r) => `<a class="article-card" href="/articles/${encodeURIComponent(r.slug)}/">
+        <span class="article-date"><time datetime="${escapeHtml(isoDate(r.created_at))}">${escapeHtml(formatArticleDate(r.created_at))}</time></span>
+        <h3>${escapeHtml(r.title)}</h3>
+        <p>${escapeHtml(r.excerpt || '')}</p>
+        <span class="read-more">Read the article →</span>
+      </a>`).join('\n      ');
+  return `
+<div class="watchline"></div>
+
+<section id="related" aria-labelledby="related-title">
+  <div class="wrap">
+    <div class="next-step reveal">
+      <span class="eyebrow">${escapeHtml(step.kind)}</span>
+      <p><a href="${step.href}">${escapeHtml(step.en)} →</a></p>
+    </div>
+    ${related.length ? `<h2 id="related-title" class="reveal" style="margin-top:40px;">Related</h2>
+    <div class="related-grid reveal">
+      ${cards}
+    </div>` : ''}
+    <p class="all-articles-link"><a href="/articles/">All articles →</a></p>
+  </div>
+</section>`;
+}
+
+function renderArticlePage(article, comments, related = []) {
   const title = escapeHtml(article.title);
-  const description = escapeHtml(article.excerpt || stripMarkdown(article.content).slice(0, 160));
-  const canonical = `https://medjay.pro/articles/${escapeHtml(article.slug)}`;
+  const plainDescription = article.excerpt || stripMarkdown(article.content).slice(0, 160);
+  const description = escapeHtml(plainDescription);
+  const canonical = `https://medjay.pro/articles/${encodeURIComponent(article.slug)}/`;
   const publishedDate = formatDate(article.created_at);
   const isoPublished = toIso(article.created_at);
   const isoUpdated = toIso(article.updated_at || article.created_at);
+  const og = ogFor('/articles/');
 
   const commentsHtml = comments.length
     ? comments.map(renderCommentCard).join('\n')
@@ -93,10 +177,11 @@ function renderArticlePage(article, comments) {
 <section id="article-body">
   <div class="wrap">
     <div class="article-body reveal">
-      ${renderPlainTextContent(article.content)}
+      ${renderArticleContent(article.content)}
     </div>
   </div>
 </section>
+${renderRelated(related, article)}
 
 <div class="watchline"></div>
 
@@ -143,48 +228,57 @@ function renderArticlePage(article, comments) {
 </section>
 </main>`;
 
-  const jsonLd = `
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "https://medjay.pro/#organization",
-      "name": "MEDJAY",
-      "url": "https://medjay.pro/",
-      "logo": "https://medjay.pro/assets/icon-512.png",
-      "description": "Psychology-driven sales training programs for real estate and distribution teams.",
-      "sameAs": [
-        "https://www.linkedin.com/company/medjay-physcology-training/",
-        "https://www.youtube.com/@StevenSaadConsultant",
-        "https://www.instagram.com/medjay.pro/"
-      ],
-      "founder": { "@id": "https://medjay.pro/#founder" },
-      "address": { "@type": "PostalAddress", "addressLocality": "Ras Al Khaimah", "addressCountry": "AE" },
-      "email": "steven@medjay.pro"
-    },
-    {
-      "@type": "Person",
-      "@id": "https://medjay.pro/#founder",
-      "name": "Steven Saad",
-      "jobTitle": "Founder & Sales Psychology Trainer",
-      "hasCredential": "IBCT Associate Trainer",
-      "worksFor": { "@id": "https://medjay.pro/#organization" },
-      "sameAs": ["https://linkedin.com/in/steven-saad"],
-      "email": "steven@medjay.pro"
-    },
-    {
-      "@type": "BlogPosting",
-      "headline": ${JSON.stringify(article.title)},
-      "description": ${JSON.stringify(article.excerpt || '')},
-      "datePublished": "${isoPublished}",
-      "dateModified": "${isoUpdated}",
-      "author": { "@id": "https://medjay.pro/#founder" },
-      "publisher": { "@id": "https://medjay.pro/#organization" },
-      "mainEntityOfPage": "${canonical}"
-    }
-  ]
-}`;
+  const ORG_ID = 'https://medjay.pro/#organization';
+  const FOUNDER_ID = 'https://medjay.pro/#founder';
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': ORG_ID,
+        name: 'MEDJAY',
+        url: 'https://medjay.pro/',
+        logo: 'https://medjay.pro/assets/icon-512.png',
+        description: 'Psychology-driven sales training programs for real estate and distribution teams.',
+        sameAs: siteSeo.orgSameAs,
+        founder: { '@id': FOUNDER_ID },
+        address: { '@type': 'PostalAddress', addressLocality: 'Ras Al Khaimah', addressCountry: 'AE' },
+        email: 'steven@medjay.pro',
+      },
+      {
+        '@type': 'Person',
+        '@id': FOUNDER_ID,
+        name: 'Steven Saad',
+        url: 'https://medjay.pro/info/stevensaad/',
+        jobTitle: 'Founder & Sales Psychology Trainer',
+        hasCredential: 'IBCT Associate Trainer',
+        worksFor: { '@type': 'Organization', '@id': ORG_ID, name: 'MEDJAY' },
+        sameAs: siteSeo.personSameAs,
+        email: 'steven@medjay.pro',
+      },
+      {
+        '@type': 'Article',
+        '@id': `${canonical}#article`,
+        headline: article.title,
+        description: plainDescription,
+        image: { '@type': 'ImageObject', url: og.url, width: og.width, height: og.height },
+        datePublished: isoPublished,
+        dateModified: isoUpdated,
+        author: { '@type': 'Person', '@id': FOUNDER_ID, name: 'Steven Saad', url: 'https://medjay.pro/info/stevensaad/' },
+        publisher: { '@id': ORG_ID },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+        inLanguage: 'en',
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://medjay.pro/' },
+          { '@type': 'ListItem', position: 2, name: 'Articles', item: 'https://medjay.pro/articles/' },
+          { '@type': 'ListItem', position: 3, name: article.title, item: canonical },
+        ],
+      },
+    ],
+  }, null, 2).replace(/<\//g, '<\\/');
 
   const extraScript = `
   const commentForm = document.getElementById('comment-form');
@@ -300,6 +394,7 @@ function renderArticlePage(article, comments) {
       ? `https://medjay.pro/ar/articles/${article.slug}/`
       : null,
     jsonLd,
+    og,
     bodyContent,
     extraScript,
     includeTurnstile: true,
@@ -342,7 +437,7 @@ function renderNotFoundPage() {
   });
 }
 
-function pageShell({ title, description, canonical, hreflangAr, jsonLd, bodyContent, extraScript, includeTurnstile }) {
+function pageShell({ title, description, canonical, hreflangAr, jsonLd, og = ogFor('/articles/'), bodyContent, extraScript, includeTurnstile }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -361,15 +456,17 @@ ${hreflangAr ? `<link rel="alternate" hreflang="en" href="${canonical}"> <link r
 <meta property="og:title" content="${escapeHtml(title)}">
 <meta property="og:description" content="${escapeHtml(description)}">
 ${canonical ? `<meta property="og:url" content="${canonical}">` : ''}
-<meta property="og:image" content="https://medjay.pro/assets/icon-512.png">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
+<meta property="og:image" content="${og.url}">
+<meta property="og:image:width" content="${og.width}">
+<meta property="og:image:height" content="${og.height}">
+<meta property="og:image:alt" content="${escapeHtml(og.alt)}">
 <meta property="og:locale" content="en_US">
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${escapeHtml(description)}">
-<meta name="twitter:image" content="https://medjay.pro/assets/icon-512.png">
+<meta name="twitter:image" content="${og.url}">
+<meta name="twitter:image:alt" content="${escapeHtml(og.alt)}">
 
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
@@ -593,6 +690,21 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   .article-body h3{color:var(--white); font-size:22px; margin:36px 0 14px;}
   .article-body p{margin:0 0 20px;}
   .article-body a{color:var(--gold-bright);}
+  .next-step{border:1px solid var(--line); border-left:2px solid var(--gold); padding:20px 22px; border-radius:4px; max-width:720px;}
+  .next-step p{margin:10px 0 0; font-size:18px;}
+  .next-step a{color:var(--gold-bright); text-decoration:none;}
+  .next-step a:hover{text-decoration:underline;}
+  .related-grid{display:grid; grid-template-columns:1fr; gap:16px; margin-top:24px;}
+  @media (min-width:700px){ .related-grid{grid-template-columns:1fr 1fr;} }
+  @media (min-width:1000px){ .related-grid{grid-template-columns:1fr 1fr 1fr;} }
+  .article-card{border:1px solid var(--line); padding:24px 22px; border-radius:4px; display:flex; flex-direction:column; text-decoration:none; transition:border-color .2s;}
+  .article-card:hover{border-color:var(--gold);}
+  .article-card .article-date{font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--gold); margin-bottom:12px; display:block;}
+  .article-card h3{font-size:20px; margin-bottom:10px; color:var(--white); line-height:1.25;}
+  .article-card p{color:var(--white-dim); font-size:14.5px; line-height:1.6; margin:0; flex-grow:1;}
+  .article-card .read-more{margin-top:16px; font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--gold-bright); letter-spacing:0.05em;}
+  .all-articles-link{margin:28px 0 0;}
+  .all-articles-link a{color:var(--gold-bright); font-size:15px;}
   .article-body ul, .article-body ol{margin:0 0 20px; padding-left:22px;}
   .article-body li{margin-bottom:8px;}
   .article-body blockquote{
@@ -830,31 +942,11 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-function stripMarkdown(str) {
-  return String(str).replace(/\*\*(.+?)\*\*/g, '$1').replace(/\s+/g, ' ').trim();
-}
 
 // Converts the article's stored plain text (blank lines separate
 // paragraphs, **text** is bold) into HTML at render time. The raw
 // text is escaped first so the only markup this ever produces is the
 // <p>/<strong>/<br> it adds itself.
-function renderPlainTextContent(raw) {
-  const escaped = escapeHtml(raw || '');
-  const paragraphs = escaped
-    .split(/\n\s*\n+/)
-    .map(function (block) { return block.trim(); })
-    .filter(function (block) { return block.length > 0; });
-
-  if (!paragraphs.length) return '';
-
-  return paragraphs
-    .map(function (block) {
-      const withBold = block.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-      const withBreaks = withBold.replace(/\n/g, '<br>');
-      return '<p>' + withBreaks + '</p>';
-    })
-    .join('\n      ');
-}
 
 function starGlyphs(rating) {
   const n = Math.max(0, Math.min(5, parseInt(rating, 10) || 0));

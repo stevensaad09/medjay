@@ -148,7 +148,7 @@ test('every page with a Programs footer column links to Advanced Courses', () =>
   // Count grows as pages are added (75 when the test was written, 118 now);
   // update it when the site grows. The per-page link assertion below is
   // the real guard — the count only trips if a page silently loses its footer.
-  assert.equal(withFooter.length, 118, `expected 118 pages with a Programs footer, found ${withFooter.length}`);
+  assert.equal(withFooter.length, 119, `expected 119 pages with a Programs footer, found ${withFooter.length}`);
   for (const f of withFooter) {
     const page = readFileSync(f, 'utf8');
     assert.ok(page.includes('<a href="/courses/advanced/">Advanced Courses</a>'), `${f}: footer link to Advanced missing`);

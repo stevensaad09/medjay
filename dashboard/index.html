@@ -239,6 +239,8 @@
     color:var(--white-dim);
     margin:0 0 8px;
   }
+  .dash-editor-tools{margin:0 0 8px;}
+  .btn-small{padding:6px 12px; font-size:13px;}
   .form-checkbox{
     display:flex; align-items:center; gap:10px;
     font-family:'Inter', sans-serif; font-size:14px; color:var(--white);
@@ -402,12 +404,13 @@
       </div>
       <div class="form-field">
         <label for="dash-content">Content</label>
-        <p class="form-hint">Leave a blank line between paragraphs. Use **text** for bold.</p>
+        <p class="form-hint">Leave a blank line between paragraphs. Use **text** for bold. Links: [anchor text](https://example.com) or [anchor text](/courses/). Bare URLs become links automatically.</p>
+        <div class="dash-editor-tools"><button type="button" class="btn-ghost btn-small" id="dash-link-btn">Insert link</button></div>
         <textarea id="dash-content" placeholder="Write the article here.
 
 Leave a blank line between paragraphs, like this one.
 
-Use **bold text** when you want emphasis." required></textarea>
+Use **bold text** when you want emphasis, and [anchor text](https://medjay.pro/courses/) for a link." required></textarea>
       </div>
       <div class="form-field">
         <label for="dash-audience">Audience</label>
@@ -525,6 +528,23 @@ Use **bold text** when you want emphasis." required></textarea>
   const contentInput = document.getElementById('dash-content');
   const publishedInput = document.getElementById('dash-published');
   const audienceInput = document.getElementById('dash-audience');
+
+  // "Insert link": wraps the selected text as [selection](url), or
+  // inserts [anchor text](url) at the cursor. Only http(s) URLs and
+  // site paths starting with "/" are rendered as links.
+  const linkBtn = document.getElementById('dash-link-btn');
+  if(linkBtn){
+    linkBtn.addEventListener('click', function(){
+      const url = (window.prompt('Link URL (https://… or /path/):', 'https://') || '').trim();
+      if(!url || url === 'https://') return;
+      if(!/^(https?:\/\/|\/)/i.test(url)){ window.alert('Use a full https:// URL or a site path starting with /.'); return; }
+      const start = contentInput.selectionStart, end = contentInput.selectionEnd;
+      const selected = contentInput.value.slice(start, end) || 'anchor text';
+      const md = '[' + selected.replace(/[\[\]]/g, '') + '](' + url + ')';
+      contentInput.setRangeText(md, start, end, 'end');
+      contentInput.focus();
+    });
+  }
   const AUDIENCE_LABELS = { 'general': 'General', 'founders': 'Founders', 'job-seekers': 'Job seekers' };
   const submitBtn = document.getElementById('dash-submit-btn');
   const cancelBtn = document.getElementById('dash-cancel-btn');
@@ -687,7 +707,7 @@ Use **bold text** when you want emphasis." required></textarea>
         '<div class="dash-item-main">' +
           '<h4>' + escapeHtml(a.title) + '<span class="dash-badge ' + badgeClass + '">' + badgeLabel + '</span>' +
             (a.audience && a.audience !== 'general' ? '<span class="dash-badge">' + escapeHtml(AUDIENCE_LABELS[a.audience] || a.audience) + '</span>' : '') + '</h4>' +
-          '<div class="dash-meta">/articles/' + escapeHtml(a.slug) + ' · ' + escapeHtml(formatDate(a.created_at)) + '</div>' +
+          '<div class="dash-meta">/articles/' + escapeHtml(a.slug) + '/ · ' + escapeHtml(formatDate(a.created_at)) + '</div>' +
         '</div>' +
         '<div class="dash-actions">' +
           '<button type="button" data-action="edit" data-id="' + a.id + '">Edit</button>' +
