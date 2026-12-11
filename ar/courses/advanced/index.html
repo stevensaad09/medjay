@@ -19,16 +19,18 @@
 <meta property="og:title" content="كورسات متقدمة في البيع وخدمة العملاء والقيادة | MEDJAY">
 <meta property="og:description" content="كورسات متقدمة للدراسة الذاتية في 10 أيام لمبيعات الخط الأول وخدمة العملاء وأدوار القيادة. دليل دراسة وكتيب تمارين كل يوم، وامتحان نهائي من 40 سؤال، وشهادة Level 2. من غير شروط مسبقة — ابدأ من هنا على طول.">
 <meta property="og:url" content="https://medjay.pro/ar/courses/advanced/">
-<meta property="og:image" content="https://medjay.pro/assets/icon-512.png">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
+<meta property="og:image" content="https://medjay.pro/assets/og/advanced-ar.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="كورسات MEDJAY المتقدمة: كورسات المستوى التاني في البيع والقيادة">
 <meta property="og:locale" content="ar_EG">
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="كورسات متقدمة في البيع وخدمة العملاء والقيادة | MEDJAY">
 <meta name="twitter:description" content="كورسات متقدمة للدراسة الذاتية في 10 أيام لمبيعات الخط الأول وخدمة العملاء وأدوار القيادة. دليل دراسة وكتيب تمارين كل يوم، وامتحان نهائي من 40 سؤال، وشهادة Level 2. من غير شروط مسبقة — ابدأ من هنا على طول.">
-<meta name="twitter:image" content="https://medjay.pro/assets/icon-512.png">
+<meta name="twitter:image" content="https://medjay.pro/assets/og/advanced-ar.jpg">
+<meta name="twitter:image:alt" content="كورسات MEDJAY المتقدمة: كورسات المستوى التاني في البيع والقيادة">
 
 <!-- Favicons & App Icons -->
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -55,8 +57,14 @@
         "https://www.youtube.com/@StevenSaadConsultant",
         "https://www.instagram.com/medjay.pro/"
       ],
-      "founder": {"@id": "https://medjay.pro/#founder"},
-      "address": {"@type": "PostalAddress", "addressLocality": "Ras Al Khaimah", "addressCountry": "AE"},
+      "founder": {
+        "@id": "https://medjay.pro/#founder"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Ras Al Khaimah",
+        "addressCountry": "AE"
+      },
       "email": "steven@medjay.pro"
     },
     {
@@ -65,9 +73,18 @@
       "name": "Steven Saad",
       "jobTitle": "Founder & Sales Psychology Trainer",
       "hasCredential": "IBCT Associate Trainer",
-      "worksFor": {"@id": "https://medjay.pro/#organization"},
-      "sameAs": ["https://linkedin.com/in/steven-saad"],
-      "email": "steven@medjay.pro"
+      "worksFor": {
+        "@type": "Organization",
+        "@id": "https://medjay.pro/#organization",
+        "name": "MEDJAY"
+      },
+      "sameAs": [
+        "https://linkedin.com/in/steven-saad",
+        "https://www.udemy.com/user/steven-saad-3/",
+        "https://stevensaad.com/"
+      ],
+      "email": "steven@medjay.pro",
+      "url": "https://medjay.pro/info/stevensaad/"
     },
     {
       "@type": "Course",
@@ -75,13 +92,31 @@
       "name": "Advanced Courses",
       "description": "كورسات متقدمة للدراسة الذاتية في 10 أيام لمبيعات الخط الأول وخدمة العملاء وأدوار القيادة. دليل دراسة وكتيب تمارين كل يوم، وامتحان نهائي من 40 سؤال، وشهادة Level 2.",
       "url": "https://medjay.pro/ar/courses/advanced/",
-      "provider": {"@id": "https://medjay.pro/#organization"},
-      "creator": {"@id": "https://medjay.pro/#founder"},
+      "provider": {
+        "@id": "https://medjay.pro/#organization"
+      },
+      "creator": {
+        "@id": "https://medjay.pro/#founder"
+      },
       "inLanguage": "ar",
       "timeRequired": "P10D",
       "offers": [
-        {"@type": "Offer", "name": "Advanced course, PDF edition", "price": "29", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://medjay.pro/ar/courses/advanced/"},
-        {"@type": "Offer", "name": "Advanced course, video edition", "price": "39", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://medjay.pro/ar/courses/advanced/"}
+        {
+          "@type": "Offer",
+          "name": "Advanced course, PDF edition",
+          "price": "29",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock",
+          "url": "https://medjay.pro/ar/courses/advanced/"
+        },
+        {
+          "@type": "Offer",
+          "name": "Advanced course, video edition",
+          "price": "39",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock",
+          "url": "https://medjay.pro/ar/courses/advanced/"
+        }
       ]
     },
     {
@@ -89,8 +124,33 @@
       "@id": "https://medjay.pro/ar/courses/advanced/#website",
       "url": "https://medjay.pro/ar/courses/advanced/",
       "name": "MEDJAY",
-      "publisher": {"@id": "https://medjay.pro/#organization"},
+      "publisher": {
+        "@id": "https://medjay.pro/#organization"
+      },
       "inLanguage": "ar"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "الرئيسية",
+          "item": "https://medjay.pro/ar/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "كورسات مجانية",
+          "item": "https://medjay.pro/courses/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "كورسات متقدمة في البيع وخدمة العملاء والقيادة",
+          "item": "https://medjay.pro/ar/courses/advanced/"
+        }
+      ]
     }
   ]
 }

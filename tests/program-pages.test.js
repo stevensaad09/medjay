@@ -124,6 +124,7 @@ test('sitemap lists the new route and not the old one', async () => {
 test('sitemap gives every static URL a lastmod date', async () => {
   const xml = await (await sitemap({ env: {} })).text();
   const urls = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
+  // 216 = 63 static pages (+ /job-seekers/first-90-days/)
   // 215 = 62 static pages in STATIC_PAGES (26 + 8 Arabic Phase 1
   // + 10 Arabic Phase 2 job-seeker pages + 8 Arabic Phase 3 pages
   // + 10 Arabic Phase 4 articles)
@@ -133,7 +134,7 @@ test('sitemap gives every static URL a lastmod date', async () => {
   // + 10 First Customer days) in functions/sitemap.xml.js. Update the
   // count when a page is added to the sitemap; the per-URL lastmod
   // check below is the real guard.
-  assert.equal(urls.length, 215, '62 static pages + courses index + 11 course pages + 55 course day pages + 10 first-customer day pages + 76 Arabic Phase 5 course pages');
+  assert.equal(urls.length, 216, '62 static pages + courses index + 11 course pages + 55 course day pages + 10 first-customer day pages + 76 Arabic Phase 5 course pages');
   for (const u of urls) {
     const loc = u.match(/<loc>([^<]+)<\/loc>/)[1];
     assert.match(u, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, `${loc}: no lastmod`);
@@ -299,7 +300,7 @@ test('no internal href to a folder page lacks the trailing slash', () => {
 test('article-not-found page has a 404 status and no canonical or og:url', async () => {
   const { onRequestGet } = await import('../functions/articles/[slug].js');
   const env = { DB: { prepare: () => ({ bind: () => ({ first: async () => null }) }) } };
-  const res = await onRequestGet({ env, params: { slug: 'nope' } });
+  const res = await onRequestGet({ env, params: { slug: 'nope' }, request: new Request('https://medjay.pro/articles/nope/') });
   assert.equal(res.status, 404);
   const html = await res.text();
   assert.ok(!/rel="canonical"/.test(html));
@@ -369,7 +370,14 @@ for (const [slug, c] of Object.entries(P2)) {
     const graph = graphOf(pageOf(slug));
     const course = graph.filter((n) => n['@type'] === 'Course');
     assert.equal(course.length, 1);
-    assert.deepEqual(course[0], c.course, 'Course node is byte-for-byte the pre-P2 node');
+    // SEO batch 1: tools/seo-build.mjs adds provider details, the offers
+    // shown on the page and hasCourseInstance; everything else is kept.
+    for (const [k, v] of Object.entries(c.course)) {
+      if (k === 'provider' || k === 'offers') continue;
+      assert.deepEqual(course[0][k], v, `Course.${k} unchanged`);
+    }
+    assert.equal(course[0].provider['@id'], 'https://medjay.pro/#organization');
+    assert.ok(course[0].hasCourseInstance && course[0].hasCourseInstance.courseMode, 'hasCourseInstance');
     const bc = graph.filter((n) => n['@type'] === 'BreadcrumbList');
     assert.equal(bc.length, 1);
     assert.deepEqual(bc[0].itemListElement, [
@@ -378,8 +386,10 @@ for (const [slug, c] of Object.entries(P2)) {
       { '@type': 'ListItem', position: 3, name: c.crumb, item: `${ORIGIN_P}${slug}/` },
     ]);
     assert.ok(!graph.some((n) => ['FAQPage', 'Question'].includes(n['@type'])));
-    const offers = JSON.stringify(graph).match(/"@type":"Offer"/g) || [];
-    assert.equal(offers.length, slug === 'usa-real-estate' ? 1 : 0, 'no new Offer');
+    const offers = [].concat(course[0].offers);
+    assert.ok(offers.length >= 1, 'Course carries the offers shown on the page');
+    const text = visible(pageOf(slug));
+    for (const o of offers) assert.ok(text.includes('$' + Number(o.price).toLocaleString('en-US')), `price ${o.price} shown on the page`);
   });
 
   test(`P2 ${slug}: interest form fields, button, note, honeypot, Turnstile and team-size options`, () => {

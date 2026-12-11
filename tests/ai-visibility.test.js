@@ -32,19 +32,20 @@ const EXPECTED_LINKS = [
   'https://medjay.pro/programs/',
   'https://medjay.pro/job-seekers/',
   'https://medjay.pro/job-seekers/first-job/',
+  'https://medjay.pro/job-seekers/first-90-days/',
   'https://medjay.pro/job-seekers/rate-your-cv/',
   'https://medjay.pro/info/stevensaad/',
-  'https://medjay.pro/articles/real-estate-sales-training-dubai-after-rera',
-  'https://medjay.pro/articles/sales-training-real-estate-brokers-uae-buyers-guide',
-  'https://medjay.pro/articles/real-estate-sales-training-usa-after-license',
-  'https://medjay.pro/articles/first-day-at-work-what-to-do',
-  'https://medjay.pro/articles/first-week-at-work-how-to-settle-in',
-  'https://medjay.pro/articles/first-month-at-work-how-to-prove-yourself',
-  'https://medjay.pro/articles/how-to-write-a-cv-that-gets-interviews-uae',
-  'https://medjay.pro/articles/job-application-emails-that-get-replies',
-  'https://medjay.pro/articles/fix-your-linkedin-profile-before-you-apply',
-  'https://medjay.pro/articles/what-happens-after-you-get-your-real-estate-license',
-  'https://medjay.pro/articles/how-to-become-a-real-estate-agent-in-dubai',
+  'https://medjay.pro/articles/real-estate-sales-training-dubai-after-rera/',
+  'https://medjay.pro/articles/sales-training-real-estate-brokers-uae-buyers-guide/',
+  'https://medjay.pro/articles/real-estate-sales-training-usa-after-license/',
+  'https://medjay.pro/articles/first-day-at-work-what-to-do/',
+  'https://medjay.pro/articles/first-week-at-work-how-to-settle-in/',
+  'https://medjay.pro/articles/first-month-at-work-how-to-prove-yourself/',
+  'https://medjay.pro/articles/how-to-write-a-cv-that-gets-interviews-uae/',
+  'https://medjay.pro/articles/job-application-emails-that-get-replies/',
+  'https://medjay.pro/articles/fix-your-linkedin-profile-before-you-apply/',
+  'https://medjay.pro/articles/what-happens-after-you-get-your-real-estate-license/',
+  'https://medjay.pro/articles/how-to-become-a-real-estate-agent-in-dubai/',
   'https://medjay.pro/courses/retail-sales-essentials/',
   'https://medjay.pro/courses/counter-sales-essentials/',
   'https://medjay.pro/courses/tele-sales-essentials/',
@@ -177,13 +178,15 @@ function articlesDb() {
 
 test('article page: rendered JSON-LD carries the same Organization sameAs and founder credential', async () => {
   const db = articlesDb();
-  const res = await articlePage(ctx({ url: 'https://medjay.pro/articles/test-article', env: { DB: db }, params: { slug: 'test-article' }, method: 'GET' }));
+  const res = await articlePage(ctx({ url: 'https://medjay.pro/articles/test-article/', env: { DB: db }, params: { slug: 'test-article' }, method: 'GET' }));
   assert.equal(res.status, 200);
   const html = await res.text();
   const doc = jsonLd(html);
   assert.deepEqual(nodeOf(doc, 'Organization').sameAs, SAME_AS);
   assert.equal(nodeOf(doc, 'Person').hasCredential, 'IBCT Associate Trainer');
-  const post = nodeOf(doc, 'BlogPosting');
+  const post = nodeOf(doc, 'Article');
   assert.equal(post.author['@id'], 'https://medjay.pro/#founder');
+  assert.equal(post.author['@type'], 'Person');
+  assert.equal(post.mainEntityOfPage['@id'], 'https://medjay.pro/articles/test-article/');
   assert.equal(post.publisher['@id'], 'https://medjay.pro/#organization');
 });
