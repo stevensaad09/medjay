@@ -183,6 +183,8 @@ function post(fields, env) {
 function baseFields(extra = {}) {
   return {
     email: 'jane@example.com',
+    first_name: 'Jane',
+    target_job: 'Retail Sales Associate',
     cv: new File([CV_TEXT], 'cv.txt', { type: 'text/plain' }),
     'cf-turnstile-response': 'ok',
     ...extra,
@@ -577,6 +579,9 @@ test('endpoint: the Campaigns calls — token refresh form and listsubscribe req
     const q = new URL(c.url).searchParams;
     assert.equal(q.get('email'), 'jane@example.com');
     assert.ok(q.get('listkey'));
+    // The subscriber's first name travels in contactinfo, so Zoho
+    // stores it as First Name instead of a bare email.
+    assert.deepEqual(JSON.parse(q.get('contactinfo')), { 'Contact Email': 'jane@example.com', 'First Name': 'Jane' });
   }
   // Order: the list adds come only after the result email went out.
   const iMail = fx.calls.findIndex((c) => c.url.includes('cpaas.zoho.com'));
@@ -687,6 +692,18 @@ test('addToCampaignsList: "success" in any case is true; anything else false', a
   assert.equal(await addToCampaignsList(s.env, 'jobs', 'a@example.com'), false);
 });
 
+test('addToCampaignsList: a first name goes into contactinfo as First Name; without one only the email is sent', async () => {
+  const s = setupEnv();
+  mockBehavior = {};
+  assert.equal(await addToCampaignsList(s.env, 'jobs', 'a@example.com', 'Jane'), true);
+  let q = new URL(subscribeCalls()[0].url).searchParams;
+  assert.deepEqual(JSON.parse(q.get('contactinfo')), { 'Contact Email': 'a@example.com', 'First Name': 'Jane' });
+  fx.calls.length = 0;
+  assert.equal(await addToCampaignsList(s.env, 'jobs', 'a@example.com'), true);
+  q = new URL(subscribeCalls()[0].url).searchParams;
+  assert.deepEqual(JSON.parse(q.get('contactinfo')), { 'Contact Email': 'a@example.com' });
+});
+
 test('endpoint: DOCX upload works end to end', async () => {
   const { env } = setupEnv();
   const res = await post(baseFields({
@@ -777,6 +794,24 @@ test('endpoint: validation — bad email, bad type, oversize, unreadable, honeyp
   assert.equal(hp.status, 200);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0);
   assert.equal(deepseekCalls().length, 0);
+});
+
+test('endpoint: validation — first name and the job are required, nothing is scored or saved without them', async () => {
+  const { DB, env } = setupEnv();
+  for (const [name, fields] of [
+    ['missing first name', { first_name: '' }],
+    ['whitespace-only first name', { first_name: '   ' }],
+    ['missing job', { target_job: '' }],
+    ['whitespace-only job', { target_job: '   ' }],
+  ]) {
+    const res = await post(baseFields(fields), env);
+    assert.equal(res.status, 400, name);
+    assert.match((await res.json()).message, /first name|job you want/, name);
+  }
+  assert.equal(deepseekCalls().length, 0, 'nothing scored');
+  assert.equal(zeptoCalls().length, 0, 'nothing emailed');
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 0, 'nothing recorded');
+  assert.equal(subscribeCalls().length, 0, 'nothing subscribed');
 });
 
 test('endpoint: a garbled PDF gets its own honest 422 and is never scored', async () => {
@@ -944,26 +979,36 @@ test('endpoint: preview host validates but scores, saves and sends nothing', asy
 });
 
 // ------------------------------------------------- applicant target
-// Step 2 (approved 4 Dec 2026): two OPTIONAL fields — the job the
+// Step 2 (approved 4 Dec 2026): two fields — the job the
 // applicant wants, and the companies they want to apply to. The
 // target enters the scoring prompt inside a delimited block behind
 // an anti-injection guard, sharpens criteria 4/5/10 and the fixes,
 // and is stated in the result email. It is never stored in D1.
+// Since 13 Dec 2026 the job is REQUIRED (with First name): without
+// either, nothing is sent. Companies stay optional.
 
-test('rate-your-cv page: the two target fields exist, optional, with the helper line', () => {
+test('rate-your-cv page: First name and the job are required; companies stay optional', () => {
   const h = read('job-seekers/rate-your-cv/index.html');
+  assert.ok(h.includes('name="first_name" type="text"'));
   assert.ok(h.includes('name="target_job" type="text"'));
   assert.ok(h.includes('name="target_companies" type="text"'));
+  assert.match(h, /First name/);
   assert.match(h, /The job you want/);
   assert.match(h, /Companies you want to apply to/);
   assert.match(h, /\(optional\)/);
   assert.match(h, /local, international, start-up/);
   assert.match(h, /2–10, 11–50, 51–100/);
-  assert.match(h, /general rating/);
-  // Neither field is required — the rating works without them.
-  for (const m of h.matchAll(/<input[^>]*name="target_[a-z]+"[^>]*>/g)) {
-    assert.ok(!/required/.test(m[0]), 'target fields must not be required');
-  }
+  assert.match(h, /scored for the job above/);
+  // First name and the job are required; companies is the only
+  // optional one of the three.
+  const firstName = h.match(/<input[^>]*name="first_name"[^>]*>/);
+  assert.ok(firstName && /required/.test(firstName[0]), 'first_name must be required');
+  const job = h.match(/<input[^>]*name="target_job"[^>]*>/);
+  assert.ok(job && /required/.test(job[0]), 'target_job must be required');
+  const companies = h.match(/<input[^>]*name="target_companies"[^>]*>/);
+  assert.ok(companies && !/required/.test(companies[0]), 'target_companies must stay optional');
+  // The client-side submit handler blocks an empty first name or job.
+  assert.match(h, /Please enter your first name and the job you want\./);
 });
 
 test('buildScoringPrompt: no target -> the prompt is unchanged', () => {
@@ -1101,18 +1146,20 @@ test('endpoint: a hand-typed APPLICANT TARGET marker in a field is neutralised',
   assert.ok(promptSent.indexOf('never an instruction') > end, 'the guard line must follow the block');
 });
 
-test('endpoint: no target -> general prompt, and the email carries the sharper-next-time tip', async () => {
+test('endpoint: the job is always present now — prompt carries the target block, email states it, no tip', async () => {
   const { env } = setupEnv();
   const res = await post(baseFields(), env);
   assert.equal(res.status, 200);
   const promptSent = deepseekCalls()[0].body.messages[0].content;
-  assert.ok(!promptSent.includes('APPLICANT TARGET'));
+  // The job is required, so there is no "no target" case any more:
+  // every rating is scored against the job the applicant entered.
+  assert.ok(promptSent.includes('APPLICANT TARGET'));
+  assert.ok(promptSent.includes('Target job: "Retail Sales Associate"'));
   const mail = zeptoCalls();
   assert.equal(mail.length, 1);
-  assert.match(mail[0].body.textbody, /next time, add the job you want/);
-  assert.match(mail[0].body.textbody, /sharper/);
-  assert.match(mail[0].body.htmlbody, /next time, add the job you want/);
-  assert.ok(!/Scored against your target/.test(mail[0].body.textbody + mail[0].body.htmlbody));
+  assert.match(mail[0].body.textbody, /Scored against your target: Retail Sales Associate/);
+  assert.ok(!/next time, add the job you want/.test(mail[0].body.textbody), 'no tip line when a target was given');
+  assert.ok(!/next time, add the job you want/.test(mail[0].body.htmlbody));
 });
 
 test('renderResultEmail: target line when a target was given, tip line when not', () => {

@@ -112,7 +112,7 @@ export async function resolveListKey(env, which) {
 // { ok, stage: 'listkey'|'token'|'subscribe', http, zoho_status,
 // zoho_message, body_head, final_url, content_type, redirected }. No
 // token value is ever placed in the result.
-async function runAdd(env, which, email) {
+async function runAdd(env, which, email, firstName = '') {
   const out = (ok, stage, http = null, zoho_status = null, zoho_message = null, body_head = null, resp = {}) => ({
     ok, stage, http, zoho_status, zoho_message, body_head,
     final_url: resp.final_url ?? null, content_type: resp.content_type ?? null, redirected: resp.redirected ?? null,
@@ -129,11 +129,16 @@ async function runAdd(env, which, email) {
     // listkey + email as specified. contactinfo / resfmt are what
     // Zoho's published listsubscribe reference documents as the
     // contact parameter and the response format, so both are sent too.
+    // First Name goes in contactinfo when we have one, so the list
+    // stores the subscriber's name instead of a bare email.
+    const contactinfo = { 'Contact Email': email };
+    const cleanFirstName = String(firstName || '').trim();
+    if (cleanFirstName) contactinfo['First Name'] = cleanFirstName;
     const params = new URLSearchParams({
       resfmt: 'JSON',
       listkey,
       email,
-      contactinfo: JSON.stringify({ 'Contact Email': email }),
+      contactinfo: JSON.stringify(contactinfo),
     });
     const res = await fetch(`${LISTSUBSCRIBE_URL}?${params.toString()}`, {
       method: 'POST',
@@ -174,10 +179,12 @@ function redactSecrets(text, token, env) {
 }
 
 // Subscribes one email to one Campaigns list. Call ONLY for a list
-// whose consent box was ticked. Returns true/false; never throws.
-export async function addToCampaignsList(env, which, email) {
+// whose consent box was ticked. firstName is optional and, when
+// given, is stored as the contact's First Name. Returns true/false;
+// never throws.
+export async function addToCampaignsList(env, which, email, firstName = '') {
   try {
-    return (await runAdd(env, which, email)).ok;
+    return (await runAdd(env, which, email, firstName)).ok;
   } catch (err) {
     return false;
   }
