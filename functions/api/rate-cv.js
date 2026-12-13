@@ -14,7 +14,12 @@
 //                        mid-flight. The text runs through the same
 //                        readability gate as a server-extracted PDF.
 //   email              — where the rating is sent
-//   target_job         — optional: the job the applicant WANTS (their
+//   first_name         — required: the applicant's first name, max
+//                        50 chars. Never stored in D1 and never
+//                        logged; sent to Zoho Campaigns only when a
+//                        newsletter box is ticked, so the list can
+//                        address them by name.
+//   target_job         — required: the job the applicant WANTS (their
 //                        target title, not the current one), max 80 chars
 //   target_companies   — optional: the companies they want to apply
 //                        to (type / size, free text), max 300 chars
@@ -33,9 +38,11 @@
 //
 // PRIVACY: the uploaded file, any cv_text and the CV text are never stored anywhere —
 // no D1, no KV, no logs. D1 keeps only email, score and date
-// (table cv_ratings, migrations/0006_cv_ratings.sql). The two target
-// fields are applicant context for the scoring prompt and the result
-// email only — they are never stored and never logged either.
+// (table cv_ratings, migrations/0006_cv_ratings.sql). The first name
+// and the two target fields are applicant context for the scoring
+// prompt and the result email only — they are never stored and never
+// logged either. The first name is passed to Zoho Campaigns only
+// when a newsletter box is ticked, so that list holds the name.
 //
 // GUARDS: a cap on ratings per day across the site (env
 // RATE_CV_SITE_CAP, default 100), and 1 rating per email per
@@ -79,6 +86,7 @@ import { verifyTurnstile } from '../_lib/turnstile.js';
 import { isProduction, logSkippedWrite } from '../_lib/env.js';
 import { PER_EMAIL_LIMIT, siteDailyCap, isValidEmail, countEmailRecent, countSiteToday } from '../_lib/rate-cv-limits.js';
 
+const FIRST_NAME_MAX = 50;
 const TARGET_JOB_MAX = 80;
 const TARGET_COMPANIES_MAX = 300;
 
@@ -115,13 +123,15 @@ async function handlePost(context, wantsJson) {
   const consentCourses = form.get('consent_courses') === '1';
   const honeypot = String(form.get('website') || '').trim();
 
-  // Optional applicant target: sanitised and capped here, used only
-  // as scoring context (see cleanTargetField). Null when both fields
-  // are empty, which keeps the scoring prompt and the email exactly
-  // as they were before the fields existed.
+  // First name and the job wanted are required: without them
+  // nothing is sent. cleanTargetField sanitises both the same way
+  // it sanitises the target fields (whitespace collapsed, control
+  // characters and prompt-marker text stripped, capped).
+  const firstName = cleanTargetField(form.get('first_name'), FIRST_NAME_MAX);
   const targetJob = cleanTargetField(form.get('target_job'), TARGET_JOB_MAX);
   const targetCompanies = cleanTargetField(form.get('target_companies'), TARGET_COMPANIES_MAX);
-  const target = (targetJob || targetCompanies) ? { job: targetJob, companies: targetCompanies } : null;
+  // The job is required, so the target block is always present now.
+  const target = { job: targetJob, companies: targetCompanies };
 
   // Honeypot filled in: pretend it worked, do nothing at all.
   if (honeypot) {
@@ -130,6 +140,12 @@ async function handlePost(context, wantsJson) {
 
   if (!isValidEmail(email)) {
     return reply(wantsJson, false, 'Please enter a valid email address.', 400);
+  }
+  if (!firstName) {
+    return reply(wantsJson, false, 'Please enter your first name.', 400);
+  }
+  if (!targetJob) {
+    return reply(wantsJson, false, 'Please enter the job you want.', 400);
   }
   // Two ways in: a file upload (unchanged), or — only when no file
   // came with the request — the text of a PDF the browser already
@@ -269,11 +285,11 @@ async function handlePost(context, wantsJson) {
   // here never fails a rating that has already been delivered
   // (addToCampaignsList never throws; it only returns false).
   if (consentNewsletter) {
-    const ok = await addToCampaignsList(env, 'jobs', email);
+    const ok = await addToCampaignsList(env, 'jobs', email, firstName);
     if (!ok) console.log('[rate-cv] newsletter subscribe failed.');
   }
   if (consentCourses) {
-    const ok = await addToCampaignsList(env, 'courses', email);
+    const ok = await addToCampaignsList(env, 'courses', email, firstName);
     if (!ok) console.log('[rate-cv] courses subscribe failed.');
   }
 

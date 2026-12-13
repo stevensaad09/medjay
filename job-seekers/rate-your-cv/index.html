@@ -488,13 +488,16 @@
       <p class="field-note">Make sure you write your email correctly — your rating is sent there.</p>
       <p class="field-note cv-email-quota" id="cv-email-quota" aria-live="polite" hidden></p>
 
-      <label class="field-label" for="cv-target-job">The job you want <span class="opt">(optional)</span></label>
-      <input id="cv-target-job" name="target_job" type="text" maxlength="80" autocomplete="off" placeholder="For example: Retail Sales Associate">
+      <label class="field-label" for="cv-first-name">First name</label>
+      <input id="cv-first-name" name="first_name" type="text" maxlength="50" autocomplete="given-name" placeholder="For example: Jane" required>
+
+      <label class="field-label" for="cv-target-job">The job you want</label>
+      <input id="cv-target-job" name="target_job" type="text" maxlength="80" autocomplete="off" placeholder="For example: Retail Sales Associate" required>
       <p class="field-note">The job you are aiming for — not the one you have now.</p>
 
       <label class="field-label" for="cv-target-companies">Companies you want to apply to <span class="opt">(optional)</span></label>
       <input id="cv-target-companies" name="target_companies" type="text" maxlength="300" autocomplete="off" placeholder="For example: local, international, start-up — and company size, like 2–10, 11–50, 51–100">
-      <p class="field-note">Tell us your target and the rating is scored against it: your skills, keywords and headline are judged for that job and those companies. Leave both fields empty and you get a general rating instead.</p>
+      <p class="field-note">Tell us your target and the rating is scored against it: your skills, keywords and headline are judged for that job and those companies. Leave this field empty and the rating is scored for the job above.</p>
 
       <label class="consent">
         <input type="checkbox" name="consent_newsletter" value="1">
@@ -515,7 +518,7 @@
     </form>
 
     <div class="privacy-note reveal">
-      <strong>Your file, in plain words:</strong> your CV is used only to score it, and it is deleted immediately after — it is never stored. We keep only your email address, your score and the date. No CV text is kept, ever. The two boxes above are separate: ticking one never signs you up for the other, and your rating is sent either way.
+      <strong>Your file, in plain words:</strong> your CV is used only to score it, and it is deleted immediately after — it is never stored. We keep only your email address, your score and the date. Your first name is never stored either — it is sent to a newsletter list only if you tick that list's box, so we can address you by name. No CV text is kept, ever. The two boxes above are separate: ticking one never signs you up for the other, and your rating is sent either way.
     </div>
 
     <div class="privacy-note reveal">
@@ -531,7 +534,7 @@
     <span class="eyebrow reveal">How It Works</span>
     <h2 class="reveal" style="margin-top:16px;">Three steps</h2>
     <ol class="steps reveal">
-      <li>Upload your CV and enter your email above.</li>
+      <li>Upload your CV and enter your first name, your email and the job you want above.</li>
       <li>Your CV is scored against the fixed 10-point checklist below — the same checklist for every CV.</li>
       <li>Your rating lands in your inbox: the score, one line per checklist point, your top 3 fixes, and the rewrite prompt.</li>
     </ol>
@@ -778,6 +781,16 @@
       return;
     }
     const btn = document.getElementById('cv-submit');
+    // First name and the job you want are required: without them
+    // nothing is sent. (The inputs carry `required` too, so the
+    // browser blocks an empty submit before this handler runs; this
+    // check is the message the visitor sees if that is bypassed.)
+    const firstName = String((document.getElementById('cv-first-name') || {}).value || '').trim();
+    const targetJob = String((document.getElementById('cv-target-job') || {}).value || '').trim();
+    if(!firstName || !targetJob){
+      status.textContent = 'Please enter your first name and the job you want.';
+      return;
+    }
     const token = cvForm.querySelector('[name="cf-turnstile-response"]');
     if(!token || !token.value){
       status.textContent = 'Please complete the quick human check and try again.';
