@@ -34,15 +34,18 @@
 // cv@medjayjobs.com via ZeptoMail -> record email + score + date in
 // D1 -> subscribe the email ONLY to the lists whose box was ticked
 // (Zoho Campaigns lists "MEDJAY Jobs" and "MEDJAY Courses", added via
-// the Campaigns API — see functions/_lib/zoho-campaigns.js).
+// the Campaigns API — see functions/_lib/zoho-campaigns.js) ->
+// record the subscriber in the "MEDJAY Subscribers" Google Sheet
+// on the same consent (see functions/_lib/subscribers-sheet.js).
 //
 // PRIVACY: the uploaded file, any cv_text and the CV text are never stored anywhere —
 // no D1, no KV, no logs. D1 keeps only email, score and date
 // (table cv_ratings, migrations/0006_cv_ratings.sql). The first name
 // and the two target fields are applicant context for the scoring
 // prompt and the result email only — they are never stored and never
-// logged either. The first name is passed to Zoho Campaigns only
-// when a newsletter box is ticked, so that list holds the name.
+// logged either. The first name is passed to Zoho Campaigns and to
+// the Subscribers Sheet only when a newsletter box is ticked, so
+// those lists hold the name.
 //
 // GUARDS: a cap on ratings per day across the site (env
 // RATE_CV_SITE_CAP, default 100), and 1 rating per email per
@@ -76,12 +79,20 @@
 //   RATE_CV_SITE_CAP — optional: max ratings per Dubai calendar day
 //                    across the site (resets at midnight Dubai time).
 //                    Defaults to 100 when unset or not a positive number.
+//   SUBSCRIBERS_SHEET_WEBHOOK_URL / SUBSCRIBERS_SHEET_TOKEN —
+//                    optional: the "MEDJAY Subscribers" Google Sheet
+//                    Apps Script web app and its shared secret. On
+//                    consent the subscriber is recorded in the Sheet
+//                    instantly (one row per person), so the count
+//                    is always visible. Without them, recording is
+//                    a silent no-op. See _lib/subscribers-sheet.js.
 //   TURNSTILE_SECRET_KEY — already set for the exam endpoints.
 // And migrations/0006_cv_ratings.sql must be run on D1 once.
 
 import { extractCvText, gateBrowserPdfText, cvFileKind, MAX_CV_BYTES, MAX_CV_TEXT_INPUT_CHARS } from '../_lib/cv-extract.js';
 import { scoreCv, sendResultEmail } from '../_lib/cv-rater.js';
 import { addToCampaignsList } from '../_lib/zoho-campaigns.js';
+import { recordSubscriber } from '../_lib/subscribers-sheet.js';
 import { verifyTurnstile } from '../_lib/turnstile.js';
 import { isProduction, logSkippedWrite } from '../_lib/env.js';
 import { PER_EMAIL_LIMIT, siteDailyCap, isValidEmail, countEmailRecent, countSiteToday } from '../_lib/rate-cv-limits.js';
@@ -291,6 +302,18 @@ async function handlePost(context, wantsJson) {
   if (consentCourses) {
     const ok = await addToCampaignsList(env, 'courses', email, firstName);
     if (!ok) console.log('[rate-cv] courses subscribe failed.');
+  }
+
+  // Instant Sheet record, on the same consent: one row per person
+  // in "MEDJAY Subscribers", so the count is always visible there.
+  // Independent of Zoho above, and a Sheet problem never fails a
+  // rating that has already been delivered.
+  if (consentNewsletter || consentCourses) {
+    const newsletter = consentNewsletter && consentCourses
+      ? 'Jobs + Courses'
+      : consentNewsletter ? 'Jobs' : 'Courses';
+    const ok = await recordSubscriber(env, { firstName, email, newsletter, job: targetJob });
+    if (!ok) console.log('[rate-cv] subscribers sheet record failed.');
   }
 
   return reply(wantsJson, true, 'Your rating is on its way to your email.', 200);

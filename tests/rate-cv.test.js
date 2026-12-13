@@ -17,6 +17,7 @@ import { onRequestGet as sitemap } from '../functions/sitemap.xml.js';
 import { extractCvText, parseToUnicodeCMap, textReadability } from '../functions/_lib/cv-extract.js';
 import { parseRating, RUBRIC, sendResultEmail, buildScoringPrompt, renderResultEmail } from '../functions/_lib/cv-rater.js';
 import { _resetZohoTokenCache, addToCampaignsList, getZohoAccessToken, resolveListKey } from '../functions/_lib/zoho-campaigns.js';
+import { recordSubscriber } from '../functions/_lib/subscribers-sheet.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -113,6 +114,9 @@ const RATING_JSON = JSON.stringify({
 //   campaignsStatus           — listsubscribe answers with this JSON "status" value
 //   campaignsThrows           — the listsubscribe fetch throws (network error)
 //   campaignsBody             — listsubscribe answers 200 with this raw body text (e.g. non-JSON)
+//   sheetStatus               — the Subscribers Sheet webhook answers with this HTTP status
+//   sheetBody                 — the webhook answers 200 with this JSON object
+//   sheetThrows               — the webhook fetch throws (network error)
 let mockBehavior = {};
 
 function mockFetchAll() {
@@ -157,6 +161,11 @@ function mockFetchAll() {
       if (mockBehavior.campaignsBody !== undefined) return new Response(mockBehavior.campaignsBody, { status: 200 });
       const status = mockBehavior.campaignsStatus ?? 'success';
       return new Response(JSON.stringify({ status, message: 'mock', code: status === 'success' ? '0' : '2501' }), { status: 200 });
+    }
+    if (u.startsWith('https://script.google.com/')) {
+      if (mockBehavior.sheetThrows) throw new Error('network down');
+      if (mockBehavior.sheetStatus) return new Response('sheet error', { status: mockBehavior.sheetStatus });
+      return new Response(JSON.stringify(mockBehavior.sheetBody ?? { ok: true, action: 'added' }), { status: 200 });
     }
     if (u.includes('api.brevo.com')) return new Response('{}', { status: 201 });
     throw new Error('unexpected fetch ' + u);
@@ -206,6 +215,8 @@ const brevoCalls = (path = '') => fx.calls.filter((c) => c.url.includes('api.bre
 const zohoTokenCalls = () => fx.calls.filter((c) => c.url.startsWith('https://accounts.zoho.com/oauth/v2/token'));
 const subscribeCalls = () => fx.calls.filter((c) => c.url.startsWith('https://campaigns.zoho.com/api/v1.1/json/listsubscribe'));
 const subscribedKeys = () => subscribeCalls().map((c) => new URL(c.url).searchParams.get('listkey'));
+const sheetCalls = () => fx.calls.filter((c) => c.url.startsWith('https://script.google.com/'));
+const withSheet = (env) => ({ ...env, SUBSCRIBERS_SHEET_WEBHOOK_URL: 'https://script.google.com/macros/s/test/exec', SUBSCRIBERS_SHEET_TOKEN: 'test-sheet-token' });
 const zeptoCalls = () => fx.calls.filter((c) => c.url.includes('cpaas.zoho.com'));
 const deepseekCalls = () => fx.calls.filter((c) => c.url.includes('api.deepseek.com/v1/chat/completions'));
 const groqCalls = () => fx.calls.filter((c) => c.url.includes('api.groq.com'));
@@ -702,6 +713,72 @@ test('addToCampaignsList: a first name goes into contactinfo as First Name; with
   assert.equal(await addToCampaignsList(s.env, 'jobs', 'a@example.com'), true);
   q = new URL(subscribeCalls()[0].url).searchParams;
   assert.deepEqual(JSON.parse(q.get('contactinfo')), { 'Contact Email': 'a@example.com' });
+});
+
+// ------------------------------------------- subscribers sheet record
+// On consent the subscriber is also recorded instantly in the
+// "MEDJAY Subscribers" Google Sheet (Apps Script webhook), one row
+// per person, so the count is always visible there.
+
+test('recordSubscriber: posts the record with the token; false on any failure, never throws', async () => {
+  const env = withSheet({});
+  assert.equal(await recordSubscriber(env, { firstName: 'Jane', email: 'jane@example.com', newsletter: 'Jobs', job: 'Retail Sales Associate' }), true);
+  assert.equal(sheetCalls().length, 1);
+  assert.equal(sheetCalls()[0].init.method, 'POST');
+  assert.deepEqual(sheetCalls()[0].body, {
+    token: 'test-sheet-token',
+    first_name: 'Jane',
+    email: 'jane@example.com',
+    newsletter: 'Jobs',
+    job: 'Retail Sales Associate',
+  });
+  mockBehavior = { sheetBody: { ok: false, error: 'bad token' } };
+  assert.equal(await recordSubscriber(env, { email: 'jane@example.com', newsletter: 'Jobs' }), false);
+  mockBehavior = { sheetStatus: 500 };
+  assert.equal(await recordSubscriber(env, { email: 'jane@example.com', newsletter: 'Jobs' }), false);
+  mockBehavior = { sheetThrows: true };
+  assert.equal(await recordSubscriber(env, { email: 'jane@example.com', newsletter: 'Jobs' }), false);
+  // Unconfigured (no webhook vars yet) is a silent no-op, no fetch.
+  fx.calls.length = 0;
+  mockBehavior = {};
+  assert.equal(await recordSubscriber({}, { email: 'jane@example.com', newsletter: 'Jobs' }), false);
+  assert.equal(sheetCalls().length, 0);
+});
+
+test('endpoint: consent records the subscriber in the Sheet instantly, with the right newsletter label', async () => {
+  for (const [fields, label] of [
+    [{ consent_newsletter: '1' }, 'Jobs'],
+    [{ consent_courses: '1' }, 'Courses'],
+    [{ consent_newsletter: '1', consent_courses: '1' }, 'Jobs + Courses'],
+  ]) {
+    fx.calls.length = 0;
+    const s = setupEnv();
+    const res = await post(baseFields(fields), withSheet(s.env));
+    assert.equal(res.status, 200, label);
+    assert.equal(sheetCalls().length, 1, label);
+    assert.equal(sheetCalls()[0].body.email, 'jane@example.com', label);
+    assert.equal(sheetCalls()[0].body.first_name, 'Jane', label);
+    assert.equal(sheetCalls()[0].body.newsletter, label, label);
+    assert.equal(sheetCalls()[0].body.job, 'Retail Sales Associate', label);
+  }
+  // No tick, no record.
+  fx.calls.length = 0;
+  const s = setupEnv();
+  const res = await post(baseFields(), withSheet(s.env));
+  assert.equal(res.status, 200);
+  assert.equal(sheetCalls().length, 0, 'no consent, no sheet record');
+});
+
+test('endpoint: a Sheet failure never fails a delivered rating', async () => {
+  for (const behavior of [{ sheetThrows: true }, { sheetStatus: 500 }, { sheetBody: { ok: false } }]) {
+    fx.calls.length = 0;
+    mockBehavior = behavior;
+    const s = setupEnv();
+    const res = await post(baseFields({ consent_newsletter: '1' }), withSheet(s.env));
+    assert.equal(res.status, 200, JSON.stringify(behavior));
+    assert.equal(zeptoCalls().length, 1, 'rating email still sent');
+    assert.equal(s.DB.raw.prepare('SELECT COUNT(*) n FROM cv_ratings').get().n, 1, 'rating still recorded');
+  }
 });
 
 test('endpoint: DOCX upload works end to end', async () => {
