@@ -285,7 +285,7 @@ export function renderResultEmail(rating, { newsletter = false, target = null } 
     ${fixes}
     <h3 style="margin:20px 0 10px;">Rewrite it with any AI assistant</h3>
     <p>Copy the prompt below, paste it into ChatGPT, Claude or Gemini, and add your CV text under it:</p>
-    <blockquote style="margin:0; padding:14px 16px; background:#f4f1e8; border-left:3px solid #c9a24b; white-space:pre-wrap;">${escapeHtml(rating.rewritePrompt)}</blockquote>
+    <blockquote style="margin:0; padding:14px 16px; background:#F2ECE0; border-left:3px solid #946A2A; white-space:pre-wrap;">${escapeHtml(rating.rewritePrompt)}</blockquote>
     ${welcome}
     ${tipHtml}
     <p>If you don't see it, check your spam folder — and mark the email as safe so future ratings reach you.</p>

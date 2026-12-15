@@ -163,13 +163,14 @@ function reply(isJson, course, ok, message, status) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/assets/tokens.css">
 <title>${ok ? 'Thanks' : 'Please try again'} | MEDJAY</title>
 </head>
-<body style="margin:0; background:#0a1428; color:#f7f4ec; font-family:Inter, system-ui, sans-serif;">
+<body style="margin:0; background:var(--bg); color:var(--ink); font-family:Inter, system-ui, sans-serif;">
 <main style="max-width:560px; margin:0 auto; padding:64px 20px;">
 <h1 style="font-family:Georgia, serif; font-size:30px; margin:0 0 16px;">${escapeHtml(message)}</h1>
-<p style="color:#b7bccb;">Your downloads are still on the course page.</p>
-<p><a href="${back}" style="color:#e8c572;">Back to your downloads</a></p>
+<p style="color:var(--ink-dim);">Your downloads are still on the course page.</p>
+<p><a href="${back}" style="color:var(--accent-bright);">Back to your downloads</a></p>
 </main>
 </body>
 </html>`;
