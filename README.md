@@ -1,5 +1,16 @@
 # MEDJAY
 
+## Colours (one file)
+
+All English-site colours live in `assets/tokens.css` (oxblood / ivory /
+deep antique gold foil, plus the light/dark theme scopes and the shared
+foil button and heading utilities). Pages and Function templates link it
+and define no palette variables of their own; a colour change means
+editing that file only (`tests/identity-tokens.test.js` guards this).
+Reading pages are ivory-first via `<html lang="en" data-theme="light">`.
+The Arabic site (`ar/`, `functions/ar/`) is frozen on its own palette and
+does not use `tokens.css`.
+
 ## SEO build (no site build step)
 
 Cloudflare Pages serves this repo as is. Two scripts keep the static
