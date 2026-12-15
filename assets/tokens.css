@@ -1,0 +1,159 @@
+/* ==========================================================================
+   MEDJAY design tokens: the ONE colour file for the English site.
+   Identity: oxblood / ivory / deep antique gold foil (locked 15 Dec 2026).
+
+   A future colour change = edit this file only. Pages and Function
+   templates link it before their own <style> and no longer define any
+   palette variable themselves (tests/identity-tokens.test.js enforces
+   that). The Arabic site (ar/, functions/ar/) does NOT use this file:
+   it is frozen on its own inline navy/gold palette.
+
+   Layers:
+   1. Brand constants (--mj-*): fixed colours, never re-themed.
+   2. Role slots (--bg, --ink, --accent ...): what page CSS uses. Their
+      values switch with the theme scope (dark = oxblood surface,
+      light = ivory surface). Pages only ever reference roles.
+   3. Theme scopes + section alternation (dark-first vs ivory-first).
+   4. Shared utilities: foil button, foil heading, wordmark, labels.
+   ========================================================================== */
+
+/* ---------- 1. Brand constants ---------- */
+:root{
+  --mj-oxblood:#4A1218;      --mj-oxblood-rgb:74,18,24;
+  /* Surface steps for cards/panels on oxblood. One and two steps lighter;
+     #5F2029 (not #66242E) keeps flat gold small text at 4.68:1 (AA). */
+  --mj-oxblood-2:#571B23;
+  --mj-oxblood-3:#5F2029;
+  --mj-shade-rgb:31,7,10;    /* deepest oxblood, modal scrims only */
+  --mj-ivory:#F2ECE0;        --mj-ivory-rgb:242,236,224;
+  /* Warm dim text on oxblood: 8.02:1 (same hierarchy as the retired cool grey, 7.96:1 on navy) */
+  --mj-ivory-dim:#C9BBA8;
+  --mj-paper:#FBF8F2;        /* white-ish card on ivory */
+  --mj-white:#FFFFFF;
+  --mj-sand:#C9BFAE;         /* kept: already warm; oxblood on sand 8.3:1 */
+  --mj-gold:#C49A4A;         --mj-gold-rgb:196,154,74;   /* flat antique, 5.8:1 on oxblood */
+  --mj-gold-bright:#D9B36A;  --mj-gold-bright-rgb:217,179,106;
+  --mj-gold-deep:#946A2A;    /* darkest foil stop; 4.1:1 border on ivory */
+  --mj-bronze:#7A5520;       --mj-bronze-rgb:122,85,32;  /* small text/icons on ivory, 5.67:1 */
+  --mj-ink-dim-light:#6B4A44;/* dim text on ivory, 6.64:1 */
+  --mj-foil:linear-gradient(135deg, #EAD08A 0%, #C49A4A 30%, #946A2A 55%, #D9B36A 78%, #F0DCA0 100%);
+}
+
+/* ---------- 2 + 3. Role slots per theme scope ----------
+   Dark scope: the default (selling pages), every footer, explicit
+   [data-theme="dark"], and the even-numbered sections of an ivory-first
+   page (sections alternate). */
+:root,
+[data-theme="dark"],
+[data-theme="light"] main > section:nth-of-type(even),
+footer,
+.payhip-modal{
+  --bg:var(--mj-oxblood);        --bg-rgb:var(--mj-oxblood-rgb);
+  --bg-2:var(--mj-oxblood-2);
+  --bg-3:var(--mj-oxblood-3);
+  --ink:var(--mj-ivory);         --ink-rgb:var(--mj-ivory-rgb);
+  --ink-dim:var(--mj-ivory-dim);
+  --ink-soft:var(--mj-sand);
+  --accent:var(--mj-gold);       --accent-rgb:var(--mj-gold-rgb);
+  --accent-bright:var(--mj-gold-bright); --accent-bright-rgb:var(--mj-gold-bright-rgb);
+  --accent-fill:var(--mj-gold);          /* flat gold label fill */
+  --accent-fill-hover:var(--mj-gold-bright);
+  --on-fill:var(--mj-oxblood);           /* text on gold/sand fills */
+  --sand-fill:var(--mj-sand);
+  --line:rgba(var(--mj-ivory-rgb),0.13);
+  --focus-ring:var(--mj-ivory);
+  --foil-btn-border:transparent;
+  --foil-text-bg:var(--mj-foil);         /* gradient text allowed on oxblood */
+  --foil-text-fill:transparent;
+}
+
+/* Light (ivory) scope: reading pages (<html data-theme="light">), the
+   even-numbered sections of a dark-first page, and the main reading
+   column of an ivory-first page (lesson / article body stay ivory even
+   when the alternation would make them oxblood). */
+[data-theme="light"],
+:root:not([data-theme="light"]) main > section:nth-of-type(even),
+[data-theme="light"] main > section:is(#lesson, #article-body){
+  --bg:var(--mj-ivory);          --bg-rgb:var(--mj-ivory-rgb);
+  --bg-2:var(--mj-white);
+  --bg-3:var(--mj-paper);
+  --ink:var(--mj-oxblood);       --ink-rgb:var(--mj-oxblood-rgb);
+  --ink-dim:var(--mj-ink-dim-light);
+  --ink-soft:var(--mj-ink-dim-light);
+  --accent:var(--mj-bronze);     --accent-rgb:var(--mj-bronze-rgb);
+  --accent-bright:var(--mj-oxblood); --accent-bright-rgb:var(--mj-oxblood-rgb);
+  --accent-fill:var(--mj-gold);
+  --accent-fill-hover:var(--mj-gold-bright);
+  --on-fill:var(--mj-oxblood);
+  --sand-fill:var(--mj-white);   /* "white cards" on ivory */
+  --line:rgba(var(--mj-oxblood-rgb),0.14);
+  --focus-ring:var(--mj-oxblood);
+  --foil-btn-border:var(--mj-gold-deep);
+  --foil-text-bg:none;           /* never gradient text on ivory */
+  --foil-text-fill:var(--mj-oxblood);
+}
+
+/* A re-scoped block paints its own surface. Footer is always oxblood. */
+[data-theme],
+main > section:nth-of-type(even),
+[data-theme="light"] main > section:is(#lesson, #article-body),
+footer{
+  background-color:var(--bg);
+  color:var(--ink);
+}
+
+/* ---------- 4. Shared utilities ---------- */
+
+/* Foil button: oxblood text >=19px bold on the deep antique foil.
+   Hover only lightens; active presses without darkening. On ivory it
+   gets a 1px #946A2A border (4.1:1). */
+.btn-primary,
+.mj-btn-foil{
+  display:inline-block;
+  line-height:1.2;
+  background:var(--mj-foil);
+  color:var(--mj-oxblood);
+  font-size:19px;
+  font-weight:700;
+  border:1px solid var(--foil-btn-border);
+  transition:filter .2s, transform .2s;
+}
+.btn-primary:hover,
+.mj-btn-foil:hover{filter:brightness(1.06); transform:translateY(-1px);}
+.btn-primary:active,
+.mj-btn-foil:active{filter:none; transform:translateY(1px);}
+.btn-primary:focus-visible,
+.mj-btn-foil:focus-visible{outline:2px solid var(--focus-ring); outline-offset:3px;}
+
+/* Ghost buttons are inline <a> in page markup; without inline-block
+   their vertical padding overlaps the next line when they wrap on
+   narrow screens (seen on program pages, 15 Dec 2026). */
+.btn-ghost{display:inline-block; line-height:1.2;}
+#contact-cta .btn-primary,
+#contact-cta .btn-ghost{margin:0 12px 12px 0;}
+
+/* Labels under 19px: flat gold fill, oxblood text (5.8:1). */
+.mj-label{background:var(--accent-fill); color:var(--on-fill);}
+.mj-label:hover{background:var(--accent-fill-hover);}
+
+/* Foil heading: oxblood scopes only, >=28px, weight >=600 below 40px.
+   On ivory it falls back to flat oxblood automatically (role slots). */
+.mj-foil-text,
+.brandmark span{color:var(--mj-gold);}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .mj-foil-text,
+  .brandmark span{
+    background:var(--foil-text-bg);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:var(--foil-text-fill);
+  }
+}
+[data-theme="light"] .brandmark span{color:var(--mj-oxblood);}
+[data-theme="light"] footer .brandmark span{color:var(--mj-gold);}
+@media (forced-colors: active){
+  .mj-foil-text,
+  .brandmark span{background:none; -webkit-text-fill-color:currentColor; color:CanvasText;}
+  .btn-primary,
+  .mj-btn-foil{background:ButtonFace; color:ButtonText; border:1px solid ButtonText;}
+}

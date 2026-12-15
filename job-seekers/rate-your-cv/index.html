@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rate Your CV — Free CV Score by Email | MEDJAY</title>
 <meta name="description" content="Upload your CV and get a free score out of 10 against a fixed 10-point checklist, your top 3 fixes, and a ready-to-paste AI prompt to rewrite it — delivered to your email.">
 <link rel="canonical" href="https://medjay.pro/job-seekers/rate-your-cv/">
-<meta name="theme-color" content="#0a1428">
+<meta name="theme-color" content="#4A1218">
 <meta name="robots" content="index, follow">
 <meta name="author" content="Steven Saad">
 
@@ -36,6 +36,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 
+<link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <script type="application/ld+json">
@@ -121,15 +122,6 @@
 </script>
 <style>
   :root{
-    --navy: #0a1428;
-    --navy-2: #101d34;
-    --navy-3: #16233d;
-    --white: #f7f4ec;
-    --white-dim: #b7bccb;
-    --gold: #c9a24b;
-    --gold-bright: #e8c572;
-    --sand: #c9bfae;
-    --line: rgba(247,244,236,0.13);
     --maxw: 1120px;
   }
   *{box-sizing:border-box;}
@@ -140,8 +132,8 @@
   }
   body{
     margin:0;
-    background:var(--navy);
-    color:var(--white);
+    background:var(--bg);
+    color:var(--ink);
     font-family:'Inter', sans-serif;
     font-size:16px;
     line-height:1.6;
@@ -151,7 +143,7 @@
     font-family:'Fraunces', serif;
     font-weight:600;
     margin:0;
-    color:var(--white);
+    color:var(--ink);
     letter-spacing:-0.01em;
   }
   a{color:inherit;}
@@ -160,7 +152,7 @@
     font-size:12px;
     letter-spacing:0.18em;
     text-transform:uppercase;
-    color:var(--gold);
+    color:var(--accent);
   }
   .wrap{
     max-width:var(--maxw);
@@ -168,7 +160,7 @@
     padding:0 28px;
   }
   a:focus-visible, button:focus-visible{
-    outline:2px solid var(--gold-bright);
+    outline:2px solid var(--accent-bright);
     outline-offset:3px;
   }
   section{padding:78px 0;}
@@ -186,8 +178,8 @@
     top:-3px; left:0;
     width:7px; height:7px;
     border-radius:50%;
-    background:var(--gold-bright);
-    box-shadow:0 0 8px rgba(232,197,114,0.6);
+    background:var(--accent-fill-hover);
+    box-shadow:0 0 8px rgba(var(--accent-bright-rgb),0.6);
     animation:patrol 10s linear infinite;
   }
   @keyframes patrol{
@@ -199,7 +191,7 @@
   /* ---------- Nav ---------- */
   header{
     position:sticky; top:0; z-index:40;
-    background:rgba(10,20,40,0.9);
+    background:rgba(var(--bg-rgb),0.9);
     backdrop-filter:blur(8px);
     border-bottom:1px solid var(--line);
   }
@@ -222,7 +214,6 @@
     font-weight:700;
     font-size:19px;
     letter-spacing:0.08em;
-    color:var(--white);
   }
   .navlinks{
     display:flex;
@@ -248,22 +239,22 @@
   .navlinks a{
     text-decoration:none;
     font-size:14px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     transition:color .2s;
   }
-  .navlinks a:hover{color:var(--white);}
+  .navlinks a:hover{color:var(--ink);}
   .nav-cta{
     font-size:14px;
     text-decoration:none;
-    background:var(--gold);
-    color:var(--navy);
+    background:var(--accent-fill);
+    color:var(--on-fill);
     font-weight:600;
     padding:10px 18px;
     border-radius:2px;
     transition:background .2s;
     white-space:nowrap;
   }
-  .nav-cta:hover{background:var(--gold-bright);}
+  .nav-cta:hover{background:var(--accent-fill-hover);}
 
   /* ---------- Hero ---------- */
   .hero{
@@ -276,7 +267,7 @@
     position:absolute;
     right:-12%; top:-25%;
     width:600px; height:600px;
-    background:radial-gradient(circle, rgba(201,162,75,0.10), transparent 68%);
+    background:radial-gradient(circle, rgba(var(--accent-rgb),0.10), transparent 68%);
     pointer-events:none;
   }
   .hero .eyebrow{margin-bottom:22px; display:block;}
@@ -288,7 +279,7 @@
   .hero p.lede{
     max-width:560px;
     font-size:18px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin:26px 0 0;
   }
 
@@ -305,21 +296,21 @@
     text-decoration:none;
     transition:border-color .2s;
   }
-  .article-card:hover{border-color:var(--gold);}
+  .article-card:hover{border-color:var(--accent);}
   .article-card .article-date{
     font-family:'IBM Plex Mono', monospace;
     font-size:11.5px; letter-spacing:0.08em; text-transform:uppercase;
-    color:var(--gold); margin-bottom:14px; display:block;
+    color:var(--accent); margin-bottom:14px; display:block;
   }
-  .article-card h3{font-size:22px; margin-bottom:10px; color:var(--white);}
-  .article-card p{color:var(--white-dim); font-size:15px; line-height:1.6; margin:0; flex-grow:1;}
+  .article-card h3{font-size:22px; margin-bottom:10px; color:var(--ink);}
+  .article-card p{color:var(--ink-dim); font-size:15px; line-height:1.6; margin:0; flex-grow:1;}
   .article-card .read-more{
     margin-top:18px;
     font-family:'IBM Plex Mono', monospace;
-    font-size:12.5px; color:var(--gold-bright); letter-spacing:0.05em;
+    font-size:12.5px; color:var(--accent-bright); letter-spacing:0.05em;
   }
   .articles-empty, .articles-loading{
-    color:var(--white-dim); font-size:15.5px;
+    color:var(--ink-dim); font-size:15.5px;
   }
 
   /* ---------- Footer ---------- */
@@ -334,19 +325,19 @@
   .footer-col h4{
     font-family:'IBM Plex Mono', monospace;
     font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
-    color:var(--gold); margin-bottom:12px;
+    color:var(--accent); margin-bottom:12px;
   }
   .footer-col a, .footer-col p{
     display:block;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     text-decoration:none;
     font-size:14px;
     margin-bottom:8px;
   }
-  .footer-col a:hover{color:var(--white);}
+  .footer-col a:hover{color:var(--ink);}
   .footer-bottom{
     font-size:12.5px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
   }
 
@@ -366,49 +357,49 @@
   }
   .cv-form input[type="file"], .cv-form input[type="email"], .cv-form input[type="text"]{
     width:100%; padding:13px 14px; border-radius:2px;
-    border:1px solid var(--line); background:var(--navy-2); color:var(--white);
+    border:1px solid var(--line); background:var(--bg-2); color:var(--ink);
     font-family:'Inter', sans-serif; font-size:15.5px;
   }
-  .cv-form label.field-label .opt{font-weight:400; color:var(--white-dim); font-size:13.5px;}
-  .cv-form .field-note{color:var(--white-dim); font-size:13.5px; margin:6px 0 0;}
+  .cv-form label.field-label .opt{font-weight:400; color:var(--ink-dim); font-size:13.5px;}
+  .cv-form .field-note{color:var(--ink-dim); font-size:13.5px; margin:6px 0 0;}
   .cv-form .consent{
     display:flex; gap:10px; align-items:flex-start;
-    margin:16px 0 0; font-size:14.5px; color:var(--white-dim); cursor:pointer;
+    margin:16px 0 0; font-size:14.5px; color:var(--ink-dim); cursor:pointer;
   }
-  .cv-form .consent input{margin-top:4px; accent-color:var(--gold); width:17px; height:17px; flex:none;}
+  .cv-form .consent input{margin-top:4px; accent-color:var(--accent); width:17px; height:17px; flex:none;}
   .cv-form .cf-turnstile{margin:22px 0 4px;}
   .cv-form button{
     margin-top:18px; font-size:15.5px; cursor:pointer;
-    background:var(--gold); color:var(--navy); font-weight:600;
-    padding:13px 26px; border:1px solid var(--gold); border-radius:2px;
+    background:var(--accent-fill); color:var(--on-fill); font-weight:600;
+    padding:13px 26px; border:1px solid var(--accent-fill); border-radius:2px;
     font-family:'Inter', sans-serif; transition:background .2s;
   }
-  .cv-form button:hover{background:var(--gold-bright);}
+  .cv-form button:hover{background:var(--accent-fill-hover);}
   .cv-form button[disabled]{opacity:.6; cursor:wait;}
   .cv-form button.is-closed{cursor:not-allowed;}
   .cv-quota{
-    margin:0 0 4px; padding:14px 18px; border:1px solid var(--line); border-left:3px solid var(--gold);
-    border-radius:2px; background:var(--navy-2); font-size:15px; color:var(--white);
+    margin:0 0 4px; padding:14px 18px; border:1px solid var(--line); border-left:3px solid var(--accent);
+    border-radius:2px; background:var(--bg-2); font-size:15px; color:var(--ink);
   }
-  .cv-quota strong{color:var(--gold-bright);}
-  .cv-quota.is-out{border-left-color:var(--gold-bright);}
-  .cv-quota .quota-note{display:block; margin-top:4px; color:var(--white-dim); font-size:13px;}
-  .cv-form .cv-email-quota{color:var(--gold-bright);}
-  .cv-status{margin:16px 0 0; font-size:15px; color:var(--gold-bright); min-height:1.5em;}
+  .cv-quota strong{color:var(--accent-bright);}
+  .cv-quota.is-out{border-left-color:var(--accent-bright);}
+  .cv-quota .quota-note{display:block; margin-top:4px; color:var(--ink-dim); font-size:13px;}
+  .cv-form .cv-email-quota{color:var(--accent-bright);}
+  .cv-status{margin:16px 0 0; font-size:15px; color:var(--accent-bright); min-height:1.5em;}
   .privacy-note{
     margin-top:26px; border:1px solid var(--line); border-radius:4px;
-    padding:20px 22px; color:var(--white-dim); font-size:14.5px; max-width:640px;
+    padding:20px 22px; color:var(--ink-dim); font-size:14.5px; max-width:640px;
   }
-  .privacy-note strong{color:var(--white);}
+  .privacy-note strong{color:var(--ink);}
   .checklist{margin:22px 0 0; padding:0; list-style:none; max-width:640px;}
   .checklist li{
-    padding:9px 0 9px 30px; position:relative; color:var(--white-dim);
+    padding:9px 0 9px 30px; position:relative; color:var(--ink-dim);
     border-bottom:1px solid var(--line); font-size:15.5px;
   }
   .checklist li::before{
-    content:"—"; position:absolute; left:2px; color:var(--gold);
+    content:"—"; position:absolute; left:2px; color:var(--accent);
   }
-  .steps{margin:22px 0 0; padding-left:20px; color:var(--white-dim); max-width:640px;}
+  .steps{margin:22px 0 0; padding-left:20px; color:var(--ink-dim); max-width:640px;}
   .steps li{margin-bottom:8px; font-size:15.5px;}
 
   /* accessibility: skip link */
@@ -416,8 +407,8 @@
     position:absolute;
     left:-9999px;
     top:0;
-    background:var(--gold);
-    color:var(--navy);
+    background:var(--accent-fill);
+    color:var(--on-fill);
     font-family:'Inter', sans-serif;
     font-weight:600;
     font-size:14px;
@@ -438,7 +429,7 @@
 <header>
   <nav class="wrap" aria-label="Primary">
     <a href="/" class="brandmark" aria-label="MEDJAY — home">
-      <img src="/assets/medjay-mark-nav.png" alt="" width="48" height="42" fetchpriority="high">
+      <img src="/assets/medjay-mark.png" alt="" width="45" height="36" fetchpriority="high">
       <span>MEDJAY</span>
     </a>
     <ul class="navlinks">

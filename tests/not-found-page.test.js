@@ -54,5 +54,5 @@ test('404.html content: heading, one line, and three links', () => {
 test('root index.html has no relative src or href (works when served at any URL depth)', () => {
   const html = readFileSync(INDEX, 'utf8');
   assert.deepEqual(relativeRefs(html), [], 'relative src/href found in index.html');
-  assert.ok(html.includes('<img src="/assets/medjay-mark-nav.png"'), 'logo uses the absolute path');
+  assert.ok(html.includes('<img src="/assets/medjay-mark.png"'), 'logo uses the absolute path');
 });

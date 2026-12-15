@@ -4,8 +4,8 @@
   "description": "Sales psychology, applied.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a1428",
-  "theme_color": "#0a1428",
+  "background_color": "#4A1218",
+  "theme_color": "#4A1218",
   "icons": [
     {
       "src": "/assets/icon-192.png",
