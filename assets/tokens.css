@@ -1,12 +1,12 @@
 /* ==========================================================================
-   MEDJAY design tokens: the ONE colour file for the English site.
+   MEDJAY design tokens: the ONE colour file for the whole site.
    Identity: oxblood / ivory / deep antique gold foil (locked 15 Dec 2026).
 
    A future colour change = edit this file only. Pages and Function
    templates link it before their own <style> and no longer define any
    palette variable themselves (tests/identity-tokens.test.js enforces
-   that). The Arabic site (ar/, functions/ar/) does NOT use this file:
-   it is frozen on its own inline navy/gold palette.
+   that). The Arabic site (ar/) links it the same way since 16 Dec 2026
+   (tests/arabic-pages.test.js enforces that for the Arabic scope).
 
    Layers:
    1. Brand constants (--mj-*): fixed colours, never re-themed.

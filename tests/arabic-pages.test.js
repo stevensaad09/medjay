@@ -23,8 +23,13 @@
 // The CV rater is English-only: the Arabic hub says so before its link.
 // No download list exists on any day page (the free day PDFs belong to
 // Phase 5), so no English-PDF label was invented for them.
-// Pure Egyptian, current colours only (Navy + Gold), Rule 1 terms stay
-// in English and are explained, never literally translated. No PDF work.
+// Pure Egyptian, Rule 1 terms stay in English and are explained, never
+// literally translated. No PDF work.
+// Identity (Steven, 16 Dec 2026): the Arabic site carries the same
+// oxblood / ivory / deep antique gold identity as the English site. It
+// links the shared /assets/tokens.css, defines no palette of its own and
+// mirrors each English twin's dark-first / ivory-first split (enforced
+// below and in tests/identity-tokens.test.js).
 // Sales pages carry the honesty notice before the first buy button.
 // The العربية toggle is live on English pages since launch (Steven,
 // 9 Dec 2026): every English twin carries the toggle to its Arabic twin.
@@ -189,7 +194,7 @@ for (const p of AR) {
   test(`arabic page exists with rtl head: ${p.file}`, () => {
     assert.ok(existsSync(join(ROOT, p.file)), `${p.file} exists`);
     const h = read(p.file);
-    assert.ok(h.includes('<html lang="ar" dir="rtl">'), 'lang="ar" dir="rtl"');
+    assert.match(h, /<html lang="ar" dir="rtl"( data-theme="light")?>/, 'lang="ar" dir="rtl"');
     assert.ok(h.includes(`<link rel="canonical" href="${p.url}">`), 'canonical is the Arabic URL');
     assert.ok(h.includes(`<meta property="og:url" content="${p.url}">`), 'og:url is the Arabic URL');
     assert.ok(h.includes('<meta property="og:locale" content="ar_EG">'), 'og:locale ar_EG');
@@ -388,7 +393,7 @@ test('First Customer day pages keep the English structure (Dec 2026 audit, fix/a
   }
 });
 
-test('Arabic font is self-hosted and the RTL sheet keeps the current colours', () => {
+test('Arabic font is self-hosted and the RTL sheet uses the shared identity roles', () => {
   // The 8 woff2 files cannot ride the push-files flow (UTF-8 text only),
   // so this commit carries the identical font bytes as data URIs in
   // arabic-fonts.css, loaded only by /ar/ pages. Follow-up: commit the
@@ -402,8 +407,12 @@ test('Arabic font is self-hosted and the RTL sheet keeps the current colours', (
   }
   assert.ok(!existsSync(join(ROOT, 'assets/fonts/ibmplexsansarabic-400-arabic.woff2')), 'no binary woff2 in this commit (see note above)');
   const ar = read('assets/arabic.css');
-  assert.ok(!/#4A1218|#F2ECE0|oxblood|ivory/i.test(ar), 'no new oxblood/ivory colours');
-  assert.ok(ar.includes('var(--gold)'), 'reuses the live gold variable');
+  // Colours come only from tokens.css role variables: no literal colour,
+  // no retired navy/gold variable, no palette definition of its own.
+  assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(/i.test(ar), 'no literal colours in arabic.css');
+  assert.ok(!/var\(--(navy|white|gold|sand)\b/.test(ar), 'no retired navy/gold variables');
+  assert.ok(!/--[a-z0-9-]+\s*:/.test(ar), 'arabic.css defines no custom properties');
+  for (const role of ['var(--accent)', 'var(--ink)', 'var(--ink-dim)']) assert.ok(ar.includes(role), `uses ${role}`);
 });
 
 test('sitemap lists both Arabic pages with lastmod and hreflang alternates', async () => {
@@ -437,11 +446,11 @@ test('Blank-screen fix (Dec 2026): hero visible on first paint, skip link cannot
   }
   // Hero content carries no .reveal class: visible on first paint.
   const home = read('ar/index.html');
-  for (const el of ['<p class="tagline-small">', '<span class="eyebrow">', '<h1>', '<p class="lede">', '<div class="trust-line">']) {
+  for (const el of ['<p class="tagline-small">', '<span class="eyebrow">', '<h1 class="mj-foil-text">', '<p class="lede">', '<div class="trust-line">']) {
     assert.ok(home.includes(el), `hero element visible without reveal: ${el}`);
   }
   assert.ok(!home.includes('<p class="tagline-small reveal">'), 'hero tagline has no reveal class');
-  assert.ok(!home.includes('<h1 class="reveal">'), 'hero h1 has no reveal class');
+  assert.ok(!/<h1 class="[^"]*\breveal\b/.test(home), 'hero h1 has no reveal class');
   // Info page: its only content blocks carry no .reveal class.
   const info = read('ar/info/stevensaad/index.html');
   assert.ok(info.includes('<div class="founder-copy">'), 'founder copy visible without reveal');
@@ -482,7 +491,7 @@ for (const p of AR_ARTICLES) {
   test(`arabic article exists with rtl head: ${p.file}`, () => {
     assert.ok(existsSync(join(ROOT, p.file)), `${p.file} exists`);
     const h = read(p.file);
-    assert.ok(h.includes('<html lang="ar" dir="rtl">'), 'lang="ar" dir="rtl"');
+    assert.match(h, /<html lang="ar" dir="rtl"( data-theme="light")?>/, 'lang="ar" dir="rtl"');
     assert.ok(h.includes(`<link rel="canonical" href="${p.url}">`), 'canonical is the Arabic URL');
     assert.ok(h.includes(`<meta property="og:url" content="${p.url}">`), 'og:url is the Arabic URL');
     assert.ok(h.includes('<meta property="og:locale" content="ar_EG">'), 'og:locale ar_EG');
@@ -644,4 +653,76 @@ test('sitemap lists the 76 Phase 5 Arabic course pages with hreflang alternates'
     assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="en" href="${p.enUrl}" />`), 'hreflang en');
     assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="ar" href="${p.url}" />`), 'hreflang ar');
   }
+});
+
+// ---- Identity (Steven, 16 Dec 2026): oxblood / ivory / deep antique gold ----
+// Same strength as tests/identity-tokens.test.js, for the Arabic scope:
+// every Arabic page links the shared tokens.css before its own <style>,
+// defines no palette, keeps no retired navy/gold colour, uses the new
+// mark and theme-color, and mirrors its English twin's layout split.
+
+const ID_TOKENS_LINK = '<link rel="stylesheet" href="/assets/tokens.css">';
+const ID_OLD = /#(0a1428|101d34|16233d|c9a24b|e8c572|f7f4ec|b7bccb|d2aa5c|e3c478|14100a|16264a)\b|rgba\(\s*(10\s*,\s*20\s*,\s*40|201\s*,\s*162\s*,\s*75|232\s*,\s*197\s*,\s*114|247\s*,\s*244\s*,\s*236|210\s*,\s*170\s*,\s*92|5\s*,\s*10\s*,\s*24)\s*,/i;
+const ID_OLD_VAR = /var\(--(navy(-2|-3)?|white(-dim)?|gold(-bright)?|sand)\s*[,)]/;
+const ID_PALETTE_DEF = /--(navy(-2|-3)?|white(-dim)?|gold(-bright)?|sand|line|bg(-2|-3|-rgb)?|ink(-dim|-soft|-rgb)?|accent(-bright|-fill|-fill-hover|-rgb|-bright-rgb)?|on-fill|sand-fill|focus-ring|mj-[a-z0-9-]+)\s*:/;
+const ALL_AR = [...AR, ...AR_ARTICLES];
+const isIvoryFirst = (f) => /^ar\/courses\/[a-z0-9-]+-essentials\//.test(f) || /^ar\/(job-seekers|articles|founders)\//.test(f);
+
+test('Identity: every Arabic page links tokens.css first, defines no palette and keeps no navy/gold', () => {
+  for (const p of ALL_AR) {
+    const h = read(p.file);
+    const link = h.indexOf(ID_TOKENS_LINK);
+    assert.ok(link > -1, `${p.file}: links tokens.css`);
+    const style = h.indexOf('<style');
+    if (style > -1) assert.ok(link < style, `${p.file}: tokens.css comes before the inline <style>`);
+    const def = h.match(ID_PALETTE_DEF);
+    assert.ok(!def, `${p.file}: defines ${def && def[0]} (palette lives in assets/tokens.css only)`);
+    const old = h.match(ID_OLD);
+    assert.ok(!old, `${p.file}: retired colour ${old && old[0]}`);
+    const oldVar = h.match(ID_OLD_VAR);
+    assert.ok(!oldVar, `${p.file}: retired variable ${oldVar && oldVar[0]}`);
+  }
+});
+
+test('Identity: Arabic theme-color is oxblood and the header uses the new mark', () => {
+  for (const p of ALL_AR) {
+    const h = read(p.file);
+    assert.ok(h.includes('<meta name="theme-color" content="#4A1218">'), `${p.file}: theme-color #4A1218`);
+    assert.ok(h.includes('<img src="/assets/medjay-mark.png" alt="" width="45" height="36" fetchpriority="high">'), `${p.file}: new mark`);
+    assert.ok(!h.includes('medjay-mark-nav.png'), `${p.file}: old navy-era mark gone`);
+  }
+});
+
+test('Identity: Arabic reading pages are ivory-first, selling pages dark-first, same as the English twin', () => {
+  for (const p of ALL_AR) {
+    const h = read(p.file);
+    const light = /<html lang="ar" dir="rtl" data-theme="light">/.test(h);
+    assert.equal(light, isIvoryFirst(p.file), `${p.file}: ${isIvoryFirst(p.file) ? 'ivory-first' : 'dark-first'}`);
+    if (p.en) {
+      const enLight = /<html lang="en" data-theme="light">/.test(read(p.en));
+      assert.equal(light, enLight, `${p.file}: same layout split as ${p.en}`);
+    }
+  }
+  // Articles mirror the English article renderer (ivory-first).
+  assert.ok(read('functions/articles/[slug].js').includes('<html lang="en" data-theme="light">'));
+});
+
+test('Identity: gold-gradient headline only where the English twin has one, and only on dark-first pages', () => {
+  for (const p of ALL_AR) {
+    const h = read(p.file);
+    const foil = h.includes('mj-foil-text');
+    if (foil) assert.ok(!isIvoryFirst(p.file), `${p.file}: no gradient text on an ivory-first page`);
+    if (p.en) assert.equal(foil, read(p.en).includes('mj-foil-text'), `${p.file}: foil headline matches ${p.en}`);
+  }
+});
+
+test('Identity: the 7 Arabic OG images exist at their unchanged URLs', () => {
+  for (const key of ['advanced', 'courses', 'programs', 'articles', 'founders', 'job-seekers', 'home']) {
+    const f = `assets/og/${key}-ar.jpg`;
+    assert.ok(existsSync(join(ROOT, f)), `${f} exists`);
+    const b = readFileSync(join(ROOT, f));
+    assert.ok(b[0] === 0xff && b[1] === 0xd8, `${f} is a JPEG`);
+  }
+  const og = read('tools/og-images.mjs');
+  assert.ok(/LANGS = LANG_ARG \? \[LANG_ARG\.slice\(7\)\] : \['en', 'ar'\]/.test(og), 'generator writes both languages by default');
 });
