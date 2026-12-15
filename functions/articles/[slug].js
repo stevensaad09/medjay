@@ -217,7 +217,7 @@ ${renderRelated(related, article)}
         <div class="cf-turnstile" data-sitekey="${TURNSTILE_SITE_KEY}"></div>
       </div>
       <button type="submit" class="btn-primary">Post Comment</button>
-      <p class="comment-consent" style="font-size:13px; color:var(--white-dim); line-height:1.55; margin:12px 0 0; max-width:480px;">Your name, rating and comment will be shown publicly. <a href="/privacy/" style="color:var(--gold-bright);">Privacy Policy</a>.</p>
+      <p class="comment-consent" style="font-size:13px; color:var(--ink-dim); line-height:1.55; margin:12px 0 0; max-width:480px;">Your name, rating and comment will be shown publicly. <a href="/privacy/" style="color:var(--accent-bright);">Privacy Policy</a>.</p>
       <p class="customize-status" id="comment-status" role="status" aria-live="polite"></p>
     </form>
 
@@ -439,7 +439,7 @@ function renderNotFoundPage() {
 
 function pageShell({ title, description, canonical, hreflangAr, jsonLd, og = ogFor('/articles/'), bodyContent, extraScript, includeTurnstile }) {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -447,7 +447,7 @@ function pageShell({ title, description, canonical, hreflangAr, jsonLd, og = ogF
 <meta name="description" content="${escapeHtml(description)}">
 ${canonical ? `<link rel="canonical" href="${canonical}">` : ''}
 ${hreflangAr ? `<link rel="alternate" hreflang="en" href="${canonical}"> <link rel="alternate" hreflang="ar" href="${hreflangAr}"> <link rel="alternate" hreflang="x-default" href="${canonical}">` : ''}
-<meta name="theme-color" content="#0a1428">
+<meta name="theme-color" content="#4A1218">
 <meta name="robots" content="index, follow">
 <meta name="author" content="Steven Saad">
 
@@ -474,20 +474,12 @@ ${canonical ? `<meta property="og:url" content="${canonical}">` : ''}
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 
+<link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/fonts.css">
 ${includeTurnstile ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''}
 ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
 <style>
   :root{
-    --navy: #0a1428;
-    --navy-2: #101d34;
-    --navy-3: #16233d;
-    --white: #f7f4ec;
-    --white-dim: #b7bccb;
-    --gold: #c9a24b;
-    --gold-bright: #e8c572;
-    --sand: #c9bfae;
-    --line: rgba(247,244,236,0.13);
     --maxw: 1120px;
   }
   *{box-sizing:border-box;}
@@ -498,8 +490,8 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   }
   body{
     margin:0;
-    background:var(--navy);
-    color:var(--white);
+    background:var(--bg);
+    color:var(--ink);
     font-family:'Inter', sans-serif;
     font-size:16px;
     line-height:1.6;
@@ -509,7 +501,7 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     font-family:'Fraunces', serif;
     font-weight:600;
     margin:0;
-    color:var(--white);
+    color:var(--ink);
     letter-spacing:-0.01em;
   }
   a{color:inherit;}
@@ -518,7 +510,7 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     font-size:12px;
     letter-spacing:0.18em;
     text-transform:uppercase;
-    color:var(--gold);
+    color:var(--accent);
   }
   .wrap{
     max-width:var(--maxw);
@@ -526,7 +518,7 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     padding:0 28px;
   }
   a:focus-visible, button:focus-visible{
-    outline:2px solid var(--gold-bright);
+    outline:2px solid var(--accent-bright);
     outline-offset:3px;
   }
   section{padding:78px 0;}
@@ -543,8 +535,8 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     top:-3px; left:0;
     width:7px; height:7px;
     border-radius:50%;
-    background:var(--gold-bright);
-    box-shadow:0 0 8px rgba(232,197,114,0.6);
+    background:var(--accent-fill-hover);
+    box-shadow:0 0 8px rgba(var(--accent-bright-rgb),0.6);
     animation:patrol 10s linear infinite;
   }
   @keyframes patrol{
@@ -555,7 +547,7 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
 
   header{
     position:sticky; top:0; z-index:40;
-    background:rgba(10,20,40,0.9);
+    background:rgba(var(--bg-rgb),0.9);
     backdrop-filter:blur(8px);
     border-bottom:1px solid var(--line);
   }
@@ -578,7 +570,6 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     font-weight:700;
     font-size:19px;
     letter-spacing:0.08em;
-    color:var(--white);
   }
   .navlinks{
     display:flex;
@@ -604,33 +595,33 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   .navlinks a{
     text-decoration:none;
     font-size:14px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     transition:color .2s;
   }
-  .navlinks a:hover{color:var(--white);}
+  .navlinks a:hover{color:var(--ink);}
   .nav-cta{
     font-size:14px;
     text-decoration:none;
-    background:var(--gold);
-    color:var(--navy);
+    background:var(--accent-fill);
+    color:var(--on-fill);
     font-weight:600;
     padding:10px 18px;
     border-radius:2px;
     transition:background .2s;
     white-space:nowrap;
   }
-  .nav-cta:hover{background:var(--gold-bright);}
+  .nav-cta:hover{background:var(--accent-fill-hover);}
   .lang-toggle{
     font-size:14px;
     text-decoration:none;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     border:1px solid var(--line);
     padding:10px 14px;
     border-radius:2px;
     white-space:nowrap;
     transition:color .2s, border-color .2s;
   }
-  .lang-toggle:hover{color:var(--white);border-color:var(--gold);}
+  .lang-toggle:hover{color:var(--ink);border-color:var(--accent);}
 
   .hero{
     padding:88px 0 80px;
@@ -642,7 +633,7 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     position:absolute;
     right:-12%; top:-25%;
     width:600px; height:600px;
-    background:radial-gradient(circle, rgba(201,162,75,0.10), transparent 68%);
+    background:radial-gradient(circle, rgba(var(--accent-rgb),0.10), transparent 68%);
     pointer-events:none;
   }
   .hero .eyebrow{margin-bottom:22px; display:block;}
@@ -654,75 +645,68 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   .hero p.lede{
     max-width:560px;
     font-size:18px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin:26px 0 36px;
   }
   .hero-ctas{display:flex; gap:16px; flex-wrap:wrap; margin-bottom:48px;}
   .btn-primary{
     font-family:'Inter';
-    font-weight:600;
-    font-size:15px;
     text-decoration:none;
-    background:var(--gold);
-    color:var(--navy);
     padding:14px 26px;
     border-radius:2px;
-    border:1px solid var(--gold);
-    transition:background .2s, transform .2s;
     display:inline-block;
     cursor:pointer;
   }
-  .btn-primary:hover{background:var(--gold-bright); transform:translateY(-1px);}
   .trust-line{
     font-family:'IBM Plex Mono', monospace;
     font-size:12.5px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     letter-spacing:0.02em;
   }
 
   .article-body{
     max-width:720px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     font-size:17px;
     line-height:1.75;
   }
-  .article-body h2{color:var(--white); font-size:28px; margin:44px 0 16px;}
-  .article-body h3{color:var(--white); font-size:22px; margin:36px 0 14px;}
+  .article-body h2{color:var(--ink); font-size:28px; margin:44px 0 16px;}
+  .article-body h3{color:var(--ink); font-size:22px; margin:36px 0 14px;}
   .article-body p{margin:0 0 20px;}
-  .article-body a{color:var(--gold-bright);}
-  .next-step{border:1px solid var(--line); border-left:2px solid var(--gold); padding:20px 22px; border-radius:4px; max-width:720px;}
+  .article-body a{color:var(--accent-bright);}
+  .next-step{border:1px solid var(--line); border-left:2px solid var(--accent); padding:20px 22px; border-radius:4px; max-width:720px;}
   .next-step p{margin:10px 0 0; font-size:18px;}
-  .next-step a{color:var(--gold-bright); text-decoration:none;}
+  .next-step a{color:var(--accent-bright); text-decoration:none;}
   .next-step a:hover{text-decoration:underline;}
   .related-grid{display:grid; grid-template-columns:1fr; gap:16px; margin-top:24px;}
   @media (min-width:700px){ .related-grid{grid-template-columns:1fr 1fr;} }
   @media (min-width:1000px){ .related-grid{grid-template-columns:1fr 1fr 1fr;} }
   .article-card{border:1px solid var(--line); padding:24px 22px; border-radius:4px; display:flex; flex-direction:column; text-decoration:none; transition:border-color .2s;}
-  .article-card:hover{border-color:var(--gold);}
-  .article-card .article-date{font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--gold); margin-bottom:12px; display:block;}
-  .article-card h3{font-size:20px; margin-bottom:10px; color:var(--white); line-height:1.25;}
-  .article-card p{color:var(--white-dim); font-size:14.5px; line-height:1.6; margin:0; flex-grow:1;}
-  .article-card .read-more{margin-top:16px; font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--gold-bright); letter-spacing:0.05em;}
+  .article-card:hover{border-color:var(--accent);}
+  .article-card .article-date{font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--accent); margin-bottom:12px; display:block;}
+  .article-card h3{font-size:20px; margin-bottom:10px; color:var(--ink); line-height:1.25;}
+  .article-card p{color:var(--ink-dim); font-size:14.5px; line-height:1.6; margin:0; flex-grow:1;}
+  .article-card .read-more{margin-top:16px; font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--accent-bright); letter-spacing:0.05em;}
   .all-articles-link{margin:28px 0 0;}
-  .all-articles-link a{color:var(--gold-bright); font-size:15px;}
+  .all-articles-link a{color:var(--accent-bright); font-size:15px;}
   .article-body ul, .article-body ol{margin:0 0 20px; padding-left:22px;}
   .article-body li{margin-bottom:8px;}
   .article-body blockquote{
-    border-left:2px solid var(--gold);
+    border-left:2px solid var(--accent);
     padding-left:18px;
     margin:28px 0;
     font-family:'Fraunces', serif;
     font-style:italic;
-    color:var(--white);
+    color:var(--ink);
     font-size:19px;
   }
-  .article-body strong{color:var(--white);}
+  .article-body strong{color:var(--ink);}
   .article-body img{max-width:100%; border-radius:4px; margin:20px 0; display:block;}
 
   .customize-form{
     max-width:640px;
-    border:1px solid rgba(201,162,75,0.3);
-    background:linear-gradient(160deg, var(--navy-3), var(--navy));
+    border:1px solid rgba(var(--accent-rgb),0.3);
+    background:linear-gradient(160deg, var(--bg-3), var(--bg));
     padding:40px 36px;
     border-radius:4px;
   }
@@ -739,15 +723,15 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     font-size:11.5px;
     letter-spacing:0.08em;
     text-transform:uppercase;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin-bottom:8px;
   }
   .form-field input,
   .form-field textarea{
     width:100%;
-    background:var(--navy);
+    background:var(--bg);
     border:1px solid var(--line);
-    color:var(--white);
+    color:var(--ink);
     font-family:'Inter', sans-serif;
     font-size:15px;
     padding:13px 14px;
@@ -756,24 +740,24 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   .form-field textarea{resize:vertical; min-height:110px;}
   .form-field input:focus-visible,
   .form-field textarea:focus-visible{
-    outline:2px solid var(--gold-bright);
+    outline:2px solid var(--accent-bright);
     outline-offset:2px;
   }
   .star-rating{display:flex; gap:4px;}
   .star-rating .star{
     background:none; border:none; cursor:pointer; padding:2px;
-    font-size:26px; line-height:1; color:var(--white-dim);
+    font-size:26px; line-height:1; color:var(--ink-dim);
     transition:color .15s;
   }
-  .star-rating .star.filled{color:var(--gold);}
+  .star-rating .star.filled{color:var(--accent);}
   .customize-form button[type="submit"]{
     cursor:pointer;
-    border:1px solid var(--gold);
+    border:1px solid var(--accent);
   }
   .customize-status{
     font-family:'IBM Plex Mono', monospace;
     font-size:13px;
-    color:var(--gold-bright);
+    color:var(--accent-bright);
     margin:16px 0 0;
     min-height:18px;
   }
@@ -782,16 +766,16 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     display:flex; flex-direction:column; gap:1px;
     background:var(--line); border:1px solid var(--line);
   }
-  .comment-card{background:var(--navy); padding:22px 24px;}
+  .comment-card{background:var(--bg); padding:22px 24px;}
   .comment-head{
     display:flex; justify-content:space-between; align-items:baseline;
     flex-wrap:wrap; gap:8px; margin-bottom:6px;
   }
-  .comment-author{font-family:'Fraunces', serif; font-weight:600; color:var(--white); font-size:15px;}
-  .comment-date{font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--white-dim);}
-  .comment-stars{color:var(--gold); letter-spacing:2px; font-size:14px; margin-bottom:8px;}
-  .comment-text{color:var(--white-dim); font-size:14.5px; line-height:1.6; margin:0;}
-  .comments-empty{color:var(--white-dim); font-size:15px; font-style:italic;}
+  .comment-author{font-family:'Fraunces', serif; font-weight:600; color:var(--ink); font-size:15px;}
+  .comment-date{font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--ink-dim);}
+  .comment-stars{color:var(--accent); letter-spacing:2px; font-size:14px; margin-bottom:8px;}
+  .comment-text{color:var(--ink-dim); font-size:14.5px; line-height:1.6; margin:0;}
+  .comments-empty{color:var(--ink-dim); font-size:15px; font-style:italic;}
 
   footer{
     border-top:1px solid var(--line);
@@ -804,19 +788,19 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   .footer-col h4{
     font-family:'IBM Plex Mono', monospace;
     font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
-    color:var(--gold); margin-bottom:12px;
+    color:var(--accent); margin-bottom:12px;
   }
   .footer-col a, .footer-col p{
     display:block;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     text-decoration:none;
     font-size:14px;
     margin-bottom:8px;
   }
-  .footer-col a:hover{color:var(--white);}
+  .footer-col a:hover{color:var(--ink);}
   .footer-bottom{
     font-size:12.5px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
   }
 
@@ -831,8 +815,8 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     position:absolute;
     left:-9999px;
     top:0;
-    background:var(--gold);
-    color:var(--navy);
+    background:var(--accent-fill);
+    color:var(--on-fill);
     font-family:'Inter', sans-serif;
     font-weight:600;
     font-size:14px;
@@ -852,7 +836,7 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
 <header>
   <nav class="wrap" aria-label="Primary">
     <a href="/" class="brandmark" aria-label="MEDJAY — home">
-      <img src="/assets/medjay-mark-nav.png" alt="" width="48" height="42" fetchpriority="high">
+      <img src="/assets/medjay-mark.png" alt="" width="45" height="36" fetchpriority="high">
       <span>MEDJAY</span>
     </a>
     <ul class="navlinks">

@@ -9,7 +9,7 @@
 <link rel="alternate" hreflang="en" href="https://medjay.pro/">
 <link rel="alternate" hreflang="ar" href="https://medjay.pro/ar/">
 <link rel="alternate" hreflang="x-default" href="https://medjay.pro/">
-<meta name="theme-color" content="#0a1428">
+<meta name="theme-color" content="#4A1218">
 <meta name="robots" content="index, follow">
 <meta name="author" content="Steven Saad">
 
@@ -39,6 +39,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 
+<link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <script type="application/ld+json">
@@ -101,15 +102,6 @@
 </script>
 <style>
   :root{
-    --navy: #0a1428;
-    --navy-2: #101d34;
-    --navy-3: #16233d;
-    --white: #f7f4ec;
-    --white-dim: #b7bccb;
-    --gold: #c9a24b;
-    --gold-bright: #e8c572;
-    --sand: #c9bfae;
-    --line: rgba(247,244,236,0.13);
     --maxw: 1120px;
   }
   *{box-sizing:border-box;}
@@ -120,8 +112,8 @@
   }
   body{
     margin:0;
-    background:var(--navy);
-    color:var(--white);
+    background:var(--bg);
+    color:var(--ink);
     font-family:'Inter', sans-serif;
     font-size:16px;
     line-height:1.6;
@@ -131,7 +123,7 @@
     font-family:'Fraunces', serif;
     font-weight:600;
     margin:0;
-    color:var(--white);
+    color:var(--ink);
     letter-spacing:-0.01em;
   }
   a{color:inherit;}
@@ -140,7 +132,7 @@
     font-size:12px;
     letter-spacing:0.18em;
     text-transform:uppercase;
-    color:var(--gold);
+    color:var(--accent);
   }
   .wrap{
     max-width:var(--maxw);
@@ -148,7 +140,7 @@
     padding:0 28px;
   }
   a:focus-visible, button:focus-visible{
-    outline:2px solid var(--gold-bright);
+    outline:2px solid var(--accent-bright);
     outline-offset:3px;
   }
   section{padding:78px 0;}
@@ -166,8 +158,8 @@
     top:-3px; left:0;
     width:7px; height:7px;
     border-radius:50%;
-    background:var(--gold-bright);
-    box-shadow:0 0 8px rgba(232,197,114,0.6);
+    background:var(--accent-fill-hover);
+    box-shadow:0 0 8px rgba(var(--accent-bright-rgb),0.6);
     animation:patrol 10s linear infinite;
   }
   @keyframes patrol{
@@ -179,7 +171,7 @@
   /* ---------- Nav ---------- */
   header{
     position:sticky; top:0; z-index:40;
-    background:rgba(10,20,40,0.9);
+    background:rgba(var(--bg-rgb),0.9);
     backdrop-filter:blur(8px);
     border-bottom:1px solid var(--line);
   }
@@ -202,7 +194,6 @@
     font-weight:700;
     font-size:19px;
     letter-spacing:0.08em;
-    color:var(--white);
   }
   .navlinks{
     display:flex;
@@ -228,22 +219,22 @@
   .navlinks a{
     text-decoration:none;
     font-size:14px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     transition:color .2s;
   }
-  .navlinks a:hover{color:var(--white);}
+  .navlinks a:hover{color:var(--ink);}
   .nav-cta{
     font-size:14px;
     text-decoration:none;
-    background:var(--gold);
-    color:var(--navy);
+    background:var(--accent-fill);
+    color:var(--on-fill);
     font-weight:600;
     padding:10px 18px;
     border-radius:2px;
     transition:background .2s;
     white-space:nowrap;
   }
-  .nav-cta:hover{background:var(--gold-bright);}
+  .nav-cta:hover{background:var(--accent-fill-hover);}
 
   /* ---------- Hero ---------- */
   .hero{
@@ -256,7 +247,7 @@
     position:absolute;
     right:-12%; top:-25%;
     width:600px; height:600px;
-    background:radial-gradient(circle, rgba(201,162,75,0.10), transparent 68%);
+    background:radial-gradient(circle, rgba(var(--accent-rgb),0.10), transparent 68%);
     pointer-events:none;
   }
   .hero .eyebrow{margin-bottom:22px; display:block;}
@@ -264,7 +255,7 @@
     font-family:'IBM Plex Mono', monospace;
     font-size:11px;
     letter-spacing:0.08em;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin:0 0 10px;
     text-transform:none;
   }
@@ -276,39 +267,32 @@
   .hero p.lede{
     max-width:560px;
     font-size:18px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin:26px 0 36px;
   }
   .hero-ctas{display:flex; gap:16px; flex-wrap:wrap; margin-bottom:48px;}
   .btn-primary{
     font-family:'Inter';
-    font-weight:600;
-    font-size:15px;
     text-decoration:none;
-    background:var(--gold);
-    color:var(--navy);
     padding:14px 26px;
     border-radius:2px;
-    border:1px solid var(--gold);
-    transition:background .2s, transform .2s;
   }
-  .btn-primary:hover{background:var(--gold-bright); transform:translateY(-1px);}
   .btn-ghost{
     font-family:'Inter';
     font-weight:500;
     font-size:15px;
     text-decoration:none;
-    color:var(--white);
+    color:var(--ink);
     padding:14px 26px;
     border-radius:2px;
     border:1px solid var(--line);
     transition:border-color .2s, background .2s;
   }
-  .btn-ghost:hover{border-color:var(--gold); background:rgba(247,244,236,0.03);}
+  .btn-ghost:hover{border-color:var(--accent); background:rgba(var(--ink-rgb),0.03);}
   .trust-line{
     font-family:'IBM Plex Mono', monospace;
     font-size:12.5px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     letter-spacing:0.02em;
   }
 
@@ -316,7 +300,7 @@
   .problem-body{
     max-width:620px;
     font-size:18px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin:20px 0 34px;
   }
   .problem-grid{
@@ -326,34 +310,34 @@
   }
   @media (min-width:700px){ .problem-grid{grid-template-columns:1fr 1fr;} }
   .problem-item{
-    background:var(--navy);
+    background:var(--bg);
     padding:24px 26px;
     font-size:15.5px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
   }
   .problem-item::before{
     content:"—";
-    color:var(--gold);
+    color:var(--accent);
     margin-right:10px;
   }
   .closing-line{
     font-family:'Fraunces', serif;
     font-size:20px;
-    color:var(--white);
+    color:var(--ink);
     max-width:600px;
-    border-left:2px solid var(--gold);
+    border-left:2px solid var(--accent);
     padding-left:18px;
   }
 
   /* ---------- Shift ---------- */
   .shift-body{
     max-width:620px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     font-size:18px;
     margin:20px 0 14px;
   }
   .shift-body strong{
-    color:var(--white);
+    color:var(--ink);
     font-family:'Fraunces', serif;
     font-weight:600;
     display:block;
@@ -363,7 +347,7 @@
   .shift-transition{
     font-family:'IBM Plex Mono', monospace;
     font-size:12.5px;
-    color:var(--gold);
+    color:var(--accent);
     text-transform:uppercase;
     letter-spacing:0.1em;
     margin:36px 0 20px;
@@ -378,30 +362,30 @@
     border-radius:4px;
   }
   .shift-card.agent{
-    background:var(--sand);
-    color:var(--navy);
+    background:var(--sand-fill);
+    color:var(--on-fill);
   }
   .shift-card.consultant{
-    background:linear-gradient(160deg, var(--navy-3), var(--navy));
-    border:1px solid rgba(201,162,75,0.35);
-    color:var(--white);
+    background:linear-gradient(160deg, var(--bg-3), var(--bg));
+    border:1px solid rgba(var(--accent-rgb),0.35);
+    color:var(--ink);
   }
   .shift-card h3{
     font-size:20px;
     margin-bottom:18px;
   }
-  .shift-card.agent h3{color:var(--navy);}
-  .shift-card.consultant h3{color:var(--gold-bright);}
+  .shift-card.agent h3{color:var(--on-fill);}
+  .shift-card.consultant h3{color:var(--accent-bright);}
   .shift-card ul{
     list-style:none; margin:0; padding:0;
   }
   .shift-card li{
     padding:11px 0;
     font-size:15px;
-    border-bottom:1px solid rgba(10,20,40,0.12);
+    border-bottom:1px solid rgba(var(--bg-rgb),0.12);
   }
   .shift-card.consultant li{
-    border-bottom:1px solid rgba(247,244,236,0.1);
+    border-bottom:1px solid rgba(var(--ink-rgb),0.1);
   }
   .shift-card li:last-child{border-bottom:none;}
   .shift-closing{
@@ -410,11 +394,11 @@
     line-height:1.4;
     max-width:520px;
   }
-  .shift-closing .dim{color:var(--white-dim); font-weight:500;}
+  .shift-closing .dim{color:var(--ink-dim); font-weight:500;}
 
   /* ---------- Method ---------- */
   .method-body{
-    max-width:620px; color:var(--white-dim); font-size:18px; margin:20px 0 30px;
+    max-width:620px; color:var(--ink-dim); font-size:18px; margin:20px 0 30px;
   }
   .method-list{
     list-style:none; padding:0; margin:0 0 28px;
@@ -423,18 +407,18 @@
     max-width:420px;
   }
   .method-list li{
-    background:var(--navy);
+    background:var(--bg);
     padding:14px 20px;
     font-family:'IBM Plex Mono', monospace;
     font-size:13.5px;
-    color:var(--white);
+    color:var(--ink);
     letter-spacing:0.03em;
   }
   .method-bridge{
     font-family:'Fraunces', serif;
     font-style:italic;
     font-size:19px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     max-width:480px;
     margin-bottom:28px;
     line-height:1.5;
@@ -442,7 +426,7 @@
 
   /* ---------- Field Notes ---------- */
   .fieldnotes-body{
-    max-width:600px; color:var(--white-dim); font-size:18px; margin:20px 0 40px;
+    max-width:600px; color:var(--ink-dim); font-size:18px; margin:20px 0 40px;
   }
   .notes-grid{
     display:grid; grid-template-columns:1fr; gap:1px;
@@ -452,52 +436,52 @@
   @media (min-width:700px){ .notes-grid{grid-template-columns:1fr 1fr;} }
   @media (min-width:1000px){ .notes-grid{grid-template-columns:1fr 1fr 1fr;} }
   .note-card{
-    background:var(--navy);
+    background:var(--bg);
     padding:26px 24px;
   }
   .note-week{
     font-family:'IBM Plex Mono', monospace;
     font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
-    color:var(--gold);
+    color:var(--accent);
     display:block;
     margin-bottom:12px;
   }
   .note-card p{
     font-size:14.5px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin:0;
     line-height:1.65;
   }
 
   /* ---------- Free Courses ---------- */
-  .fc-intro{max-width:600px; color:var(--white-dim); font-size:18px; margin:20px 0 40px;}
-  #free-courses h2 a{color:inherit; text-decoration:none; border-bottom:1px solid var(--gold);}
-  #free-courses h2 a:hover{color:var(--gold-bright);}
+  .fc-intro{max-width:600px; color:var(--ink-dim); font-size:18px; margin:20px 0 40px;}
+  #free-courses h2 a{color:inherit; text-decoration:none; border-bottom:1px solid var(--accent);}
+  #free-courses h2 a:hover{color:var(--accent-bright);}
   .fc-groups{display:grid; grid-template-columns:1fr; gap:1px; background:var(--line); border:1px solid var(--line);}
   @media (min-width:1000px){ .fc-groups{grid-template-columns:1fr 1fr 1fr;} }
-  .fc-group{background:var(--navy); padding:26px 24px;}
+  .fc-group{background:var(--bg); padding:26px 24px;}
   .fc-group h3{
     font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.14em; text-transform:uppercase;
-    color:var(--gold); font-weight:500; margin:0 0 14px;
+    color:var(--accent); font-weight:500; margin:0 0 14px;
   }
   .fc-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:16px;}
-  .fc-list a{color:var(--white); font-weight:600; text-decoration:none; border-bottom:1px solid var(--line);}
-  .fc-list a:hover{color:var(--gold-bright); border-bottom-color:var(--gold);}
-  .fc-list span{display:block; font-size:14.5px; color:var(--white-dim); line-height:1.6; margin-top:4px;}
+  .fc-list a{color:var(--ink); font-weight:600; text-decoration:none; border-bottom:1px solid var(--line);}
+  .fc-list a:hover{color:var(--accent-bright); border-bottom-color:var(--accent);}
+  .fc-list span{display:block; font-size:14.5px; color:var(--ink-dim); line-height:1.6; margin-top:4px;}
   .fc-all{margin:28px 0 0; font-size:15px;}
-  .fc-all a{color:var(--gold-bright);}
+  .fc-all a{color:var(--accent-bright);}
 
   .bridge{
     border:1px solid var(--line); border-radius:4px; padding:26px 24px;
     display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px 24px;
   }
   .bridge h2{font-size:22px; margin:0 0 6px;}
-  .bridge p{color:var(--white-dim); margin:0; font-size:15px;}
+  .bridge p{color:var(--ink-dim); margin:0; font-size:15px;}
 
   /* ---------- Newsletter ---------- */
   .newsletter-box{
-    border:1px solid rgba(201,162,75,0.3);
-    background:linear-gradient(160deg, var(--navy-3), var(--navy));
+    border:1px solid rgba(var(--accent-rgb),0.3);
+    background:linear-gradient(160deg, var(--bg-3), var(--bg));
     padding:44px 40px;
     border-radius:4px;
   }
@@ -506,7 +490,7 @@
     margin:14px 0 10px;
   }
   .newsletter-copy p{
-    color:var(--white-dim);
+    color:var(--ink-dim);
     font-size:15px;
     margin:0 0 26px;
     max-width:480px;
@@ -517,27 +501,27 @@
   }
   .newsletter-form input[type="email"]{
     flex:1 1 220px;
-    background:var(--navy);
+    background:var(--bg);
     border:1px solid var(--line);
-    color:var(--white);
+    color:var(--ink);
     font-family:'Inter', sans-serif;
     font-size:15px;
     padding:14px 16px;
     border-radius:2px;
   }
-  .newsletter-form input[type="email"]::placeholder{color:var(--white-dim);}
+  .newsletter-form input[type="email"]::placeholder{color:var(--ink-dim);}
   .newsletter-form input[type="email"]:focus-visible{
-    outline:2px solid var(--gold-bright);
+    outline:2px solid var(--accent-bright);
     outline-offset:2px;
   }
   .newsletter-form button{
     cursor:pointer;
-    border:1px solid var(--gold);
+    border:1px solid var(--accent);
   }
   .newsletter-status{
     font-family:'IBM Plex Mono', monospace;
     font-size:13px;
-    color:var(--gold-bright);
+    color:var(--accent-bright);
     margin:14px 0 0;
     min-height:18px;
   }
@@ -555,7 +539,7 @@
   .cta-band{
     text-align:center;
     padding:96px 0;
-    background:linear-gradient(180deg, var(--navy), var(--navy-2));
+    background:linear-gradient(180deg, var(--bg), var(--bg-2));
   }
   .cta-band h2{
     font-size:clamp(30px,5vw,48px);
@@ -563,7 +547,7 @@
     margin:0 auto 22px;
   }
   .cta-band p{
-    color:var(--white-dim);
+    color:var(--ink-dim);
     max-width:480px;
     margin:0 auto 34px;
     font-size:16.5px;
@@ -581,19 +565,19 @@
   .footer-col h4{
     font-family:'IBM Plex Mono', monospace;
     font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
-    color:var(--gold); margin-bottom:12px;
+    color:var(--accent); margin-bottom:12px;
   }
   .footer-col a, .footer-col p{
     display:block;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     text-decoration:none;
     font-size:14px;
     margin-bottom:8px;
   }
-  .footer-col a:hover{color:var(--white);}
+  .footer-col a:hover{color:var(--ink);}
   .footer-bottom{
     font-size:12.5px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
   }
 
@@ -610,8 +594,8 @@
     position:absolute;
     left:-9999px;
     top:0;
-    background:var(--gold);
-    color:var(--navy);
+    background:var(--accent-fill);
+    color:var(--on-fill);
     font-family:'Inter', sans-serif;
     font-weight:600;
     font-size:14px;
@@ -633,7 +617,7 @@
 <header>
   <nav class="wrap" aria-label="Primary">
     <a href="#main" class="brandmark" aria-label="MEDJAY — home">
-      <img src="/assets/medjay-mark-nav.png" alt="" width="48" height="42" fetchpriority="high">
+      <img src="/assets/medjay-mark.png" alt="" width="45" height="36" fetchpriority="high">
       <span>MEDJAY</span>
     </a>
     <ul class="navlinks">
@@ -660,7 +644,7 @@
   <div class="wrap">
     <p class="tagline-small reveal">Sales psychology, applied where it's proven.</p>
     <span class="eyebrow reveal">Read the room. Not the script.</span>
-    <h1 class="reveal">Sales isn't won by scripts.<br>It's won by understanding people.</h1>
+    <h1 class="reveal mj-foil-text">Sales isn't won by scripts.<br>It's won by understanding people.</h1>
     <p class="lede reveal">MEDJAY trains sales teams to read what's actually happening in a conversation — not just recite what to say next.</p>
     <div class="hero-ctas reveal">
       <a href="#contact" class="btn-ghost">Book a Discovery Call</a>
@@ -805,7 +789,7 @@
         <button type="submit" class="btn-primary">Subscribe Free</button>
       </form>
       <p class="newsletter-status" id="newsletter-status" role="status" aria-live="polite"></p>
-      <p class="newsletter-consent" style="font-size:13px; color:var(--white-dim); line-height:1.55; margin:12px 0 0; max-width:480px;">By subscribing, you agree to receive the MEDJAY newsletter. Unsubscribe anytime. <a href="/privacy/" style="color:var(--gold-bright);">Privacy Policy</a>.</p>
+      <p class="newsletter-consent" style="font-size:13px; color:var(--ink-dim); line-height:1.55; margin:12px 0 0; max-width:480px;">By subscribing, you agree to receive the MEDJAY newsletter. Unsubscribe anytime. <a href="/privacy/" style="color:var(--accent-bright);">Privacy Policy</a>.</p>
     </div>
   </div>
 </section>

@@ -130,7 +130,7 @@ async function sendCertificateEmail(apiKey, email, cert, exam) {
   const certLink = certificateUrl(cert.certificate_no);
   const verify = verifyUrl(cert.certificate_no);
   const htmlContent = `
-<div style="font-family:Arial,Helvetica,sans-serif;color:#0a1428;max-width:560px;">
+<div style="font-family:Arial,Helvetica,sans-serif;color:#4A1218;max-width:560px;">
   <p>Hello ${escapeHtml(cert.full_name)},</p>
   <p>Congratulations on completing <strong>${escapeHtml(exam.title)} (Level ${levelOf(exam)})</strong>.</p>
   <p>Your certificate: <a href="${escapeHtml(certLink)}">${escapeHtml(certLink)}</a></p>

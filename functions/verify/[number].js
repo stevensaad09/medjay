@@ -67,13 +67,13 @@ function renderVerify(cert, exam) {
 </main>`;
 
   const extraCss = `
-  .vcard{max-width:720px; margin:0; border:1px solid rgba(201,162,75,0.35); background:linear-gradient(160deg, var(--navy-3), var(--navy)); border-radius:4px; padding:12px 28px;}
+  .vcard{max-width:720px; margin:0; border:1px solid rgba(var(--accent-rgb),0.35); background:linear-gradient(160deg, var(--bg-3), var(--bg)); border-radius:4px; padding:12px 28px;}
   .vcard > div{display:grid; grid-template-columns:160px 1fr; gap:16px; padding:16px 0; border-bottom:1px solid var(--line);}
   .vcard > div:last-child{border-bottom:none;}
   @media (max-width:560px){ .vcard > div{grid-template-columns:1fr; gap:4px;} }
-  .vcard dt{font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--white-dim); padding-top:3px;}
-  .vcard dd{margin:0; color:var(--white); overflow-wrap:anywhere;}
-  .vcard dd a, .v-more a{color:var(--gold-bright);}
+  .vcard dt{font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-dim); padding-top:3px;}
+  .vcard dd{margin:0; color:var(--ink); overflow-wrap:anywhere;}
+  .vcard dd a, .v-more a{color:var(--accent-bright);}
   .v-name{font-family:'Fraunces', serif; font-size:22px; text-align:left;}
   .mono{font-family:'IBM Plex Mono', monospace;}
   .badge{display:inline-block; font-family:'IBM Plex Mono', monospace; font-size:13px; letter-spacing:0.08em; text-transform:uppercase; padding:4px 10px; border-radius:2px;}

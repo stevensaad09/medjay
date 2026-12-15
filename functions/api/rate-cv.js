@@ -332,13 +332,14 @@ function reply(wantsJson, ok, message, status) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/assets/tokens.css">
 <title>${ok ? 'Done' : 'Please try again'} | MEDJAY</title>
 </head>
-<body style="margin:0; background:#0a1428; color:#f7f4ec; font-family:Inter, system-ui, sans-serif;">
+<body style="margin:0; background:var(--bg); color:var(--ink); font-family:Inter, system-ui, sans-serif;">
 <main style="max-width:560px; margin:0 auto; padding:64px 20px;">
 <h1 style="font-family:Georgia, serif; font-size:30px; margin:0 0 16px;">${escapeHtml(message)}</h1>
-<p style="color:#b7bccb;">${ok ? 'Check your inbox in a few minutes — and your spam folder, just in case.' : 'Nothing was sent or saved.'}</p>
-<p><a href="/job-seekers/rate-your-cv/" style="color:#e8c572;">Back to Rate Your CV</a></p>
+<p style="color:var(--ink-dim);">${ok ? 'Check your inbox in a few minutes — and your spam folder, just in case.' : 'Nothing was sent or saved.'}</p>
+<p><a href="/job-seekers/rate-your-cv/" style="color:var(--accent-bright);">Back to Rate Your CV</a></p>
 </main>
 </body>
 </html>`;

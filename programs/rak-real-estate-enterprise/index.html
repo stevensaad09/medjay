@@ -6,7 +6,7 @@
 <title>Real Estate Brokerage Training Program (Ras Al Khaimah) | MEDJAY Enterprise</title>
 <meta name="description" content="Trainer-led sales training for Ras Al Khaimah brokerages: 10-day onboarding, 12-week curriculum, 20-page playbook. AED 10,000 one-time, perpetual licence.">
 <link rel="canonical" href="https://medjay.pro/programs/rak-real-estate-enterprise/"> <link rel="alternate" hreflang="en" href="https://medjay.pro/programs/rak-real-estate-enterprise/"> <link rel="alternate" hreflang="ar" href="https://medjay.pro/ar/programs/rak-real-estate-enterprise/"> <link rel="alternate" hreflang="x-default" href="https://medjay.pro/programs/rak-real-estate-enterprise/">
-<meta name="theme-color" content="#0a1428">
+<meta name="theme-color" content="#4A1218">
 <meta name="robots" content="index, follow">
 <meta name="author" content="Steven Saad">
 
@@ -36,6 +36,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 
+<link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <script type="application/ld+json">
@@ -158,15 +159,6 @@
 </script>
 <style>
   :root{
-    --navy: #0a1428;
-    --navy-2: #101d34;
-    --navy-3: #16233d;
-    --white: #f7f4ec;
-    --white-dim: #b7bccb;
-    --gold: #c9a24b;
-    --gold-bright: #e8c572;
-    --sand: #c9bfae;
-    --line: rgba(247,244,236,0.13);
     --maxw: 1120px;
   }
   *{box-sizing:border-box;}
@@ -177,8 +169,8 @@
   }
   body{
     margin:0;
-    background:var(--navy);
-    color:var(--white);
+    background:var(--bg);
+    color:var(--ink);
     font-family:'Inter', sans-serif;
     font-size:16px;
     line-height:1.6;
@@ -188,7 +180,7 @@
     font-family:'Fraunces', serif;
     font-weight:600;
     margin:0;
-    color:var(--white);
+    color:var(--ink);
     letter-spacing:-0.01em;
   }
   a{color:inherit;}
@@ -197,7 +189,7 @@
     font-size:12px;
     letter-spacing:0.18em;
     text-transform:uppercase;
-    color:var(--gold);
+    color:var(--accent);
   }
   .wrap{
     max-width:var(--maxw);
@@ -205,7 +197,7 @@
     padding:0 28px;
   }
   a:focus-visible, button:focus-visible{
-    outline:2px solid var(--gold-bright);
+    outline:2px solid var(--accent-bright);
     outline-offset:3px;
   }
   section{padding:78px 0;}
@@ -223,8 +215,8 @@
     top:-3px; left:0;
     width:7px; height:7px;
     border-radius:50%;
-    background:var(--gold-bright);
-    box-shadow:0 0 8px rgba(232,197,114,0.6);
+    background:var(--accent-fill-hover);
+    box-shadow:0 0 8px rgba(var(--accent-bright-rgb),0.6);
     animation:patrol 10s linear infinite;
   }
   @keyframes patrol{
@@ -236,7 +228,7 @@
   /* ---------- Nav ---------- */
   header{
     position:sticky; top:0; z-index:40;
-    background:rgba(10,20,40,0.9);
+    background:rgba(var(--bg-rgb),0.9);
     backdrop-filter:blur(8px);
     border-bottom:1px solid var(--line);
   }
@@ -259,7 +251,6 @@
     font-weight:700;
     font-size:19px;
     letter-spacing:0.08em;
-    color:var(--white);
   }
   .navlinks{
     display:flex;
@@ -285,22 +276,22 @@
   .navlinks a{
     text-decoration:none;
     font-size:14px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     transition:color .2s;
   }
-  .navlinks a:hover{color:var(--white);}
+  .navlinks a:hover{color:var(--ink);}
   .nav-cta{
     font-size:14px;
     text-decoration:none;
-    background:var(--gold);
-    color:var(--navy);
+    background:var(--accent-fill);
+    color:var(--on-fill);
     font-weight:600;
     padding:10px 18px;
     border-radius:2px;
     transition:background .2s;
     white-space:nowrap;
   }
-  .nav-cta:hover{background:var(--gold-bright);}
+  .nav-cta:hover{background:var(--accent-fill-hover);}
 
   /* ---------- Hero ---------- */
   .hero{
@@ -313,7 +304,7 @@
     position:absolute;
     right:-12%; top:-25%;
     width:600px; height:600px;
-    background:radial-gradient(circle, rgba(201,162,75,0.10), transparent 68%);
+    background:radial-gradient(circle, rgba(var(--accent-rgb),0.10), transparent 68%);
     pointer-events:none;
   }
   .hero .eyebrow{margin-bottom:22px; display:block;}
@@ -321,7 +312,7 @@
     font-family:'IBM Plex Mono', monospace;
     font-size:11px;
     letter-spacing:0.08em;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin:0 0 10px;
     text-transform:none;
   }
@@ -333,39 +324,32 @@
   .hero p.lede{
     max-width:560px;
     font-size:18px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin:26px 0 36px;
   }
   .hero-ctas{display:flex; gap:16px; flex-wrap:wrap; margin-bottom:48px;}
   .btn-primary{
     font-family:'Inter';
-    font-weight:600;
-    font-size:15px;
     text-decoration:none;
-    background:var(--gold);
-    color:var(--navy);
     padding:14px 26px;
     border-radius:2px;
-    border:1px solid var(--gold);
-    transition:background .2s, transform .2s;
   }
-  .btn-primary:hover{background:var(--gold-bright); transform:translateY(-1px);}
   .btn-ghost{
     font-family:'Inter';
     font-weight:500;
     font-size:15px;
     text-decoration:none;
-    color:var(--white);
+    color:var(--ink);
     padding:14px 26px;
     border-radius:2px;
     border:1px solid var(--line);
     transition:border-color .2s, background .2s;
   }
-  .btn-ghost:hover{border-color:var(--gold); background:rgba(247,244,236,0.03);}
+  .btn-ghost:hover{border-color:var(--accent); background:rgba(var(--ink-rgb),0.03);}
   .trust-line{
     font-family:'IBM Plex Mono', monospace;
     font-size:12.5px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     letter-spacing:0.02em;
   }
 
@@ -373,7 +357,7 @@
   .problem-body{
     max-width:620px;
     font-size:18px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin:20px 0 34px;
   }
   .problem-grid{
@@ -383,34 +367,34 @@
   }
   @media (min-width:700px){ .problem-grid{grid-template-columns:1fr 1fr;} }
   .problem-item{
-    background:var(--navy);
+    background:var(--bg);
     padding:24px 26px;
     font-size:15.5px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
   }
   .problem-item::before{
     content:"—";
-    color:var(--gold);
+    color:var(--accent);
     margin-right:10px;
   }
   .closing-line{
     font-family:'Fraunces', serif;
     font-size:20px;
-    color:var(--white);
+    color:var(--ink);
     max-width:600px;
-    border-left:2px solid var(--gold);
+    border-left:2px solid var(--accent);
     padding-left:18px;
   }
 
   /* ---------- Shift ---------- */
   .shift-body{
     max-width:620px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     font-size:18px;
     margin:20px 0 14px;
   }
   .shift-body strong{
-    color:var(--white);
+    color:var(--ink);
     font-family:'Fraunces', serif;
     font-weight:600;
     display:block;
@@ -420,7 +404,7 @@
   .shift-transition{
     font-family:'IBM Plex Mono', monospace;
     font-size:12.5px;
-    color:var(--gold);
+    color:var(--accent);
     text-transform:uppercase;
     letter-spacing:0.1em;
     margin:36px 0 20px;
@@ -435,30 +419,30 @@
     border-radius:4px;
   }
   .shift-card.agent{
-    background:var(--sand);
-    color:var(--navy);
+    background:var(--sand-fill);
+    color:var(--on-fill);
   }
   .shift-card.consultant{
-    background:linear-gradient(160deg, var(--navy-3), var(--navy));
-    border:1px solid rgba(201,162,75,0.35);
-    color:var(--white);
+    background:linear-gradient(160deg, var(--bg-3), var(--bg));
+    border:1px solid rgba(var(--accent-rgb),0.35);
+    color:var(--ink);
   }
   .shift-card h3{
     font-size:20px;
     margin-bottom:18px;
   }
-  .shift-card.agent h3{color:var(--navy);}
-  .shift-card.consultant h3{color:var(--gold-bright);}
+  .shift-card.agent h3{color:var(--on-fill);}
+  .shift-card.consultant h3{color:var(--accent-bright);}
   .shift-card ul{
     list-style:none; margin:0; padding:0;
   }
   .shift-card li{
     padding:11px 0;
     font-size:15px;
-    border-bottom:1px solid rgba(10,20,40,0.12);
+    border-bottom:1px solid rgba(var(--bg-rgb),0.12);
   }
   .shift-card.consultant li{
-    border-bottom:1px solid rgba(247,244,236,0.1);
+    border-bottom:1px solid rgba(var(--ink-rgb),0.1);
   }
   .shift-card li:last-child{border-bottom:none;}
   .shift-closing{
@@ -467,11 +451,11 @@
     line-height:1.4;
     max-width:520px;
   }
-  .shift-closing .dim{color:var(--white-dim); font-weight:500;}
+  .shift-closing .dim{color:var(--ink-dim); font-weight:500;}
 
   /* ---------- Method ---------- */
   .method-body{
-    max-width:620px; color:var(--white-dim); font-size:18px; margin:20px 0 30px;
+    max-width:620px; color:var(--ink-dim); font-size:18px; margin:20px 0 30px;
   }
   .method-list{
     list-style:none; padding:0; margin:0 0 28px;
@@ -480,18 +464,18 @@
     max-width:420px;
   }
   .method-list li{
-    background:var(--navy);
+    background:var(--bg);
     padding:14px 20px;
     font-family:'IBM Plex Mono', monospace;
     font-size:13.5px;
-    color:var(--white);
+    color:var(--ink);
     letter-spacing:0.03em;
   }
   .method-bridge{
     font-family:'Fraunces', serif;
     font-style:italic;
     font-size:19px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     max-width:480px;
     margin-bottom:28px;
     line-height:1.5;
@@ -499,7 +483,7 @@
 
   /* ---------- Programs ---------- */
   .programs-body{
-    max-width:600px; color:var(--white-dim); font-size:18px; margin:20px 0 44px;
+    max-width:600px; color:var(--ink-dim); font-size:18px; margin:20px 0 44px;
   }
   .program-card{
     border:1px solid var(--line);
@@ -510,15 +494,15 @@
   .program-card .tag{
     font-family:'IBM Plex Mono', monospace;
     font-size:11px; letter-spacing:0.14em; text-transform:uppercase;
-    color:var(--gold);
+    color:var(--accent);
   }
   .program-card h3{font-size:26px; margin:14px 0 6px;}
-  .program-card .role{color:var(--white-dim); font-size:14px; margin-bottom:16px;}
-  .program-card p.desc{color:var(--white-dim); margin:0 0 22px; max-width:60ch;}
+  .program-card .role{color:var(--ink-dim); font-size:14px; margin-bottom:16px;}
+  .program-card p.desc{color:var(--ink-dim); margin:0 0 22px; max-width:60ch;}
   .built-around-label{
     font-family:'IBM Plex Mono', monospace;
     font-size:11px; text-transform:uppercase; letter-spacing:0.1em;
-    color:var(--white-dim); margin-bottom:10px; display:block;
+    color:var(--ink-dim); margin-bottom:10px; display:block;
   }
   .framework-list{
     display:flex; flex-wrap:wrap; gap:8px;
@@ -527,25 +511,25 @@
   .framework-list li{
     font-family:'IBM Plex Mono', monospace;
     font-size:11.5px;
-    color:var(--gold-bright);
-    border:1px solid rgba(201,162,75,0.4);
+    color:var(--accent-bright);
+    border:1px solid rgba(var(--accent-rgb),0.4);
     padding:5px 10px;
     border-radius:2px;
   }
   .kit-links{display:flex; flex-wrap:wrap; gap:12px;}
   .kit-link{
     font-size:14px; text-decoration:none;
-    color:var(--navy);
-    background:var(--gold);
+    color:var(--on-fill);
+    background:var(--accent-fill);
     padding:10px 18px;
     border-radius:2px;
     font-weight:600;
     transition:background .2s;
   }
-  .kit-link:hover{background:var(--gold-bright);}
+  .kit-link:hover{background:var(--accent-fill-hover);}
   .delivery-line{
     font-family:'IBM Plex Mono', monospace;
-    font-size:13px; color:var(--white-dim);
+    font-size:13px; color:var(--ink-dim);
     text-align:center;
     margin:36px 0 26px;
   }
@@ -554,16 +538,16 @@
     padding:30px;
     border-top:1px solid var(--line);
   }
-  .custom-cta p{color:var(--white-dim); margin:0 0 14px; font-size:15px;}
+  .custom-cta p{color:var(--ink-dim); margin:0 0 14px; font-size:15px;}
 
   /* ---------- Customize ---------- */
   .customize-body{
-    max-width:600px; color:var(--white-dim); font-size:18px; margin:20px 0 40px;
+    max-width:600px; color:var(--ink-dim); font-size:18px; margin:20px 0 40px;
   }
   .customize-form{
     max-width:640px;
-    border:1px solid rgba(201,162,75,0.3);
-    background:linear-gradient(160deg, var(--navy-3), var(--navy));
+    border:1px solid rgba(var(--accent-rgb),0.3);
+    background:linear-gradient(160deg, var(--bg-3), var(--bg));
     padding:40px 36px;
     border-radius:4px;
   }
@@ -581,16 +565,16 @@
     font-size:11.5px;
     letter-spacing:0.08em;
     text-transform:uppercase;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin-bottom:8px;
   }
   .form-field input,
   .form-field select,
   .form-field textarea{
     width:100%;
-    background:var(--navy);
+    background:var(--bg);
     border:1px solid var(--line);
-    color:var(--white);
+    color:var(--ink);
     font-family:'Inter', sans-serif;
     font-size:15px;
     padding:13px 14px;
@@ -598,21 +582,21 @@
   }
   .form-field textarea{resize:vertical; min-height:110px;}
   .form-field input::placeholder,
-  .form-field textarea::placeholder{color:var(--white-dim);}
+  .form-field textarea::placeholder{color:var(--ink-dim);}
   .form-field input:focus-visible,
   .form-field select:focus-visible,
   .form-field textarea:focus-visible{
-    outline:2px solid var(--gold-bright);
+    outline:2px solid var(--accent-bright);
     outline-offset:2px;
   }
   .customize-form button{
     cursor:pointer;
-    border:1px solid var(--gold);
+    border:1px solid var(--accent);
   }
   .customize-status{
     font-family:'IBM Plex Mono', monospace;
     font-size:13px;
-    color:var(--gold-bright);
+    color:var(--accent-bright);
     margin:16px 0 0;
     min-height:18px;
   }
@@ -623,24 +607,24 @@
   }
   .cstat .n{
     font-family:'IBM Plex Mono', monospace;
-    font-size:30px; font-weight:600; color:var(--gold);
+    font-size:30px; font-weight:600; color:var(--accent);
   }
   .cstat .l{
     font-family:'IBM Plex Mono', monospace;
     font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase;
-    color:var(--white-dim); margin-top:6px;
+    color:var(--ink-dim); margin-top:6px;
   }
   .curriculum-body{
-    max-width:640px; color:var(--white-dim); font-size:18px; margin:20px 0 10px;
+    max-width:640px; color:var(--ink-dim); font-size:18px; margin:20px 0 10px;
   }
   .track-meta{
     display:flex; gap:24px; flex-wrap:wrap;
-    font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--white-dim);
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--ink-dim);
     margin-top:18px;
   }
-  .track-meta b{color:var(--gold);}
+  .track-meta b{color:var(--accent);}
   .track-desc{
-    max-width:700px; color:var(--white-dim); font-size:16px; margin:18px 0 8px;
+    max-width:700px; color:var(--ink-dim); font-size:16px; margin:18px 0 8px;
   }
   .modules-grid{
     display:grid; grid-template-columns:1fr; gap:1px;
@@ -650,42 +634,42 @@
   @media (min-width:700px){ .modules-grid{grid-template-columns:1fr 1fr;} }
   @media (min-width:1000px){ .modules-grid{grid-template-columns:1fr 1fr 1fr;} }
   @media (min-width:1000px){ .modules-grid.grid-2x2{grid-template-columns:1fr 1fr;} }
-  .module-card{background:var(--navy); padding:26px 24px;}
+  .module-card{background:var(--bg); padding:26px 24px;}
   .module-card .mnum{
     font-family:'IBM Plex Mono', monospace;
     font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
-    color:var(--gold); display:block; margin-bottom:12px;
+    color:var(--accent); display:block; margin-bottom:12px;
   }
   .module-card h4{font-size:18px; margin:0 0 10px; line-height:1.3;}
-  .module-card p{font-size:14.5px; color:var(--white-dim); margin:0; line-height:1.6;}
+  .module-card p{font-size:14.5px; color:var(--ink-dim); margin:0; line-height:1.6;}
 
   .pricing-body{
-    max-width:640px; color:var(--white-dim); font-size:18px; margin:20px 0 44px;
+    max-width:640px; color:var(--ink-dim); font-size:18px; margin:20px 0 44px;
   }
   .pricing-single{
     max-width:460px;
     margin:0 auto;
     text-align:center;
-    border:1px solid rgba(201,162,75,0.3);
-    background:linear-gradient(160deg, var(--navy-3), var(--navy));
+    border:1px solid rgba(var(--accent-rgb),0.3);
+    background:linear-gradient(160deg, var(--bg-3), var(--bg));
     padding:48px 40px;
     border-radius:4px;
   }
   .pricing-single .p-name{font-size:20px; font-weight:600; margin-bottom:8px;}
   .pricing-single .p-meta{
     font-family:'IBM Plex Mono', monospace; font-size:12.5px; letter-spacing:0.05em;
-    color:var(--white-dim); margin-bottom:32px;
+    color:var(--ink-dim); margin-bottom:32px;
   }
   .pricing-single .p-amount{
-    font-family:'Fraunces', serif; font-weight:600; font-size:56px; color:var(--gold-bright);
+    font-family:'Fraunces', serif; font-weight:600; font-size:56px; color:var(--accent-bright);
   }
-  .pricing-single .p-note{font-size:13px; color:var(--white-dim); margin:10px 0 32px;}
+  .pricing-single .p-note{font-size:13px; color:var(--ink-dim); margin:10px 0 32px;}
   .pricing-single .kit-link{display:block;}
 
   /* ---------- ROI ---------- */
   .roi-box{
-    background:var(--sand);
-    color:var(--navy);
+    background:var(--sand-fill);
+    color:var(--on-fill);
     padding:44px 40px;
     border-radius:4px;
     max-width:780px;
@@ -697,7 +681,7 @@
     font-style:italic;
     font-size:22px;
     line-height:1.5;
-    border-left:2px solid var(--navy);
+    border-left:2px solid var(--bg);
     padding-left:20px;
     margin-top:28px;
   }
@@ -707,12 +691,12 @@
     display:grid; grid-template-columns:1fr; gap:36px;
   }
   @media (min-width:820px){ .founder{grid-template-columns: 1.1fr 0.9fr; gap:64px; align-items:start;} }
-  .founder-copy p{color:var(--white-dim); max-width:58ch; margin:0 0 16px;}
-  .founder-copy strong{color:var(--white); font-family:'Fraunces', serif; font-weight:600; font-style:normal;}
+  .founder-copy p{color:var(--ink-dim); max-width:58ch; margin:0 0 16px;}
+  .founder-copy strong{color:var(--ink); font-family:'Fraunces', serif; font-weight:600; font-style:normal;}
   .founder-copy .line-pair{
     font-family:'Fraunces', serif;
     font-style:italic;
-    color:var(--white);
+    color:var(--ink);
     font-size:19px;
     margin:0 0 16px;
     line-height:1.5;
@@ -727,13 +711,13 @@
     padding:11px 0;
     border-bottom:1px solid var(--line);
     font-size:14px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
   }
   .credentials li:last-child{border-bottom:none;}
   .founder-closing{
     font-family:'Fraunces', serif;
     font-size:21px;
-    color:var(--white);
+    color:var(--ink);
     max-width:600px;
     margin-top:8px;
     line-height:1.5;
@@ -741,7 +725,7 @@
 
   /* ---------- Field Notes ---------- */
   .fieldnotes-body{
-    max-width:600px; color:var(--white-dim); font-size:18px; margin:20px 0 40px;
+    max-width:600px; color:var(--ink-dim); font-size:18px; margin:20px 0 40px;
   }
   .notes-grid{
     display:grid; grid-template-columns:1fr; gap:1px;
@@ -751,27 +735,27 @@
   @media (min-width:700px){ .notes-grid{grid-template-columns:1fr 1fr;} }
   @media (min-width:1000px){ .notes-grid{grid-template-columns:1fr 1fr 1fr;} }
   .note-card{
-    background:var(--navy);
+    background:var(--bg);
     padding:26px 24px;
   }
   .note-week{
     font-family:'IBM Plex Mono', monospace;
     font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
-    color:var(--gold);
+    color:var(--accent);
     display:block;
     margin-bottom:12px;
   }
   .note-card p{
     font-size:14.5px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     margin:0;
     line-height:1.65;
   }
 
   /* ---------- Newsletter ---------- */
   .newsletter-box{
-    border:1px solid rgba(201,162,75,0.3);
-    background:linear-gradient(160deg, var(--navy-3), var(--navy));
+    border:1px solid rgba(var(--accent-rgb),0.3);
+    background:linear-gradient(160deg, var(--bg-3), var(--bg));
     padding:44px 40px;
     border-radius:4px;
   }
@@ -780,7 +764,7 @@
     margin:14px 0 10px;
   }
   .newsletter-copy p{
-    color:var(--white-dim);
+    color:var(--ink-dim);
     font-size:15px;
     margin:0 0 26px;
     max-width:480px;
@@ -791,27 +775,27 @@
   }
   .newsletter-form input[type="email"]{
     flex:1 1 220px;
-    background:var(--navy);
+    background:var(--bg);
     border:1px solid var(--line);
-    color:var(--white);
+    color:var(--ink);
     font-family:'Inter', sans-serif;
     font-size:15px;
     padding:14px 16px;
     border-radius:2px;
   }
-  .newsletter-form input[type="email"]::placeholder{color:var(--white-dim);}
+  .newsletter-form input[type="email"]::placeholder{color:var(--ink-dim);}
   .newsletter-form input[type="email"]:focus-visible{
-    outline:2px solid var(--gold-bright);
+    outline:2px solid var(--accent-bright);
     outline-offset:2px;
   }
   .newsletter-form button{
     cursor:pointer;
-    border:1px solid var(--gold);
+    border:1px solid var(--accent);
   }
   .newsletter-status{
     font-family:'IBM Plex Mono', monospace;
     font-size:13px;
-    color:var(--gold-bright);
+    color:var(--accent-bright);
     margin:14px 0 0;
     min-height:18px;
   }
@@ -829,7 +813,7 @@
   .cta-band{
     text-align:center;
     padding:96px 0;
-    background:linear-gradient(180deg, var(--navy), var(--navy-2));
+    background:linear-gradient(180deg, var(--bg), var(--bg-2));
   }
   .cta-band h2{
     font-size:clamp(30px,5vw,48px);
@@ -837,7 +821,7 @@
     margin:0 auto 22px;
   }
   .cta-band p{
-    color:var(--white-dim);
+    color:var(--ink-dim);
     max-width:480px;
     margin:0 auto 34px;
     font-size:16.5px;
@@ -855,19 +839,19 @@
   .footer-col h4{
     font-family:'IBM Plex Mono', monospace;
     font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
-    color:var(--gold); margin-bottom:12px;
+    color:var(--accent); margin-bottom:12px;
   }
   .footer-col a, .footer-col p{
     display:block;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     text-decoration:none;
     font-size:14px;
     margin-bottom:8px;
   }
-  .footer-col a:hover{color:var(--white);}
+  .footer-col a:hover{color:var(--ink);}
   .footer-bottom{
     font-size:12.5px;
-    color:var(--white-dim);
+    color:var(--ink-dim);
     display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
   }
 
@@ -884,8 +868,8 @@
     position:absolute;
     left:-9999px;
     top:0;
-    background:var(--gold);
-    color:var(--navy);
+    background:var(--accent-fill);
+    color:var(--on-fill);
     font-family:'Inter', sans-serif;
     font-weight:600;
     font-size:14px;
@@ -899,16 +883,16 @@
   }
 
   /* ---------- Payhip checkout modal ---------- */
-  .payhip-overlay{position:fixed; inset:0; background:rgba(5,10,24,.72); display:none; align-items:center; justify-content:center; padding:20px; z-index:9999;}
+  .payhip-overlay{position:fixed; inset:0; background:rgba(var(--mj-shade-rgb),.72); display:none; align-items:center; justify-content:center; padding:20px; z-index:9999;}
   .payhip-overlay.open{display:flex;}
-  .payhip-modal{background:#0a1428; color:#f7f4ec; border:1px solid rgba(201,162,75,.45); border-radius:4px; max-width:440px; width:100%; padding:28px 26px 24px; box-shadow:0 24px 60px rgba(0,0,0,.5); font-family:'Inter',system-ui,sans-serif;}
+  .payhip-modal{background:var(--bg); color:var(--ink); border:1px solid rgba(var(--accent-rgb),.45); border-radius:4px; max-width:440px; width:100%; padding:28px 26px 24px; box-shadow:0 24px 60px rgba(0,0,0,.5); font-family:'Inter',system-ui,sans-serif;}
   .payhip-modal h2{font-size:20px; margin:0 0 12px; line-height:1.3;}
-  .payhip-modal p{font-size:15px; line-height:1.6; color:rgba(247,244,236,.85); margin:0 0 22px;}
+  .payhip-modal p{font-size:15px; line-height:1.6; color:rgba(var(--ink-rgb),.85); margin:0 0 22px;}
   .payhip-actions{display:flex; gap:12px; flex-wrap:wrap;}
-  .payhip-continue{background:#c9a24b; color:#0a1428; border:1px solid #c9a24b; font-weight:600; font-size:15px; padding:12px 20px; border-radius:2px; cursor:pointer; font-family:inherit; display:inline-block; text-decoration:none;}
-  .payhip-continue:hover{background:#e3c478;}
-  .payhip-cancel{background:transparent; color:#f7f4ec; border:1px solid rgba(247,244,236,.35); font-size:15px; padding:12px 20px; border-radius:2px; cursor:pointer; font-family:inherit;}
-  .payhip-cancel:hover{border-color:#c9a24b;}
+  .payhip-continue{background:var(--accent); color:var(--bg); border:1px solid var(--accent); font-weight:600; font-size:15px; padding:12px 20px; border-radius:2px; cursor:pointer; font-family:inherit; display:inline-block; text-decoration:none;}
+  .payhip-continue:hover{background:var(--accent-fill-hover);}
+  .payhip-cancel{background:transparent; color:var(--ink); border:1px solid rgba(var(--ink-rgb),.35); font-size:15px; padding:12px 20px; border-radius:2px; cursor:pointer; font-family:inherit;}
+  .payhip-cancel:hover{border-color:var(--accent);}
 </style>
 <noscript><style>.reveal{opacity:1; transform:none;}</style></noscript>
 <link rel="stylesheet" href="/assets/arabic.css">
@@ -919,7 +903,7 @@
 <header>
   <nav class="wrap" aria-label="Primary">
     <a href="/" class="brandmark" aria-label="MEDJAY — home">
-      <img src="/assets/medjay-mark-nav.png" alt="" width="48" height="42" fetchpriority="high">
+      <img src="/assets/medjay-mark.png" alt="" width="45" height="36" fetchpriority="high">
       <span>MEDJAY</span>
     </a>
     <ul class="navlinks">
@@ -945,7 +929,7 @@
 <section class="hero">
   <div class="wrap">
     <span class="eyebrow reveal">MEDJAY Enterprise Brokerage Program: RAK Edition</span>
-    <h1 class="reveal">Build your RAK brokers&#x27; sales method <span style="color:var(--gold-bright);">in-house.</span></h1>
+    <h1 class="reveal mj-foil-text">Build your RAK brokers&#x27; sales method <span style="color:var(--accent-bright);">in-house.</span></h1>
     <p class="lede reveal">The MEDJAY Enterprise Brokerage Program: RAK Edition is a complete, trainer-led sales enablement program for real estate brokerages in Ras Al Khaimah. Your own Sales Manager, Senior Broker or L&amp;D facilitator delivers it internally, without external preparation materials: a 10-day onboarding, twelve weekly 90-minute sessions, and a Sales Playbook your brokers keep open in the field. Completion earns the MEDJAY Enterprise Advisor certificate, issued jointly by MEDJAY and your brokerage. It is not an accredited qualification or a regulatory licence.</p>
     <div class="hero-ctas reveal">
       <a href="https://payhip.com/b/HyZWa" class="btn-primary payhip-buy" data-payhip="https://payhip.com/b/HyZWa">Buy Now — AED 10,000</a>
@@ -966,7 +950,7 @@
   <div class="wrap">
     <span class="eyebrow reveal">Who It&rsquo;s For</span>
     <h2 class="reveal" style="margin-top:16px;">Who It&rsquo;s For</h2>
-    <ul class="reveal" style="color:var(--white-dim); max-width:640px; font-size:16px; line-height:1.7;">
+    <ul class="reveal" style="color:var(--ink-dim); max-width:640px; font-size:16px; line-height:1.7;">
       <li style="margin-bottom:10px;">Real estate brokerages in Ras Al Khaimah that train their own brokers in-house.</li>
       <li style="margin-bottom:10px;">Sales Managers who want to shorten the gap between hiring and productive client-facing work.</li>
       <li style="margin-bottom:10px;">Delivered by your own team. No external preparation materials needed.</li>
@@ -981,7 +965,7 @@
   <div class="wrap">
     <span class="eyebrow reveal">What Your Brokers Will Be Able to Do</span>
     <h2 class="reveal" style="margin-top:16px;">What Your Brokers Will Be Able to Do</h2>
-    <ul class="reveal" style="color:var(--white-dim); max-width:640px; font-size:16px; line-height:1.7;">
+    <ul class="reveal" style="color:var(--ink-dim); max-width:640px; font-size:16px; line-height:1.7;">
       <li style="margin-bottom:10px;">Open a conversation so the other person chooses to continue it, on the phone, WhatsApp, email, in meetings and at viewings.</li>
       <li style="margin-bottom:10px;">Get clients to tell them what really matters, in their own words, without interrogating them.</li>
       <li style="margin-bottom:10px;">Run every cold call the same respectful, compliant sequence, whatever the broker&rsquo;s mood.</li>
@@ -1029,11 +1013,11 @@
   <div class="wrap">
     <span class="eyebrow reveal">What&rsquo;s in the Package (135 files)</span>
     <h2 class="reveal" style="margin-top:16px;">What&rsquo;s in the Package (135 files)</h2>
-    <ul class="reveal" style="color:var(--white-dim); max-width:640px; font-size:16px; line-height:1.7;">
-      <li style="margin-bottom:10px;"><strong style="color:var(--white);">Start Here:</strong> a package guide, the licence, and a Delivery Operations Guide for L&amp;D, Sales Managers and HR.</li>
-      <li style="margin-bottom:10px;"><strong style="color:var(--white);">10-Day Onboarding Program:</strong> a Trainer Guide, Master Deck and Participant Workbook for each day, plus a Final Assessment and its Answer Key.</li>
-      <li style="margin-bottom:10px;"><strong style="color:var(--white);">12-Week Core Curriculum:</strong> twelve 90-minute sessions, each with Trainer Guide, Master Deck, Participant Workbook, Assessment and separate Answer Key.</li>
-      <li style="margin-bottom:10px;"><strong style="color:var(--white);">Sales Playbook (20 pages):</strong> one page per week, a 50-objection matrix for RAK high-ticket clients, WhatsApp and competing-broker guidance, and a one-page field card.</li>
+    <ul class="reveal" style="color:var(--ink-dim); max-width:640px; font-size:16px; line-height:1.7;">
+      <li style="margin-bottom:10px;"><strong style="color:var(--ink);">Start Here:</strong> a package guide, the licence, and a Delivery Operations Guide for L&amp;D, Sales Managers and HR.</li>
+      <li style="margin-bottom:10px;"><strong style="color:var(--ink);">10-Day Onboarding Program:</strong> a Trainer Guide, Master Deck and Participant Workbook for each day, plus a Final Assessment and its Answer Key.</li>
+      <li style="margin-bottom:10px;"><strong style="color:var(--ink);">12-Week Core Curriculum:</strong> twelve 90-minute sessions, each with Trainer Guide, Master Deck, Participant Workbook, Assessment and separate Answer Key.</li>
+      <li style="margin-bottom:10px;"><strong style="color:var(--ink);">Sales Playbook (20 pages):</strong> one page per week, a 50-objection matrix for RAK high-ticket clients, WhatsApp and competing-broker guidance, and a one-page field card.</li>
       <li style="margin-bottom:10px;">Editable Word and PowerPoint files, plus PDFs of all participant materials.</li>
     </ul>
   </div>
@@ -1150,9 +1134,9 @@
     <h2 class="reveal" style="margin-top:16px;">How Each Session Runs</h2>
     <p class="curriculum-body reveal">90 minutes in four phases: Knowledge (25 minutes), Attitude (25), Skills (25) and Up-Skilling (15), where participants perform the skill live and are scored. Week 12 uses its own split and adds a separately scheduled Certification Day. Recommended: one session per week, with manager follow-up within 48 hours.</p>
     <h3 class="reveal" style="margin-top:36px;">Delivery Sequence</h3>
-    <ul class="reveal" style="color:var(--white-dim); max-width:640px; font-size:16px; line-height:1.7;">
-      <li style="margin-bottom:10px;"><strong style="color:var(--white);">New hires:</strong> Onboarding Days 01 to 10, then Weeks 01 to 12, then Certification Day.</li>
-      <li style="margin-bottom:10px;"><strong style="color:var(--white);">Experienced brokers:</strong> start at Week 01. Onboarding is optional.</li>
+    <ul class="reveal" style="color:var(--ink-dim); max-width:640px; font-size:16px; line-height:1.7;">
+      <li style="margin-bottom:10px;"><strong style="color:var(--ink);">New hires:</strong> Onboarding Days 01 to 10, then Weeks 01 to 12, then Certification Day.</li>
+      <li style="margin-bottom:10px;"><strong style="color:var(--ink);">Experienced brokers:</strong> start at Week 01. Onboarding is optional.</li>
       <li style="margin-bottom:10px;">Use the Sales Playbook as a standing reference throughout and after the program.</li>
     </ul>
   </div>
@@ -1164,10 +1148,10 @@
   <div class="wrap">
     <span class="eyebrow reveal">Assessment and Certificate</span>
     <h2 class="reveal" style="margin-top:16px;">Assessment and Certificate</h2>
-    <ul class="reveal" style="color:var(--white-dim); max-width:640px; font-size:16px; line-height:1.7;">
-      <li style="margin-bottom:10px;"><strong style="color:var(--white);">Weekly assessments:</strong> 60 points (Know 10, Decide 20, Execute 30). Pass 48/60 with no critical failure.</li>
-      <li style="margin-bottom:10px;"><strong style="color:var(--white);">Attendance:</strong> at least 10 of the 12 core sessions, including Week 12, to be eligible for Certification Day.</li>
-      <li style="margin-bottom:10px;"><strong style="color:var(--white);">Week 12:</strong> a 30-point written test, passed at 24/30, plus a 30-minute live simulation on Certification Day, scored on the Graduation Rubric. Certification requires at least 4/5 on every pillar and no critical failure.</li>
+    <ul class="reveal" style="color:var(--ink-dim); max-width:640px; font-size:16px; line-height:1.7;">
+      <li style="margin-bottom:10px;"><strong style="color:var(--ink);">Weekly assessments:</strong> 60 points (Know 10, Decide 20, Execute 30). Pass 48/60 with no critical failure.</li>
+      <li style="margin-bottom:10px;"><strong style="color:var(--ink);">Attendance:</strong> at least 10 of the 12 core sessions, including Week 12, to be eligible for Certification Day.</li>
+      <li style="margin-bottom:10px;"><strong style="color:var(--ink);">Week 12:</strong> a 30-point written test, passed at 24/30, plus a 30-minute live simulation on Certification Day, scored on the Graduation Rubric. Certification requires at least 4/5 on every pillar and no critical failure.</li>
       <li style="margin-bottom:10px;">The &ldquo;MEDJAY Enterprise Advisor&rdquo; certificate is issued jointly by MEDJAY and your brokerage, signed by the Sales Manager or program owner. Valid 12 months, renewed by review. A certificate of completion &mdash; not an accredited qualification or a regulatory licence.</li>
     </ul>
   </div>
@@ -1197,7 +1181,7 @@
       <p class="desc">The full Enterprise Brokerage Program: RAK Edition &mdash; 10-day onboarding, 12-week core curriculum and Sales Playbook, delivered in-house by your own team.</p>
       <div class="kit-links">
         <a href="https://payhip.com/b/HyZWa" class="kit-link payhip-buy" data-payhip="https://payhip.com/b/HyZWa">Buy Now &mdash; AED 10,000</a>
-        <a href="/#contact" class="kit-link" style="background:transparent; color:var(--white); border:1px solid var(--line);">Discuss more</a>
+        <a href="/#contact" class="kit-link" style="background:transparent; color:var(--ink); border:1px solid var(--line);">Discuss more</a>
       </div>
     </div>
   </div>
@@ -1211,17 +1195,17 @@
     <h2 class="reveal" style="margin-top:16px;">FAQ</h2>
     <div class="reveal" style="max-width:640px;">
       <h3 style="font-size:19px; margin:22px 0 8px;">Who delivers the training?</h3>
-      <p style="color:var(--white-dim); margin:0;">Your own Sales Manager, Senior Broker or L&amp;D facilitator. Each Trainer Guide includes a slide-by-slide run sheet, role-play guidance and coaching language.</p>
+      <p style="color:var(--ink-dim); margin:0;">Your own Sales Manager, Senior Broker or L&amp;D facilitator. Each Trainer Guide includes a slide-by-slide run sheet, role-play guidance and coaching language.</p>
       <h3 style="font-size:19px; margin:22px 0 8px;">Do we need to run the onboarding?</h3>
-      <p style="color:var(--white-dim); margin:0;">Only for new hires. Experienced brokers start at Week 01.</p>
+      <p style="color:var(--ink-dim); margin:0;">Only for new hires. Experienced brokers start at Week 01.</p>
       <h3 style="font-size:19px; margin:22px 0 8px;">What happens if a broker misses a session?</h3>
-      <p style="color:var(--white-dim); margin:0;">A participant who misses a core session completes it with the next cohort or in a make-up session before that week&rsquo;s assessment. Attendance of at least 10 of the 12 core sessions, including Week 12, is required to be eligible for Certification Day.</p>
+      <p style="color:var(--ink-dim); margin:0;">A participant who misses a core session completes it with the next cohort or in a make-up session before that week&rsquo;s assessment. Attendance of at least 10 of the 12 core sessions, including Week 12, is required to be eligible for Certification Day.</p>
       <h3 style="font-size:19px; margin:22px 0 8px;">What does the certificate require?</h3>
-      <p style="color:var(--white-dim); margin:0;">Attendance of at least 10 of the 12 core sessions including Week 12, the Week 12 written test passed at 24/30, and a 30-minute live simulation on Certification Day scored at least 4/5 on every pillar of the Graduation Rubric, with no critical failure.</p>
+      <p style="color:var(--ink-dim); margin:0;">Attendance of at least 10 of the 12 core sessions including Week 12, the Week 12 written test passed at 24/30, and a 30-minute live simulation on Certification Day scored at least 4/5 on every pillar of the Graduation Rubric, with no critical failure.</p>
       <h3 style="font-size:19px; margin:22px 0 8px;">Can we adapt the examples to our projects?</h3>
-      <p style="color:var(--white-dim); margin:0;">Yes. You may add your own verified market data, examples and internal policies, and adapt examples to your projects, provided MEDJAY branding and copyright notices remain. Refresh the RAK market figures in Weeks 07 and 08 from the latest published report before every delivery.</p>
+      <p style="color:var(--ink-dim); margin:0;">Yes. You may add your own verified market data, examples and internal policies, and adapt examples to your projects, provided MEDJAY branding and copyright notices remain. Refresh the RAK market figures in Weeks 07 and 08 from the latest published report before every delivery.</p>
       <h3 style="font-size:19px; margin:22px 0 8px;">Is it compliant with UAE rules?</h3>
-      <p style="color:var(--white-dim); margin:0;">The program flags the rules that matter before delivery: confirm your company&rsquo;s calling policy with your compliance team before Week 04 (UAE Cabinet Resolution No. 56 of 2024 on telemarketing). Your brokerage stays responsible for its own compliance and for verifying market figures before use. It is training, not legal advice.</p>
+      <p style="color:var(--ink-dim); margin:0;">The program flags the rules that matter before delivery: confirm your company&rsquo;s calling policy with your compliance team before Week 04 (UAE Cabinet Resolution No. 56 of 2024 on telemarketing). Your brokerage stays responsible for its own compliance and for verifying market figures before use. It is training, not legal advice.</p>
     </div>
   </div>
 </section>

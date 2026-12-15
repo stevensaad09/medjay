@@ -61,11 +61,11 @@ function renderCertificate(cert, exam) {
       </div>
     </div>
 
-    <article class="sheet" aria-label="Certificate of Completion">
+    <article class="sheet" data-theme="dark" aria-label="Certificate of Completion">
       <div class="frame">
         <div class="inner">
           <div class="brand">
-            <img src="/assets/medjay-mark-nav.png" alt="MEDJAY logo" width="110" height="96">
+            <img src="/assets/medjay-mark.png" alt="MEDJAY logo" width="110" height="88">
             <span class="wordmark">MEDJAY</span>
           </div>
           <h1 class="c-title">Certificate of Completion</h1>
@@ -89,40 +89,40 @@ function renderCertificate(cert, exam) {
   const extraCss = `
   .cert-section{padding:40px 0 64px;}
   .toolbar{display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; margin-bottom:24px;}
-  .tb-note{color:var(--white-dim); font-size:14px; margin:6px 0 0;}
+  .tb-note{color:var(--ink-dim); font-size:14px; margin:6px 0 0;}
   .tb-btns{display:flex; gap:10px; flex-wrap:wrap;}
   .sheet{
     container-type:inline-size;
     width:100%; max-width:1100px; margin:0 auto;
     aspect-ratio:297 / 210;
-    background:radial-gradient(ellipse at 50% 0%, #16264a 0%, var(--navy) 70%);
-    color:var(--white);
+    background:radial-gradient(ellipse at 50% 0%, var(--bg-3) 0%, var(--bg) 70%);
+    color:var(--ink);
     box-shadow:0 20px 60px rgba(0,0,0,0.45);
     -webkit-print-color-adjust:exact; print-color-adjust:exact;
   }
   .frame{position:absolute; inset:0;}
   .sheet{position:relative;}
-  .frame{margin:2.6cqw; border:0.25cqw solid var(--gold); padding:0.7cqw;}
-  .inner{height:100%; border:0.1cqw solid rgba(201,162,75,0.6); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:2cqw 6cqw;}
+  .frame{margin:2.6cqw; border:0.25cqw solid var(--accent); padding:0.7cqw;}
+  .inner{height:100%; border:0.1cqw solid rgba(var(--accent-rgb),0.6); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:2cqw 6cqw;}
   .brand{display:flex; flex-direction:column; align-items:center; gap:0.6cqw; margin-bottom:1.6cqw;}
   .brand img{width:6.2cqw; height:auto;}
-  .wordmark{font-family:'Fraunces', serif; font-weight:700; letter-spacing:0.3em; font-size:1.7cqw; color:var(--gold-bright); padding-left:0.3em;}
-  .c-title{font-family:'IBM Plex Mono', monospace; font-weight:500; text-transform:uppercase; letter-spacing:0.28em; font-size:1.9cqw; color:var(--gold); margin:0;}
-  .rule{width:12cqw; height:0.12cqw; background:var(--gold); margin:2.2cqw 0 2.4cqw;}
-  .c-name{font-family:'Fraunces', serif; font-weight:600; font-size:5.2cqw; line-height:1.15; color:var(--white); margin:0; max-width:100%; overflow-wrap:anywhere;}
+  .wordmark{font-family:'Fraunces', serif; font-weight:700; letter-spacing:0.3em; font-size:1.7cqw; color:var(--accent-bright); padding-left:0.3em;}
+  .c-title{font-family:'IBM Plex Mono', monospace; font-weight:500; text-transform:uppercase; letter-spacing:0.28em; font-size:1.9cqw; color:var(--accent); margin:0;}
+  .rule{width:12cqw; height:0.12cqw; background:var(--accent-fill); margin:2.2cqw 0 2.4cqw;}
+  .c-name{font-family:'Fraunces', serif; font-weight:600; font-size:5.2cqw; line-height:1.15; color:var(--ink); margin:0; max-width:100%; overflow-wrap:anywhere;}
   .c-name.l{font-size:4.1cqw;}
   .c-name.xl{font-size:3.2cqw;}
-  .c-text{font-size:1.6cqw; color:var(--white-dim); margin:1.6cqw 0 1cqw; font-style:italic;}
-  .c-course{font-family:'Fraunces', serif; font-size:2.8cqw; color:var(--gold-bright); margin:0;}
-  .c-meta{font-family:'IBM Plex Mono', monospace; font-size:1.15cqw; color:var(--white-dim); margin:3cqw 0 0.5cqw; letter-spacing:0.04em;}
-  .c-verify{font-family:'IBM Plex Mono', monospace; font-size:1.05cqw; color:var(--white-dim); margin:0;}
+  .c-text{font-size:1.6cqw; color:var(--ink-dim); margin:1.6cqw 0 1cqw; font-style:italic;}
+  .c-course{font-family:'Fraunces', serif; font-size:2.8cqw; color:var(--accent-bright); margin:0;}
+  .c-meta{font-family:'IBM Plex Mono', monospace; font-size:1.15cqw; color:var(--ink-dim); margin:3cqw 0 0.5cqw; letter-spacing:0.04em;}
+  .c-verify{font-family:'IBM Plex Mono', monospace; font-size:1.05cqw; color:var(--ink-dim); margin:0;}
   .sig{margin-top:2.6cqw; display:flex; flex-direction:column; align-items:center;}
-  .sig-line{width:22cqw; height:0.1cqw; background:var(--white-dim);}
-  .sig-name{font-size:1.3cqw; color:var(--white); margin:0.8cqw 0 0;}
+  .sig-line{width:22cqw; height:0.1cqw; background:var(--ink-dim);}
+  .sig-name{font-size:1.3cqw; color:var(--ink); margin:0.8cqw 0 0;}
 
   @page{size:A4 landscape; margin:0;}
   @media print{
-    html, body{background:var(--navy); margin:0; padding:0;}
+    html, body{background:var(--bg); margin:0; padding:0;}
     .site-header, .site-line, .site-footer, .toolbar, .skip-link{display:none !important;}
     .cert-section{padding:0;}
     .cert-section .wrap{padding:0; max-width:none;}
@@ -148,7 +148,7 @@ function revokedPage(number) {
   <div class="wrap">
     <span class="eyebrow">Certificate</span>
     <h1>This certificate has been revoked</h1>
-    <p class="lede">Certificate No ${escapeHtml(number)} is no longer valid. See its <a style="color:var(--gold-bright);" href="/verify/${escapeHtml(number)}">verification page</a> for its status.</p>
+    <p class="lede">Certificate No ${escapeHtml(number)} is no longer valid. See its <a style="color:var(--accent-bright);" href="/verify/${escapeHtml(number)}">verification page</a> for its status.</p>
   </div>
 </section>
 </main>`,
