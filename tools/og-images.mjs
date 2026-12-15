@@ -1,12 +1,12 @@
 // Renders the 1200x630 oxblood/deep-antique-gold social (Open Graph)
 // images into assets/og/, one per site section. Colours come from
-// assets/tokens.css. English only: the Arabic -ar.jpg twins are frozen
-// (old navy/gold) until Steven unfreezes the Arabic site; this script no
-// longer writes them. The Arabic layout branch below is kept for then.
+// assets/tokens.css. Writes the English image and its Arabic -ar.jpg
+// twin (Arabic text from OG_SECTIONS, RTL layout) for every section.
 // Uses the site's own self-hosted fonts through a throwaway local
 // static server and the pre-installed Chromium (Playwright).
 //
-// Run from the repo root:  node tools/og-images.mjs
+// Run from the repo root:  node tools/og-images.mjs [--lang=en|ar]
+// (no flag = both languages; --lang limits the run to one of them).
 // Re-run only when a section's wording or the design changes; the PNGs
 // are committed, the site itself has no build step.
 
@@ -20,6 +20,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const ROOT = process.cwd();
+const LANG_ARG = process.argv.find((a) => a.startsWith('--lang='));
+const LANGS = LANG_ARG ? [LANG_ARG.slice(7)] : ['en', 'ar'];
 const TYPES = { '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.html': 'text/html' };
 
 function page(s, lang) {
@@ -74,7 +76,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
 const tab = await ctx.newPage();
 for (const s of OG_SECTIONS) {
-  for (const lang of ['en']) { // Arabic -ar.jpg frozen: never regenerate here
+  for (const lang of LANGS) {
     const key = `/__og/${s.key}-${lang}.html`;
     pages.set(key, page(s, lang));
     await tab.goto(base + key, { waitUntil: 'networkidle' });

@@ -1,8 +1,11 @@
 /* Arabic (RTL) overrides for /ar/ pages.
- * Loaded after each page's own inline <style>. Reuses the page's own
- * --navy / --gold variables: the Arabic version keeps the live site's
- * current colours (Navy #0a1428 + Gold #c9a24b). No new colours here.
- * Font: IBM Plex Sans Arabic (self-hosted, see /assets/fonts.css). */
+ * Loaded after each page's own inline <style>. Colours come from the
+ * shared /assets/tokens.css role variables (--bg, --ink, --accent ...),
+ * exactly as on the English site: oxblood / ivory / deep antique gold
+ * (identity locked 15 Dec 2026, applied to Arabic 16 Dec 2026). No
+ * palette is defined here.
+ * English pages also link this file, for the .lang-toggle rule only.
+ * Font: IBM Plex Sans Arabic (self-hosted, see /assets/arabic-fonts.css). */
 
 [dir="rtl"] body,
 [dir="rtl"] .btn-primary,
@@ -51,7 +54,7 @@ html, body {
 
 [dir="rtl"] .closing-line {
   border-left: none;
-  border-right: 2px solid var(--gold);
+  border-right: 2px solid var(--accent);
   padding-left: 0;
   padding-right: 18px;
 }
@@ -76,7 +79,7 @@ html, body {
 .lang-toggle {
   font-size: 14px;
   text-decoration: none;
-  color: var(--white-dim);
+  color: var(--ink-dim);
   border: 1px solid var(--line);
   padding: 10px 14px;
   border-radius: 2px;
@@ -84,6 +87,20 @@ html, body {
   transition: color .2s, border-color .2s;
 }
 .lang-toggle:hover {
-  color: var(--white);
-  border-color: var(--gold);
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+/* Contact CTA buttons (tokens.css spaces them with an LTR right margin):
+ * mirror the gap so the first button sits flush with the RTL start edge. */
+[dir="rtl"] #contact-cta .btn-primary,
+[dir="rtl"] #contact-cta .btn-ghost {
+  margin: 0 0 12px 12px;
+}
+
+/* The Arabic font is wider than Inter, so the email field's intrinsic
+ * minimum width outgrew the newsletter form on phones and its start edge
+ * was clipped (pre-existing, measured at -10px on a 390px screen). */
+[dir="rtl"] .newsletter-form input[type="email"] {
+  min-width: 0;
 }

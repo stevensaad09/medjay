@@ -1,9 +1,9 @@
 // Oxblood / ivory / deep antique gold identity (Steven, 15 Dec 2026).
-// assets/tokens.css is the ONE colour file for the English site: every
-// English page and Function template links it, none defines a palette
-// variable of its own, and no retired navy/gold literal survives. The
-// Arabic site is frozen on its own navy/gold palette and must not pick
-// any of this up (see also tests/arabic-pages.test.js).
+// assets/tokens.css is the ONE colour file for the whole site: every
+// English and Arabic page and Function template links it, none defines a
+// palette variable of its own, and no retired navy/gold literal survives.
+// The Arabic site joined on 16 Dec 2026 (Steven); its page-level checks
+// live in tests/arabic-pages.test.js, the site-wide guard is here.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,6 +27,7 @@ const ALL = walk('');
 const isArabic = (p) => p.startsWith('ar/') || p.startsWith('functions/ar/');
 const EN_HTML = ALL.filter((p) => p.endsWith('.html') && !isArabic(p));
 const AR_HTML = ALL.filter((p) => p.endsWith('.html') && p.startsWith('ar/'));
+const AR_CODE = ALL.filter((p) => /\.(js|mjs)$/.test(p) && p.startsWith('functions/ar/'));
 const EN_CODE = ALL.filter((p) => /\.(js|mjs)$/.test(p) && !isArabic(p) && !p.startsWith('tests/'));
 const TEMPLATES = ['functions/_lib/site.js', 'functions/articles/[slug].js', 'functions/api/course-lead.js', 'functions/api/rate-cv.js', 'tools/og-images.mjs'];
 const TOKENS_LINK = '<link rel="stylesheet" href="/assets/tokens.css">';
@@ -55,8 +56,8 @@ test('every English page and Function template links tokens.css before its own <
   }
 });
 
-test('no English file defines a palette variable or keeps a retired navy/gold colour', () => {
-  for (const p of [...EN_HTML, ...EN_CODE, 'site.webmanifest']) {
+test('no English or Arabic file defines a palette variable or keeps a retired navy/gold colour', () => {
+  for (const p of [...EN_HTML, ...EN_CODE, ...AR_HTML, ...AR_CODE, 'assets/arabic.css', 'site.webmanifest']) {
     const s = read(p);
     const def = s.match(PALETTE_DEF);
     assert.ok(!def, `${p}: defines ${def && def[0]} (palette lives in assets/tokens.css only)`);
@@ -69,10 +70,11 @@ test('theme-color and manifest use oxblood', () => {
   const m = JSON.parse(read('site.webmanifest'));
   assert.equal(m.theme_color, '#4A1218');
   assert.equal(m.background_color, '#4A1218');
-  for (const p of [...EN_HTML, 'functions/_lib/site.js', 'functions/articles/[slug].js']) {
+  for (const p of [...EN_HTML, ...AR_HTML, 'functions/_lib/site.js', 'functions/articles/[slug].js']) {
     const tc = read(p).match(/<meta name="theme-color" content="([^"]+)">/);
     if (tc) assert.equal(tc[1], '#4A1218', p);
   }
+  for (const p of AR_HTML) assert.ok(/<meta name="theme-color" content="#4A1218">/.test(read(p)), `${p}: theme-color`);
 });
 
 test('reading pages are ivory-first, selling pages dark-first', () => {
@@ -86,14 +88,33 @@ test('reading pages are ivory-first, selling pages dark-first', () => {
   assert.ok(!read('functions/_lib/site.js').includes('data-theme="light"'), 'exam/certificate/verify stay dark');
 });
 
-test('English pages use the new mark; the old navy-era mark stays only for the frozen Arabic pages', () => {
-  for (const p of [...EN_HTML, ...TEMPLATES, 'functions/certificate/[number].js']) {
+test('every page uses the new mark; the old navy-era mark is referenced nowhere', () => {
+  for (const p of [...EN_HTML, ...AR_HTML, ...TEMPLATES, 'functions/certificate/[number].js', 'assets/arabic.css']) {
     assert.ok(!read(p).includes('medjay-mark-nav.png'), `${p}: new mark`);
   }
   for (const p of AR_HTML) {
     const s = read(p);
-    assert.ok(!s.includes('/assets/tokens.css'), `${relative(ROOT, join(ROOT, p))}: Arabic stays off tokens.css`);
-    assert.ok(!s.includes('/assets/medjay-mark.png'), `${p}: Arabic keeps its frozen mark`);
+    assert.ok(s.includes('/assets/medjay-mark.png'), `${p}: Arabic uses the new mark`);
+  }
+});
+
+test('every Arabic page links tokens.css before its own <style>', () => {
+  assert.ok(AR_HTML.length >= 112, `all Arabic pages found (${AR_HTML.length})`);
+  for (const p of AR_HTML) {
+    const s = read(p);
+    const link = s.indexOf(TOKENS_LINK);
+    assert.ok(link > -1, `${relative(ROOT, join(ROOT, p))}: links tokens.css`);
+    const style = s.indexOf('<style');
+    if (style > -1) assert.ok(link < style, `${p}: tokens.css comes before the inline <style>`);
+  }
+});
+
+test('Arabic reading pages are ivory-first, selling pages dark-first', () => {
+  const light = (p) => /^ar\/courses\/[a-z0-9-]+-essentials\//.test(p)
+    || p.startsWith('ar/job-seekers/') || p.startsWith('ar/articles/') || p.startsWith('ar/founders/');
+  for (const p of AR_HTML) {
+    const isLight = /<html lang="ar" dir="rtl" data-theme="light">/.test(read(p));
+    assert.equal(isLight, light(p), `${p}: ${light(p) ? 'ivory-first' : 'dark-first'}`);
   }
 });
 
