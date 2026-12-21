@@ -99,7 +99,7 @@ test('every page uses the new mark; the old navy-era mark is referenced nowhere'
 });
 
 test('every Arabic page links tokens.css before its own <style>', () => {
-  assert.ok(AR_HTML.length >= 112, `all Arabic pages found (${AR_HTML.length})`);
+  assert.ok(AR_HTML.length >= 111, `all Arabic pages found (${AR_HTML.length})`); // 112 - 3 Arabic USA + 2 Egypt (21 Dec 2026)
   for (const p of AR_HTML) {
     const s = read(p);
     const link = s.indexOf(TOKENS_LINK);

@@ -202,7 +202,7 @@ test('free courses: Course with provider, inLanguage, free offer and an online C
 
 test('paid programs: Course offers are the prices shown on the page', () => {
   const programs = PAGES.filter((f) => /^(ar\/)?programs\/[a-z0-9-]+\/index\.html$/.test(f) && !f.includes('uae-launch'));
-  assert.equal(programs.length, 18, "9 English + 9 Arabic program pages");
+  assert.equal(programs.length, 17, "9 English + 8 Arabic program pages");
   for (const f of programs) {
     const html = read(f);
     const course = nodes(html, 'Course')[0];

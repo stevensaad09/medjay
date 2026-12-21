@@ -62,9 +62,11 @@ const AR = [
   { file: 'ar/job-seekers/first-job/day-3/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/day-3/', en: 'job-seekers/first-job/day-3/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/day-3/' },
   { file: 'ar/job-seekers/first-job/day-4/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/day-4/', en: 'job-seekers/first-job/day-4/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/day-4/' },
   { file: 'ar/job-seekers/first-job/day-5/index.html', url: 'https://medjay.pro/ar/job-seekers/first-job/day-5/', en: 'job-seekers/first-job/day-5/index.html', enUrl: 'https://medjay.pro/job-seekers/first-job/day-5/' },
-  { file: 'ar/programs/usa-real-estate/index.html', url: 'https://medjay.pro/ar/programs/usa-real-estate/', en: 'programs/usa-real-estate/index.html', enUrl: 'https://medjay.pro/programs/usa-real-estate/', sales: true, prices: ['$347', '$497'] },
-  { file: 'ar/programs/usa-real-estate-video/index.html', url: 'https://medjay.pro/ar/programs/usa-real-estate-video/', en: 'programs/usa-real-estate-video/index.html', enUrl: 'https://medjay.pro/programs/usa-real-estate-video/', sales: true, prices: ['$497', '$347'] },
-  { file: 'ar/programs/usa-real-estate-enterprise/index.html', url: 'https://medjay.pro/ar/programs/usa-real-estate-enterprise/', en: 'programs/usa-real-estate-enterprise/index.html', enUrl: 'https://medjay.pro/programs/usa-real-estate-enterprise/', sales: true, prices: ['$4,900', '$7,900', '$12,900'] },
+  // Egypt pages (Steven, 21 Dec 2026): Arabic-only, no English twin.
+  // They replaced the 3 Arabic USA pages; English USA pages stay live
+  // with no Arabic toggle.
+  { file: 'ar/programs/egypt-real-estate/index.html', url: 'https://medjay.pro/ar/programs/egypt-real-estate/', en: null, enUrl: null, sales: true, prices: ['3,499 جنيه', '4,999 جنيه'] },
+  { file: 'ar/programs/egypt-real-estate-enterprise/index.html', url: 'https://medjay.pro/ar/programs/egypt-real-estate-enterprise/', en: null, enUrl: null, sales: true, prices: ['9,999 جنيه', '49,999 جنيه', '89,999 جنيه', '149,999 جنيه', '249,999 جنيه'] },
   { file: 'ar/programs/selling-to-contractors/index.html', url: 'https://medjay.pro/ar/programs/selling-to-contractors/', en: 'programs/selling-to-contractors/index.html', enUrl: 'https://medjay.pro/programs/selling-to-contractors/', sales: true, prices: ['$3,900', '$9,900', '$24,900', '$120'] },
   { file: 'ar/courses/advanced/index.html', url: 'https://medjay.pro/ar/courses/advanced/', en: 'courses/advanced/index.html', enUrl: 'https://medjay.pro/courses/advanced/', sales: true, prices: ['$29', '$39'] },
   { file: 'ar/books/index.html', url: 'https://medjay.pro/ar/books/', en: 'books/index.html', enUrl: 'https://medjay.pro/books/', sales: true, prices: ['$9.99', '$70', '$65'] },
@@ -210,14 +212,21 @@ for (const p of AR) {
     // fonts file; outside <noscript> it must only ever be preloaded.
     const noNoscript = h.replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
     assert.ok(!noNoscript.includes('<link rel="stylesheet" href="/assets/arabic-fonts.css">'), 'fonts CSS is not render-blocking');
-    // hreflang pair + x-default, both directions
-    assert.ok(h.includes(`<link rel="alternate" hreflang="en" href="${p.enUrl}">`), 'hreflang en');
-    assert.ok(h.includes(`<link rel="alternate" hreflang="ar" href="${p.url}">`), 'hreflang ar');
-    assert.ok(h.includes(`<link rel="alternate" hreflang="x-default" href="${p.enUrl}">`), 'hreflang x-default');
-    // English twin carries the same pair
-    const en = read(p.en);
-    assert.ok(en.includes(`<link rel="alternate" hreflang="ar" href="${p.url}">`), `${p.en}: hreflang ar`);
-    assert.ok(en.includes(`<link rel="alternate" hreflang="en" href="${p.enUrl}">`), `${p.en}: hreflang en`);
+    if (p.en) {
+      // hreflang pair + x-default, both directions
+      assert.ok(h.includes(`<link rel="alternate" hreflang="en" href="${p.enUrl}">`), 'hreflang en');
+      assert.ok(h.includes(`<link rel="alternate" hreflang="ar" href="${p.url}">`), 'hreflang ar');
+      assert.ok(h.includes(`<link rel="alternate" hreflang="x-default" href="${p.enUrl}">`), 'hreflang x-default');
+      // English twin carries the same pair
+      const en = read(p.en);
+      assert.ok(en.includes(`<link rel="alternate" hreflang="ar" href="${p.url}">`), `${p.en}: hreflang ar`);
+      assert.ok(en.includes(`<link rel="alternate" hreflang="en" href="${p.enUrl}">`), `${p.en}: hreflang en`);
+    } else {
+      // Arabic-only page (Egypt): ar + x-default point at itself, no en.
+      assert.ok(h.includes(`<link rel="alternate" hreflang="ar" href="${p.url}">`), 'hreflang ar');
+      assert.ok(h.includes(`<link rel="alternate" hreflang="x-default" href="${p.url}">`), 'hreflang x-default is itself');
+      assert.ok(!h.includes('hreflang="en"'), 'no hreflang en without an English twin');
+    }
   });
 
   test(`arabic nav menu is the Arabic NAV, toggle outside it: ${p.file}`, () => {
@@ -228,7 +237,11 @@ for (const p of AR) {
     assert.deepEqual(links, AR_NAV, 'Arabic menu links');
     // The language toggle sits outside the <ul>, so the English menu test
     // (identical menus) is unaffected, and the Arabic page carries it too.
-    assert.ok(h.includes(`<a class="lang-toggle" href="${p.enUrl.replace('https://medjay.pro', '')}" lang="en" hreflang="en">English</a>`), 'toggle to English twin');
+    if (p.en) {
+      assert.ok(h.includes(`<a class="lang-toggle" href="${p.enUrl.replace('https://medjay.pro', '')}" lang="en" hreflang="en">English</a>`), 'toggle to English twin');
+    } else {
+      assert.ok(!h.includes('class="lang-toggle"'), 'no language toggle without an English twin');
+    }
     assert.ok(!h.includes('<ul class="navlinks">'), 'no bare English menu class on the Arabic page');
   });
 
@@ -252,8 +265,14 @@ for (const p of AR) {
       // Checkout links (Gumroad / Payhip) are kept, never removed — on
       // pages that have a buy button. The hub has none: its cards link
       // to the program pages, each of which carries its own notice.
-      if (buyAt >= 0) {
+      if (buyAt >= 0 && !p.file.includes('egypt')) {
         assert.ok(/gumroad\.com|payhip\.com/i.test(read(p.file)), 'checkout links kept');
+      }
+      if (p.file.includes('egypt')) {
+        // Egypt payment route is unresolved: request form, never a
+        // direct-payment claim or checkout link.
+        assert.ok(!/gumroad\.com|payhip\.com/i.test(read(p.file)), 'no checkout links on Egypt pages');
+        assert.ok(read(p.file).includes('id="interest-form"'), 'request form present');
       }
     });
 
@@ -421,8 +440,8 @@ test('sitemap lists both Arabic pages with lastmod and hreflang alternates', asy
     const block = xml.match(new RegExp(`<url>\\s*<loc>${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc>[\\s\\S]*?</url>`));
     assert.ok(block, `sitemap lists ${p.url}`);
     assert.match(block[0], /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, 'lastmod present');
-    assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="en" href="${p.enUrl}" />`), 'hreflang en');
-    assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="ar" href="${p.url}" />`), 'hreflang ar');
+    if (p.en) assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="en" href="${p.enUrl}" />`), 'hreflang en');
+    if (p.en) assert.ok(block[0].includes(`<xhtml:link rel="alternate" hreflang="ar" href="${p.url}" />`), 'hreflang ar');
   }
   // The English twins carry the same alternates in their own entries.
   assert.ok(xml.includes('<xhtml:link rel="alternate" hreflang="ar" href="https://medjay.pro/ar/" />'));
@@ -465,7 +484,7 @@ test('Launch: every English twin shows an العربية toggle to its Arabic tw
   // English twins, linking to the Arabic twin. Restore was by re-adding
   // the anchor after the nav-cta line, plus the arabic.css link for the
   // .lang-toggle rule.
-  for (const p of AR) {
+  for (const p of AR.filter((x) => x.en)) {
     const en = read(p.en);
     assert.ok(en.includes(`<a class="lang-toggle" href="${p.url.replace('https://medjay.pro', '')}" lang="ar" hreflang="ar">العربية</a>`), `${p.en}: العربية toggle with correct href`);
     assert.ok(en.includes('<link rel="stylesheet" href="/assets/arabic.css">'), `${p.en}: arabic.css linked for .lang-toggle`);
@@ -478,7 +497,7 @@ test('Launch: every English twin shows an العربية toggle to its Arabic tw
 test('Launch: English pages with no Arabic twin carry no toggle', () => {
   // /courses/ hub, /articles/ index, the English-only CV rater, /privacy/
   // and the closed launch page have no Arabic twin, so no toggle.
-  for (const f of ['courses/index.html', 'articles/index.html', 'job-seekers/rate-your-cv/index.html', 'privacy/index.html', 'programs/uae-launch/index.html']) {
+  for (const f of ['courses/index.html', 'articles/index.html', 'job-seekers/rate-your-cv/index.html', 'privacy/index.html', 'programs/uae-launch/index.html', 'programs/usa-real-estate/index.html', 'programs/usa-real-estate-video/index.html', 'programs/usa-real-estate-enterprise/index.html', 'workshops/index.html', 'hospitality/index.html']) {
     const html = read(f);
     assert.ok(!/<a class="lang-toggle"/.test(html), `${f}: no toggle`);
     assert.ok(!html.includes('>العربية</a>'), `${f}: no العربية button`);
@@ -589,11 +608,10 @@ test('Phase 2: English article renderer carries the hreflang pair for the 3 twin
   assert.ok(fn.includes('.lang-toggle{'), 'toggle styled inline in the renderer');
 });
 
-test('Phase 3: interest form kept translated on the 4 pages whose English source has one', () => {
+test('Interest form on the Arabic pages that carry one (Contractors + Egypt x2)', () => {
   const forms = [
-    ['ar/programs/usa-real-estate/index.html', 'usa-real-estate', 'كلمنا عن التفاصيل'],
-    ['ar/programs/usa-real-estate-video/index.html', 'usa-real-estate-video', 'كلمنا عن التفاصيل'],
-    ['ar/programs/usa-real-estate-enterprise/index.html', 'usa-real-estate-enterprise', 'اطلب عرض سعر'],
+    ['ar/programs/egypt-real-estate/index.html', 'egypt-real-estate', 'اطلب الشراء'],
+    ['ar/programs/egypt-real-estate-enterprise/index.html', 'egypt-real-estate-enterprise', 'اطلب عرض سعر'],
     ['ar/programs/selling-to-contractors/index.html', 'selling-to-contractors', 'اطلب عرض سعر'],
   ];
   for (const [file, program, submit] of forms) {
