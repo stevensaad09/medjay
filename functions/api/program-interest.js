@@ -35,6 +35,9 @@ export const PROGRAMS = {
   'usa-real-estate': { name: 'MEDJAY Elite Training: USA Self-Study Edition', teamSizes: HUB_TEAM_SIZES },
   'usa-real-estate-enterprise': { name: 'MEDJAY Enterprise Brokerage Program: USA Edition', teamSizes: ENTERPRISE_TEAM_SIZES },
   'selling-to-contractors': { name: 'Selling to Contractors', teamSizes: HUB_TEAM_SIZES },
+  'egypt-real-estate': { name: 'MEDJAY Elite Training: Egypt Self-Study Edition', teamSizes: HUB_TEAM_SIZES },
+  'egypt-real-estate-enterprise': { name: 'MEDJAY Enterprise Brokerage Program: Egypt Edition', teamSizes: ['Up to 15', '16–30', '31–60', '61–120', 'Over 120'] },
+  'workshops': { name: 'MEDJAY Workshops', teamSizes: HUB_TEAM_SIZES },
 };
 
 const MAX = { name: 100, email: 254, job_title: 100, country: 100 };

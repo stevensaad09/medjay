@@ -70,7 +70,7 @@ test('team-size lists per program', () => {
   const hub = ['Just me', '2–10', '11–50', '50–100', '100–200', '200+'];
   assert.deepEqual(PROGRAMS['usa-real-estate'].teamSizes, hub);
   assert.deepEqual(PROGRAMS['selling-to-contractors'].teamSizes, hub);
-  assert.deepEqual(Object.keys(PROGRAMS).sort(), ['selling-to-contractors', 'usa-real-estate', 'usa-real-estate-enterprise']);
+  assert.deepEqual(Object.keys(PROGRAMS).sort(), ['egypt-real-estate', 'egypt-real-estate-enterprise', 'selling-to-contractors', 'usa-real-estate', 'usa-real-estate-enterprise', 'workshops']);
 });
 
 test('missing fields, bad email, unknown program, over-long values and bad JSON are rejected; nothing sent', async () => {
