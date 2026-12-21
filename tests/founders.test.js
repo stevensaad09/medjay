@@ -46,6 +46,7 @@ const NAV = [
   ['/books/', 'Books'],
   ['/info/stevensaad/', 'Info'],
   ['/programs/', 'Programs'],
+  ['/workshops/', 'Workshops'],
   ['/courses/', 'Free Courses'],
   ['/courses/advanced/', 'Advanced Courses'],
   ['/founders/', 'Founders'],
