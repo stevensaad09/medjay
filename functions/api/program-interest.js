@@ -9,6 +9,7 @@
 // Nothing is stored in D1.
 //
 // Fields (JSON): program, name, email, job_title, country, team_size,
+// plus workshops-only topic, format, language, company, preferred_date, message,
 // turnstile_token, plus a hidden honeypot "website".
 //
 // Order: parse -> honeypot (fake success, nothing sent) -> validate ->
@@ -37,10 +38,13 @@ export const PROGRAMS = {
   'selling-to-contractors': { name: 'Selling to Contractors', teamSizes: HUB_TEAM_SIZES },
   'egypt-real-estate': { name: 'MEDJAY Elite Training: Egypt Self-Study Edition', teamSizes: HUB_TEAM_SIZES },
   'egypt-real-estate-enterprise': { name: 'MEDJAY Enterprise Brokerage Program: Egypt Edition', teamSizes: ['Up to 15', '16–30', '31–60', '61–120', 'Over 120'] },
-  'workshops': { name: 'MEDJAY Workshops', teamSizes: HUB_TEAM_SIZES },
+  'workshops': { name: 'MEDJAY Workshops', teamSizes: ['5–10', '11–20', '21–30'] },
 };
 
-const MAX = { name: 100, email: 254, job_title: 100, country: 100 };
+const MAX = { name: 100, email: 254, job_title: 100, country: 100, company: 120, message: 1000 };
+const WORKSHOP_TOPICS = ['first-contact','discovering-needs','objection-handling-art','follow-up','upselling','angry-customers','negotiation','closing','buying-psychology','leading-sales-team','combine-two'];
+const WORKSHOP_FORMATS = ['online', 'on-site'];
+const WORKSHOP_LANGUAGES = ['English', 'Arabic'];
 
 const MSG_OK = 'Thanks, we have your details.';
 const MSG_ERROR = 'Something went wrong. Please try again.';
@@ -64,6 +68,12 @@ export async function onRequestPost(context) {
   const jobTitle = field('job_title');
   const country = field('country');
   const teamSize = field('team_size');
+  const topic = field('topic');
+  const format = field('format');
+  const language = field('language');
+  const company = field('company');
+  const preferredDate = field('preferred_date');
+  const message = field('message');
   const token = field('turnstile_token');
 
   const program = Object.prototype.hasOwnProperty.call(PROGRAMS, programSlug) ? PROGRAMS[programSlug] : null;
@@ -84,6 +94,20 @@ export async function onRequestPost(context) {
   if (!program.teamSizes.includes(teamSize)) {
     return jsonResponse({ message: 'Invalid request.' }, 400);
   }
+  if (company.length > MAX.company || message.length > MAX.message) {
+    return jsonResponse({ message: 'Invalid request.' }, 400);
+  }
+  if (programSlug === 'workshops') {
+    if (!topic || !format || !language || !company) {
+      return jsonResponse({ message: 'Please fill in all fields.' }, 400);
+    }
+    if (!WORKSHOP_TOPICS.includes(topic) || !WORKSHOP_FORMATS.includes(format) || !WORKSHOP_LANGUAGES.includes(language)) {
+      return jsonResponse({ message: 'Invalid request.' }, 400);
+    }
+    if (preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(preferredDate)) {
+      return jsonResponse({ message: 'Invalid request.' }, 400);
+    }
+  }
 
   // Preview / non-production: validated, nothing sent.
   if (!isProduction(request)) {
@@ -95,7 +119,7 @@ export async function onRequestPost(context) {
   if (check === 'missing') return jsonResponse({ message: 'Please complete the verification challenge.' }, 400);
   if (check === 'failed') return jsonResponse({ message: 'Verification failed. Please try again.' }, 403);
   if (check === 'unconfigured') return jsonResponse({ message: MSG_UNCONFIGURED }, 500);
-  if (check !== 'ok') return jsonResponse({ message: 'Verification failed. Please try again.' }, 502);
+  if (check !== 'ok') return jsonResponse({ message: 'Verification failed. Please try again.' }, 500);
 
   if (!env.ZEPTOMAIL_NOTIFY_API_KEY) {
     return jsonResponse({ message: MSG_UNCONFIGURED }, 500);
@@ -108,6 +132,12 @@ export async function onRequestPost(context) {
     <p><strong>Job title:</strong> ${escapeHtml(jobTitle)}</p>
     <p><strong>Country:</strong> ${escapeHtml(country)}</p>
     <p><strong>Team size:</strong> ${escapeHtml(teamSize)}</p>
+    ${topic ? `<p><strong>Workshop topic:</strong> ${escapeHtml(topic)}</p>` : ''}
+    ${format ? `<p><strong>Format:</strong> ${escapeHtml(format)}</p>` : ''}
+    ${language ? `<p><strong>Language:</strong> ${escapeHtml(language)}</p>` : ''}
+    ${company ? `<p><strong>Company:</strong> ${escapeHtml(company)}</p>` : ''}
+    ${preferredDate ? `<p><strong>Preferred date:</strong> ${escapeHtml(preferredDate)}</p>` : ''}
+    ${message ? `<p><strong>Message:</strong> ${escapeHtml(message)}</p>` : ''}
   `;
 
   try {

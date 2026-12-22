@@ -55,7 +55,8 @@ test('valid request: Turnstile checked, one ZeptoMail email from notifications@ 
 test('every program accepts exactly its own team-size options (checked server-side)', async () => {
   for (const [slug, p] of Object.entries(PROGRAMS)) {
     for (const t of p.teamSizes) {
-      const r = await post(valid({ program: slug, team_size: t }), { url: PREVIEW });
+      const extra = slug === 'workshops' ? { topic: 'first-contact', format: 'online', language: 'English', company: 'Acme' } : {};
+      const r = await post(valid({ program: slug, team_size: t, ...extra }), { url: PREVIEW });
       assert.equal(r.status, 200, `${slug}: ${t}`);
     }
   }
@@ -176,4 +177,19 @@ test('program-interest carries no Brevo code and reads ZEPTOMAIL_NOTIFY_API_KEY'
   assert.ok(!src.includes('api.brevo.com'));
   assert.ok(!src.includes('BREVO_API_KEY'));
   assert.ok(src.includes('ZEPTOMAIL_NOTIFY_API_KEY'));
+});
+
+test('workshops: 5-30 team sizes only, extra fields required and validated, included in email', async () => {
+  assert.deepEqual(PROGRAMS['workshops'].teamSizes, ['5–10', '11–20', '21–30']);
+  const w = (over = {}) => valid({ program: 'workshops', team_size: '5–10', topic: 'objection-handling-art', format: 'on-site', language: 'Arabic', company: 'Acme LLC', preferred_date: '2027-01-15', message: 'Two topics please', ...over });
+  const r = await post(w());
+  assert.equal(r.status, 200);
+  const sent = JSON.parse(zeptoCalls()[0].init.body);
+  for (const v of ['objection-handling-art', 'on-site', 'Arabic', 'Acme LLC', '2027-01-15', 'Two topics please', '5–10']) assert.ok(sent.htmlbody.includes(v), v);
+  for (const k of ['topic', 'format', 'language', 'company']) assert.equal((await post(w({ [k]: '' }))).status, 400, k);
+  assert.equal((await post(w({ topic: 'nope' }))).status, 400);
+  assert.equal((await post(w({ format: 'phone' }))).status, 400);
+  assert.equal((await post(w({ language: 'French' }))).status, 400);
+  assert.equal((await post(w({ team_size: 'Just me' }))).status, 400);
+  assert.equal((await post(w({ preferred_date: '15/01/2027' }))).status, 400);
 });
