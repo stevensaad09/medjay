@@ -845,6 +845,7 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
       <li><a href="/info/stevensaad/">Info</a></li>
       <li><a href="/programs/">Programs</a></li>
       <li><a href="/workshops/">Workshops</a></li>
+      <li><a href="/hospitality-courses/">Hospitality Courses</a></li>
       <li><a href="/courses/">Free Courses</a></li>
       <li><a href="/courses/advanced/">Advanced Courses</a></li>
       <li><a href="/founders/">Founders</a></li>
