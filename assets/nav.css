@@ -68,6 +68,21 @@
     text-align:center;
   }
   header nav .navlinks > li{display:flex; justify-content:center;}
+  /* Logo + booking button + language button on one row: compact
+     sizes so "English" (Arabic pages) / "العربية" (English pages)
+     does not wrap onto its own row at 360px. */
+  header nav.wrap{padding-left:16px; padding-right:16px; column-gap:8px;}
+  header nav .brandmark{gap:6px;}
+  header nav .brandmark img{height:28px;}
+  header nav .brandmark span{font-size:16px;}
+  header nav .nav-cta{font-size:13px; padding:10px 12px;}
+  header nav .lang-toggle{font-size:13px; padding:10px;}
+}
+@media (max-width:400px){
+  header nav .brandmark img{height:26px;}
+  header nav .brandmark span{font-size:15px;}
+  header nav .nav-cta{font-size:12px; padding:10px;}
+  header nav .lang-toggle{font-size:12px; padding:10px 8px;}
 }
 
 /* Home Programs section: two groups, so two columns on desktop
