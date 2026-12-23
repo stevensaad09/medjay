@@ -40,6 +40,8 @@
 <link rel="manifest" href="/site.webmanifest">
 
 <link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/nav.css">
+<noscript><style>.nav-dropdown{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;min-width:0}</style></noscript>
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <script type="application/ld+json">
@@ -430,18 +432,21 @@
       <span>MEDJAY</span>
     </a>
     <ul class="navlinks">
-      <li><a href="/">Home</a></li>
-      <li><a href="/books/">Books</a></li>
-      <li><a href="/info/stevensaad/">Info</a></li>
       <li><a href="/programs/">Programs</a></li>
+      <li class="has-dropdown">
+        <button type="button" class="nav-dropdown-btn" aria-haspopup="true" aria-expanded="false">Courses</button>
+        <ul class="nav-dropdown">
+          <li><a href="/courses/">Free Courses</a></li>
+          <li><a href="/courses/advanced/">Advanced Courses</a></li>
+          <li><a href="/hospitality-courses/">Hospitality Courses</a></li>
+          <li><a href="/founders/">Founders</a></li>
+          <li><a href="/job-seekers/">Job Seekers</a></li>
+        </ul>
+      </li>
       <li><a href="/workshops/">Workshops</a></li>
-      <li><a href="/hospitality-courses/">Hospitality Courses</a></li>
-      <li><a href="/courses/">Free Courses</a></li>
-      <li><a href="/courses/advanced/">Advanced Courses</a></li>
-      <li><a href="/founders/">Founders</a></li>
+      <li><a href="/books/">Books</a></li>
       <li><a href="/articles/">Articles</a></li>
-      <li><a href="/job-seekers/">Job Seekers</a></li>
-      <li><a href="/#contact">Contact Us</a></li>
+      <li><a href="/info/stevensaad/">About</a></li>
     </ul>
     <a class="nav-cta" href="/#contact">Book a Discovery Call</a>
     <a class="lang-toggle" href="/ar/info/stevensaad/" lang="ar" hreflang="ar">العربية</a>
@@ -458,9 +463,9 @@
       <h1 style="margin:16px 0 22px; font-size:1.5em;">Steven Saad</h1>
       <p>Steven Saad spent more than a decade in sales — across retail, wholesale distribution, telecommunications, and corporate training in Dubai — before every conversation taught him the same lesson:</p>
       <p class="line-pair">People don't buy because of a better script.<br>They buy when they feel understood.</p>
-      <p>To understand that more deeply, he paired his sales experience with a Diploma in Psychology & Emotional Intelligence and a B.Ed in Geography from Alexandria University.</p>
+      <p>To understand that more deeply, he paired his sales experience with a B.Ed in Geography from Alexandria University and a Diploma in Psychology & Emotional Intelligence.</p>
       <p class="line-pair">One taught him to read terrain.<br>The other taught him to read people.</p>
-      <p>What began as instinct became a method. That method became MEDJAY. I discovered I was a trainer long before I knew the title existed.</p>
+      <p>What began as instinct became a method. That method became MEDJAY. He discovered he was a trainer long before he knew the title existed.</p>
       <p>Since 2022, that method has reached more than 2,500 learners across Arabic and English, while continuing to evolve through real conversations, real organizations, and real sales environments.</p>
       <p class="founder-closing">The goal was never to create another sales course.<br>It was to build a better way to understand why people buy.</p>
       <p>Through MEDJAY, Steven runs sales psychology training programs for real estate brokers and sales teams in the UAE and the USA. See <a href="/programs/">all programs and prices</a>.</p>
@@ -497,6 +502,8 @@
         <h4>Programs</h4>
         <a href="/courses/">Free Courses</a>
         <a href="/courses/advanced/">Advanced Courses</a>
+        <a href="/founders/">Founders</a>
+        <a href="/job-seekers/">Job Seekers</a>
         <a href="/programs/usa-real-estate/">USA Real Estate: Self-Study</a>
         <a href="/programs/usa-real-estate-enterprise/">USA Real Estate: Enterprise</a>
         <a href="/programs/uae-real-estate/">UAE Real Estate: Self-Study</a>
@@ -538,5 +545,6 @@
   revealEls.forEach(el=>io.observe(el));
 </script>
 
+<script src="/assets/nav.js" defer></script>
 </body>
 </html>

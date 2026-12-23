@@ -41,34 +41,34 @@ function rendered(html) {
 
 // ---------------------------------------------------------------- nav
 
+// 24 Dec 2026 usability nav: 6 top items (Programs, Courses dropdown,
+// Workshops, Books, Articles, About). Courses is a <button>, so the links
+// in document order are Programs, the 5 dropdown links, then the rest.
 const NAV = [
-  ['/', 'Home'],
-  ['/books/', 'Books'],
-  ['/info/stevensaad/', 'Info'],
   ['/programs/', 'Programs'],
-  ['/workshops/', 'Workshops'],
-  ['/hospitality-courses/', 'Hospitality Courses'],
   ['/courses/', 'Free Courses'],
   ['/courses/advanced/', 'Advanced Courses'],
+  ['/hospitality-courses/', 'Hospitality Courses'],
   ['/founders/', 'Founders'],
-  ['/articles/', 'Articles'],
   ['/job-seekers/', 'Job Seekers'],
-  ['/#contact', 'Contact Us'],
+  ['/workshops/', 'Workshops'],
+  ['/books/', 'Books'],
+  ['/articles/', 'Articles'],
+  ['/info/stevensaad/', 'About'],
 ];
 
-test('every copy of the main menu is identical, with Advanced Courses after Free Courses', () => {
+test('every copy of the main menu is identical (6 items, Courses dropdown)', () => {
   const files = walk(ROOT)
     .filter((p) => /\.(html|js)$/.test(p))
     .map((p) => p.slice(ROOT.length).replace(/\\/g, '/'))
     .filter((p) => read(p).includes('<ul class="navlinks">'));
   assert.ok(files.length >= 41, `expected at least 41 menu copies, found ${files.length}`);
   for (const f of files) {
-    const menus = [...read(f).matchAll(/<ul class="navlinks">([\s\S]*?)<\/ul>/g)];
+    const menus = [...read(f).matchAll(/<ul class="navlinks">([\s\S]*?)\n    <\/ul>/g)];
     assert.equal(menus.length, 1, `${f}: one menu`);
     const links = [...menus[0][1].matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><\/li>/g)].map((m) => [m[1], m[2]]);
-    // The dashboard menu has never had the Books link; everything else matches.
-    const expected = f === 'dashboard/index.html' ? NAV.filter(([href]) => href !== '/books/') : NAV;
-    assert.deepEqual(links, expected, `${f}: menu differs`);
+    assert.deepEqual(links, NAV, `${f}: menu differs`);
+    assert.ok(menus[0][1].includes('class="nav-dropdown-btn" aria-haspopup="true" aria-expanded="false">Courses</button>'), `${f}: Courses dropdown button`);
   }
 });
 

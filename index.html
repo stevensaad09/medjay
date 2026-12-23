@@ -40,6 +40,8 @@
 <link rel="manifest" href="/site.webmanifest">
 
 <link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/nav.css">
+<noscript><style>.nav-dropdown{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;min-width:0}</style></noscript>
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <script type="application/ld+json">
@@ -621,18 +623,21 @@
       <span>MEDJAY</span>
     </a>
     <ul class="navlinks">
-      <li><a href="/">Home</a></li>
-      <li><a href="/books/">Books</a></li>
-      <li><a href="/info/stevensaad/">Info</a></li>
       <li><a href="/programs/">Programs</a></li>
+      <li class="has-dropdown">
+        <button type="button" class="nav-dropdown-btn" aria-haspopup="true" aria-expanded="false">Courses</button>
+        <ul class="nav-dropdown">
+          <li><a href="/courses/">Free Courses</a></li>
+          <li><a href="/courses/advanced/">Advanced Courses</a></li>
+          <li><a href="/hospitality-courses/">Hospitality Courses</a></li>
+          <li><a href="/founders/">Founders</a></li>
+          <li><a href="/job-seekers/">Job Seekers</a></li>
+        </ul>
+      </li>
       <li><a href="/workshops/">Workshops</a></li>
-      <li><a href="/hospitality-courses/">Hospitality Courses</a></li>
-      <li><a href="/courses/">Free Courses</a></li>
-      <li><a href="/courses/advanced/">Advanced Courses</a></li>
-      <li><a href="/founders/">Founders</a></li>
+      <li><a href="/books/">Books</a></li>
       <li><a href="/articles/">Articles</a></li>
-      <li><a href="/job-seekers/">Job Seekers</a></li>
-      <li><a href="/#contact">Contact Us</a></li>
+      <li><a href="/info/stevensaad/">About</a></li>
     </ul>
     <a class="nav-cta" href="/#contact">Book a Discovery Call</a>
     <a class="lang-toggle" href="/ar/" lang="ar" hreflang="ar">العربية</a>
@@ -734,7 +739,7 @@
     <span class="eyebrow reveal">Programs</span>
     <h2 class="reveal" style="margin-top:16px;"><a href="/programs/">Sales Training Programs</a></h2>
     <p class="fc-intro">Each program is built around the same psychological principles, then adapted to the realities of its industry.</p>
-    <div class="fc-groups">
+    <div class="fc-groups fc-groups-2">
       <div class="fc-group">
         <h3>For Individuals</h3>
         <ul class="fc-list">
@@ -748,9 +753,7 @@
           <li><a href="/programs/usa-real-estate-enterprise/">MEDJAY Enterprise Brokerage Program: USA Edition</a><span>For US residential brokerages, delivered internally by a Sales Manager, Senior Broker or L&amp;D facilitator.</span></li>
           <li><a href="/programs/uae-real-estate-enterprise/">MEDJAY Enterprise Brokerage Program: UAE Edition</a><span>For real estate brokerages across the UAE, delivered internally by a Sales Manager, Senior Broker or L&amp;D facilitator.</span></li>
           <li><a href="/programs/rak-real-estate-enterprise/">MEDJAY Enterprise Brokerage Program: RAK Edition</a><span>For real estate brokerages in Ras Al Khaimah, delivered internally by your own Sales Manager, Senior Broker or L&amp;D facilitator.</span></li>
-          <li><a href="/programs/selling-to-contractors/">Selling to Contractors</a>
-        <a href="/workshops/">Workshops</a>
-        <a href="/hospitality-courses/">Hospitality Courses</a><span>For industrial distribution and rental teams that sell to construction contractors, delivered by your own managers or L&amp;D lead.</span></li>
+          <li><a href="/programs/selling-to-contractors/">Selling to Contractors</a><span>For industrial distribution and rental teams that sell to construction contractors, delivered by your own managers or L&amp;D lead.</span></li>
           <li><a href="/workshops/">MEDJAY Workshops</a><span>Live workshops delivered personally by Steven: 10 topics, online (3 hours) or at your site (half day).</span></li>
           <li><a href="/hospitality-courses/">MEDJAY Hospitality Courses</a><span>Six free 5-day Level 1 self-study courses for hotel front-office, reservations, guest-service, sales, F&amp;B and team-leader roles.</span></li>
         </ul>
@@ -880,6 +883,8 @@
         <h4>Programs</h4>
         <a href="/courses/">Free Courses</a>
         <a href="/courses/advanced/">Advanced Courses</a>
+        <a href="/founders/">Founders</a>
+        <a href="/job-seekers/">Job Seekers</a>
         <a href="/programs/usa-real-estate/">USA Real Estate: Self-Study</a>
         <a href="/programs/usa-real-estate-enterprise/">USA Real Estate: Enterprise</a>
         <a href="/programs/uae-real-estate/">UAE Real Estate: Self-Study</a>
@@ -956,5 +961,6 @@
   }
 </script>
 
+<script src="/assets/nav.js" defer></script>
 </body>
 </html>
