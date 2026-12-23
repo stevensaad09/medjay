@@ -57,6 +57,17 @@
 @media (max-width:499px){
   .nav-dropdown-btn{font-size:13px;}
   .nav-dropdown{min-width:210px;}
+  /* Six items as two balanced rows of three, so no item (About /
+     عن ستيفن) wraps alone onto its own row on narrow screens. */
+  /* Higher specificity: page inline <style> comes after nav.css. */
+  header nav .navlinks{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:10px 8px;
+    justify-items:center;
+    text-align:center;
+  }
+  header nav .navlinks > li{display:flex; justify-content:center;}
 }
 
 /* Home Programs section: two groups, so two columns on desktop
@@ -67,3 +78,4 @@
 
 /* Anchor jumps land below the sticky header. */
 #pricing{scroll-margin-top:100px;}
+.course-card[id]{scroll-margin-top:110px;}
