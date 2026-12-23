@@ -40,6 +40,8 @@
 <link rel="manifest" href="/site.webmanifest">
 
 <link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/nav.css">
+<noscript><style>.nav-dropdown{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;min-width:0}</style></noscript>
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <script type="application/ld+json">
@@ -1039,16 +1041,21 @@
       <span>MEDJAY</span>
     </a>
     <ul class="navlinks navlinks-ar">
-      <li><a href="/ar/">الرئيسية</a></li>
-      <li><a href="/ar/books/">الكتب</a></li>
-      <li><a href="/ar/info/stevensaad/">عن ستيفن</a></li>
       <li><a href="/ar/programs/">البرامج</a></li>
-      <li><a href="/courses/">كورسات مجانية</a></li>
-      <li><a href="/ar/courses/advanced/">كورسات متقدمة</a></li>
-      <li><a href="/ar/founders/">المؤسسين</a></li>
+      <li class="has-dropdown">
+        <button type="button" class="nav-dropdown-btn" aria-haspopup="true" aria-expanded="false">الكورسات</button>
+        <ul class="nav-dropdown">
+          <li><a href="/courses/">كورسات مجانية</a></li>
+          <li><a href="/ar/courses/advanced/">كورسات متقدمة</a></li>
+          <li><a href="/hospitality-courses/">كورسات فندقية</a></li>
+          <li><a href="/ar/founders/">المؤسسين</a></li>
+          <li><a href="/ar/job-seekers/">الباحثين عن شغل</a></li>
+        </ul>
+      </li>
+      <li><a href="/ar/workshops/">الورش</a></li>
+      <li><a href="/ar/books/">الكتب</a></li>
       <li><a href="/articles/">مقالات</a></li>
-      <li><a href="/ar/job-seekers/">الباحثين عن شغل</a></li>
-      <li><a href="/ar/#contact">تواصل معانا</a></li>
+      <li><a href="/ar/info/stevensaad/">عن ستيفن</a></li>
     </ul>
     <a class="nav-cta" href="/ar/#contact">احجز مكالمة تعارف</a>
     <a class="lang-toggle" href="/courses/area-manager-essentials/day-5/" lang="en" hreflang="en">English</a>
@@ -1210,6 +1217,8 @@
         <h4>البرامج</h4>
         <a href="/courses/">كورسات مجانية</a>
         <a href="/ar/courses/advanced/">كورسات متقدمة</a>
+        <a href="/ar/founders/">المؤسسين</a>
+        <a href="/ar/job-seekers/">الباحثين عن شغل</a>
         <a href="/ar/programs/egypt-real-estate/">عقارات مصر: دراسة ذاتية</a>
         <a href="/ar/programs/egypt-real-estate-enterprise/">عقارات مصر: للشركات</a>
         <a href="/ar/programs/uae-real-estate/">عقارات الإمارات: دراسة ذاتية</a>
@@ -1297,5 +1306,6 @@
   });
 </script>
 
+<script src="/assets/nav.js" defer></script>
 </body>
 </html>
