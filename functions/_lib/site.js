@@ -83,6 +83,8 @@ ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">` : ''}
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/nav.css">
+<noscript><style>.nav-dropdown{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;min-width:0}</style></noscript>
 <link rel="stylesheet" href="/assets/fonts.css">
 ${extraHead}
 <style>${BASE_CSS}${extraCss}</style>
@@ -96,19 +98,22 @@ ${extraHead}
 <span>MEDJAY</span>
 </a>
 <ul class="navlinks">
-<li><a href="/">Home</a></li>
-<li><a href="/books/">Books</a></li>
-<li><a href="/info/stevensaad/">Info</a></li>
-<li><a href="/programs/">Programs</a></li>
-<li><a href="/workshops/">Workshops</a></li>
-<li><a href="/hospitality-courses/">Hospitality Courses</a></li>
-<li><a href="/courses/">Free Courses</a></li>
-<li><a href="/courses/advanced/">Advanced Courses</a></li>
-<li><a href="/founders/">Founders</a></li>
-<li><a href="/articles/">Articles</a></li>
-      <li><a href="/job-seekers/">Job Seekers</a></li>
-<li><a href="/#contact">Contact Us</a></li>
-</ul>
+      <li><a href="/programs/">Programs</a></li>
+      <li class="has-dropdown">
+        <button type="button" class="nav-dropdown-btn" aria-haspopup="true" aria-expanded="false">Courses</button>
+        <ul class="nav-dropdown">
+          <li><a href="/courses/">Free Courses</a></li>
+          <li><a href="/courses/advanced/">Advanced Courses</a></li>
+          <li><a href="/hospitality-courses/">Hospitality Courses</a></li>
+          <li><a href="/founders/">Founders</a></li>
+          <li><a href="/job-seekers/">Job Seekers</a></li>
+        </ul>
+      </li>
+      <li><a href="/workshops/">Workshops</a></li>
+      <li><a href="/books/">Books</a></li>
+      <li><a href="/articles/">Articles</a></li>
+      <li><a href="/info/stevensaad/">About</a></li>
+    </ul>
 <a class="nav-cta" href="/#contact">Book a Discovery Call</a>
 </nav>
 </header>
@@ -118,11 +123,14 @@ ${bodyContent}
 <div class="wrap">
 <div class="footer-bottom">
 <span>© ${new Date().getUTCFullYear()} MEDJAY. All rights reserved.</span>
+<a href="/founders/">Founders</a>
+<a href="/job-seekers/">Job Seekers</a>
 <a href="/privacy/">Privacy Policy</a>
 </div>
 </div>
 </footer>
 ${extraScript}
+<script src="/assets/nav.js" defer></script>
 </body>
 </html>`;
 }
