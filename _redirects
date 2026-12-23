@@ -19,3 +19,8 @@
 /ar/programs/usa-real-estate-enterprise /ar/programs/ 301
 /ar/programs/usa-real-estate-enterprise/ /ar/programs/ 301
 /ar/programs/usa-real-estate-enterprise/index.html /ar/programs/ 301
+# Hospitality page replaced by Hospitality Courses (23 Dec 2026); workshops
+# and hospitality courses are separate products.
+/hospitality /hospitality-courses/ 301
+/hospitality/ /hospitality-courses/ 301
+/hospitality/index.html /hospitality-courses/ 301

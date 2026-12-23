@@ -497,7 +497,7 @@ test('Launch: every English twin shows an العربية toggle to its Arabic tw
 test('Launch: English pages with no Arabic twin carry no toggle', () => {
   // /courses/ hub, /articles/ index, the English-only CV rater, /privacy/
   // and the closed launch page have no Arabic twin, so no toggle.
-  for (const f of ['courses/index.html', 'articles/index.html', 'job-seekers/rate-your-cv/index.html', 'privacy/index.html', 'programs/uae-launch/index.html', 'programs/usa-real-estate/index.html', 'programs/usa-real-estate-video/index.html', 'programs/usa-real-estate-enterprise/index.html', 'hospitality/index.html']) {
+  for (const f of ['courses/index.html', 'articles/index.html', 'job-seekers/rate-your-cv/index.html', 'privacy/index.html', 'programs/uae-launch/index.html', 'programs/usa-real-estate/index.html', 'programs/usa-real-estate-video/index.html', 'programs/usa-real-estate-enterprise/index.html', 'hospitality-courses/index.html']) {
     const html = read(f);
     assert.ok(!/<a class="lang-toggle"/.test(html), `${f}: no toggle`);
     assert.ok(!html.includes('>العربية</a>'), `${f}: no العربية button`);

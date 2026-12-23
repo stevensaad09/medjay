@@ -78,7 +78,7 @@ test('theme-color and manifest use oxblood', () => {
 });
 
 test('reading pages are ivory-first, selling pages dark-first', () => {
-  const light = (p) => p === 'courses/index.html' || /^courses\/[a-z0-9-]+-essentials\//.test(p)
+  const light = (p) => p === 'courses/index.html' || /^courses\/[a-z0-9-]+-essentials\//.test(p) || p.startsWith('hospitality-courses/')
     || p.startsWith('job-seekers/') || p.startsWith('articles/') || p.startsWith('founders/');
   for (const p of EN_HTML) {
     const isLight = /<html lang="en" data-theme="light">/.test(read(p));

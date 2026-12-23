@@ -47,6 +47,7 @@ const NAV = [
   ['/info/stevensaad/', 'Info'],
   ['/programs/', 'Programs'],
   ['/workshops/', 'Workshops'],
+  ['/hospitality-courses/', 'Hospitality Courses'],
   ['/courses/', 'Free Courses'],
   ['/courses/advanced/', 'Advanced Courses'],
   ['/founders/', 'Founders'],

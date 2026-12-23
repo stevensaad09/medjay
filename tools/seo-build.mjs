@@ -161,7 +161,7 @@ function breadcrumbFor(p) {
 }
 
 // ---------- courses ----------
-const FREE_COURSE_RE = /^\/(courses\/(?!advanced\/)[a-z0-9-]+|founders\/first-customer|job-seekers\/first-job)\/$/;
+const FREE_COURSE_RE = /^\/(courses\/(?!advanced\/)[a-z0-9-]+|hospitality-courses\/[a-z0-9-]+|founders\/first-customer|job-seekers\/first-job)\/$/;
 const PROGRAM_RE = /^\/programs\/[a-z0-9-]+\/$/;
 
 function dayPages(enPath) {
