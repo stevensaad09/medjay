@@ -1033,6 +1033,24 @@
 
 <div class="watchline"></div>
 
+<section id="watch">
+  <div class="wrap">
+    <span class="eyebrow reveal">Watch the Lesson</span>
+    <h2 class="reveal" style="margin-top:16px;">Watch Day 1</h2>
+    <div class="watch reveal">
+      <div class="watch-frame">
+        <button type="button" class="yt-facade" data-vid="Jd4zpRrHYII" aria-label="Play Day 1: How the Front Desk Works">
+          <img src="https://i.ytimg.com/vi/Jd4zpRrHYII/hqdefault.jpg" alt="" loading="lazy">
+          <span class="play"></span>
+        </button>
+      </div>
+      <p class="watch-note">Free on this page — no sign-up. Videos also on YouTube.</p>
+    </div>
+  </div>
+</section>
+
+<div class="watchline"></div>
+
 <section id="lesson">
   <div class="wrap">
     <div class="lesson">
@@ -1209,6 +1227,32 @@
     });
   }, {threshold:0.12});
   revealEls.forEach(el=>io.observe(el));
+</script>
+
+
+<script>
+  document.querySelectorAll('.watch').forEach(function(watch){
+    var frame = watch.querySelector('.watch-frame');
+    var facade = watch.querySelector('.yt-facade');
+    var btns = watch.querySelectorAll('.part-btn');
+    function load(id){
+      frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0" title="Course lesson video" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+    }
+    facade.addEventListener('click', function(){ load(facade.dataset.vid); });
+    btns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        btns.forEach(function(b){ b.classList.remove('active'); });
+        btn.classList.add('active');
+        if(frame.querySelector('iframe')){ load(btn.dataset.vid); }
+        else{
+          facade.dataset.vid = btn.dataset.vid;
+          facade.setAttribute('aria-label','Play ' + btn.textContent.trim());
+          facade.querySelector('img').src = 'https://i.ytimg.com/vi/' + btn.dataset.vid + '/hqdefault.jpg';
+          load(btn.dataset.vid);
+        }
+      });
+    });
+  });
 </script>
 
 </body>
