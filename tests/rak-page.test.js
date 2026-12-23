@@ -46,10 +46,11 @@ test('rak page: AED 10,000 first, about $2,723 in parentheses', () => {
   assert.ok(!/17,995|29,013|47,375/.test(html), 'no UAE enterprise tier prices');
 });
 
-test('rak page: Buy Now primary (hero + pricing), both to the real Payhip product via the modal', () => {
+test('rak page: hero Buy Now jumps to pricing; pricing Buy Now to the real Payhip product via the modal', () => {
+  assert.ok(html.includes('<a href="#pricing" class="btn-primary">Buy Now — AED 10,000</a>'), 'hero Buy Now jumps to pricing');
   const buys = [...html.matchAll(/<a href="(https:\/\/payhip\.com\/b\/HyZWa)" class="[^"]*payhip-buy" data-payhip="\1"/g)];
-  assert.equal(buys.length, 2, `expected 2 Buy Now buttons, found ${buys.length}`);
-  assert.ok(buys.every((b) => b[1] === PAYHIP_URL), 'both buttons link to the real Payhip product');
+  assert.equal(buys.length, 1, `expected 1 checkout button in pricing, found ${buys.length}`);
+  assert.ok(buys.every((b) => b[1] === PAYHIP_URL), 'checkout button links to the real Payhip product');
   assert.ok(html.includes('Buy Now — AED 10,000'));
   assert.ok(html.includes('Buy Now &mdash; AED 10,000'));
   assert.ok(!html.includes('https://payhip.com/b/P8vD9'), 'must not point at the $4,900 enterprise product');

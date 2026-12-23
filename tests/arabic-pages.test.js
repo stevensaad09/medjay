@@ -179,17 +179,21 @@ function visible(html) {
     .replace(/<style[\s\S]*?<\/style>/gi, ' ');
 }
 
+// 24 Dec 2026 usability nav, Arabic twin of the English 6-item menu.
+// الكورسات is a <button>; links in document order below. Free courses,
+// hospitality courses and articles have no Arabic hub, so they link to
+// the English pages.
 const AR_NAV = [
-  ['/ar/', 'الرئيسية'],
-  ['/ar/books/', 'الكتب'],
-  ['/ar/info/stevensaad/', 'عن ستيفن'],
   ['/ar/programs/', 'البرامج'],
   ['/courses/', 'كورسات مجانية'],
   ['/ar/courses/advanced/', 'كورسات متقدمة'],
+  ['/hospitality-courses/', 'كورسات فندقية'],
   ['/ar/founders/', 'المؤسسين'],
-  ['/articles/', 'مقالات'],
   ['/ar/job-seekers/', 'الباحثين عن شغل'],
-  ['/ar/#contact', 'تواصل معانا'],
+  ['/ar/workshops/', 'الورش'],
+  ['/ar/books/', 'الكتب'],
+  ['/articles/', 'مقالات'],
+  ['/ar/info/stevensaad/', 'عن ستيفن'],
 ];
 
 for (const p of AR) {
@@ -231,7 +235,7 @@ for (const p of AR) {
 
   test(`arabic nav menu is the Arabic NAV, toggle outside it: ${p.file}`, () => {
     const h = read(p.file);
-    const menus = [...h.matchAll(/<ul class="navlinks navlinks-ar">([\s\S]*?)<\/ul>/g)];
+    const menus = [...h.matchAll(/<ul class="navlinks navlinks-ar">([\s\S]*?)\n    <\/ul>/g)];
     assert.equal(menus.length, 1, 'one Arabic menu');
     const links = [...menus[0][1].matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><\/li>/g)].map((m) => [m[1], m[2]]);
     assert.deepEqual(links, AR_NAV, 'Arabic menu links');

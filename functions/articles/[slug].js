@@ -475,6 +475,8 @@ ${canonical ? `<meta property="og:url" content="${canonical}">` : ''}
 <link rel="manifest" href="/site.webmanifest">
 
 <link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/nav.css">
+<noscript><style>.nav-dropdown{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;min-width:0}</style></noscript>
 <link rel="stylesheet" href="/assets/fonts.css">
 ${includeTurnstile ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''}
 ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
@@ -840,18 +842,21 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
       <span>MEDJAY</span>
     </a>
     <ul class="navlinks">
-      <li><a href="/">Home</a></li>
-      <li><a href="/books/">Books</a></li>
-      <li><a href="/info/stevensaad/">Info</a></li>
       <li><a href="/programs/">Programs</a></li>
+      <li class="has-dropdown">
+        <button type="button" class="nav-dropdown-btn" aria-haspopup="true" aria-expanded="false">Courses</button>
+        <ul class="nav-dropdown">
+          <li><a href="/courses/">Free Courses</a></li>
+          <li><a href="/courses/advanced/">Advanced Courses</a></li>
+          <li><a href="/hospitality-courses/">Hospitality Courses</a></li>
+          <li><a href="/founders/">Founders</a></li>
+          <li><a href="/job-seekers/">Job Seekers</a></li>
+        </ul>
+      </li>
       <li><a href="/workshops/">Workshops</a></li>
-      <li><a href="/hospitality-courses/">Hospitality Courses</a></li>
-      <li><a href="/courses/">Free Courses</a></li>
-      <li><a href="/courses/advanced/">Advanced Courses</a></li>
-      <li><a href="/founders/">Founders</a></li>
+      <li><a href="/books/">Books</a></li>
       <li><a href="/articles/">Articles</a></li>
-      <li><a href="/job-seekers/">Job Seekers</a></li>
-      <li><a href="/#contact">Contact Us</a></li>
+      <li><a href="/info/stevensaad/">About</a></li>
     </ul>
     <a class="nav-cta" href="/#contact">Book a Discovery Call</a>
     ${hreflangAr ? `<a class="lang-toggle" href="${hreflangAr.replace('https://medjay.pro', '')}" lang="ar" hreflang="ar">العربية</a>` : ''}
@@ -873,6 +878,8 @@ ${bodyContent}
         <h4>Programs</h4>
         <a href="/courses/">Free Courses</a>
         <a href="/courses/advanced/">Advanced Courses</a>
+        <a href="/founders/">Founders</a>
+        <a href="/job-seekers/">Job Seekers</a>
         <a href="/programs/usa-real-estate/">USA Real Estate: Self-Study</a>
         <a href="/programs/usa-real-estate-enterprise/">USA Real Estate: Enterprise</a>
         <a href="/programs/uae-real-estate/">UAE Real Estate: Self-Study</a>
@@ -915,6 +922,7 @@ ${bodyContent}
 ${extraScript}
 </script>
 
+<script src="/assets/nav.js" defer></script>
 </body>
 </html>`;
 }

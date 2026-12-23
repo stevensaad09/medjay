@@ -432,7 +432,8 @@ test('Selling to Contractors: Buy Now primary, Discuss more secondary, interest 
   const c = P2['selling-to-contractors'];
   const main = mainOfP(pageOf('selling-to-contractors'));
   const text = visible(main);
-  assert.ok(main.includes('<a href="https://payhip.com/b/pt9ck" class="btn-primary payhip-buy" data-payhip="https://payhip.com/b/pt9ck">Buy Now — All 3 Levels $9,900</a>'), 'hero Buy Now button');
+  // Hero Buy Now jumps to pricing (24 Dec 2026); checkout buttons stay there.
+  assert.ok(main.includes('<a href="#pricing" class="btn-primary">Buy Now — All 3 Levels $9,900</a>'), 'hero Buy Now jumps to pricing');
   assert.ok(main.includes('<a href="#request" class="btn-ghost">Discuss more</a>'), 'Discuss more button to the form');
   assert.ok(main.includes('<a href="/programs/" class="btn-ghost">View All Programs →</a>'));
   const after = main.split('</form>')[1];
@@ -478,7 +479,8 @@ test('USA pages: Buy Now primary, Discuss more secondary, interest form kept', (
     const c = P2[slug];
     const main = mainOfP(pageOf(slug));
     const text = visible(main);
-    assert.ok(main.includes(`<a href="${buy.url}" class="btn-primary payhip-buy" data-payhip="${buy.url}">${buy.hero}</a>`), 'hero Buy Now button');
+    assert.ok(main.includes(`<a href="#pricing" class="btn-primary">${buy.hero}</a>`), 'hero Buy Now jumps to pricing');
+    assert.ok(main.includes(`data-payhip="${buy.url}"`), 'checkout button kept in pricing');
     assert.ok(main.includes('<a href="#request" class="btn-ghost">Discuss more</a>'), 'Discuss more button to the form');
     assert.ok(main.includes('<a href="/programs/" class="btn-ghost">View All Programs →</a>'));
     assert.ok(main.includes('<a href="/courses/" class="btn-ghost">Browse free courses →</a>'));

@@ -40,6 +40,8 @@
 <link rel="manifest" href="/site.webmanifest">
 
 <link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/nav.css">
+<noscript><style>.nav-dropdown{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;min-width:0}</style></noscript>
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <script type="application/ld+json">
@@ -1013,16 +1015,21 @@
       <span>MEDJAY</span>
     </a>
     <ul class="navlinks navlinks-ar">
-      <li><a href="/ar/">الرئيسية</a></li>
-      <li><a href="/ar/books/">الكتب</a></li>
-      <li><a href="/ar/info/stevensaad/">عن ستيفن</a></li>
       <li><a href="/ar/programs/">البرامج</a></li>
-      <li><a href="/courses/">كورسات مجانية</a></li>
-      <li><a href="/ar/courses/advanced/">كورسات متقدمة</a></li>
-      <li><a href="/ar/founders/">المؤسسين</a></li>
+      <li class="has-dropdown">
+        <button type="button" class="nav-dropdown-btn" aria-haspopup="true" aria-expanded="false">الكورسات</button>
+        <ul class="nav-dropdown">
+          <li><a href="/courses/">كورسات مجانية</a></li>
+          <li><a href="/ar/courses/advanced/">كورسات متقدمة</a></li>
+          <li><a href="/hospitality-courses/">كورسات فندقية</a></li>
+          <li><a href="/ar/founders/">المؤسسين</a></li>
+          <li><a href="/ar/job-seekers/">الباحثين عن شغل</a></li>
+        </ul>
+      </li>
+      <li><a href="/ar/workshops/">الورش</a></li>
+      <li><a href="/ar/books/">الكتب</a></li>
       <li><a href="/articles/">مقالات</a></li>
-      <li><a href="/ar/job-seekers/">الباحثين عن شغل</a></li>
-      <li><a href="/ar/#contact">تواصل معانا</a></li>
+      <li><a href="/ar/info/stevensaad/">عن ستيفن</a></li>
     </ul>
     <a class="nav-cta" href="/ar/#contact">احجز مكالمة تعارف</a>
     <a class="lang-toggle" href="/courses/advanced/" lang="en" hreflang="en">English</a>
@@ -1062,7 +1069,7 @@
 <div class="track-group" id="frontline-sales">
         <h3 class="track-head">مبيعات الخط الأول</h3>
         <div class="course-grid">
-<article class="course-card">
+<article class="course-card" id="retail-sales-essentials">
             <h3>Retail Sales Essentials</h3>
             <p>من بائع على الأرض لأحسن بائع. تعمّق في المحادثات والاحتياجات والاعتراضات وإتمام الصفقة — مع تدريب يومي.</p>
             <span class="course-meta">10 أيام · دراسة ذاتية · امتحان + شهادة · PDF $29 · فيديو $39</span>
@@ -1071,7 +1078,7 @@
               <a href="https://stevensaad.gumroad.com/l/zvtwvn" class="btn-ghost" target="_blank" rel="noopener">شوف كورس الفيديو — $39</a>
             </div>
           </article>
-<article class="course-card">
+<article class="course-card" id="counter-sales-essentials">
             <h3>Counter Sales Essentials</h3>
             <p>من خدمة على الكاونتر لامتلاك أرقامك. اعرف الشغل اللي ورا الطلب وخلّص كل طلب صح.</p>
             <span class="course-meta">10 أيام · دراسة ذاتية · امتحان + شهادة · PDF $29 · فيديو $39</span>
@@ -1080,7 +1087,7 @@
               <a href="https://stevensaad.gumroad.com/l/yfddpk" class="btn-ghost" target="_blank" rel="noopener">شوف كورس الفيديو — $39</a>
             </div>
           </article>
-<article class="course-card">
+<article class="course-card" id="tele-sales-essentials">
             <h3>Tele Sales Essentials</h3>
             <p>من النجاة على التليفون لامتلاك أرقامك. جهّز، وافتح، واعرف الاحتياجات، واتعامل مع الاعتراضات، وتمّم الصفقة.</p>
             <span class="course-meta">10 أيام · دراسة ذاتية · امتحان + شهادة · PDF $29 · فيديو $39</span>
@@ -1089,7 +1096,7 @@
               <a href="https://stevensaad.gumroad.com/l/vaaogx" class="btn-ghost" target="_blank" rel="noopener">شوف كورس الفيديو — $39</a>
             </div>
           </article>
-<article class="course-card">
+<article class="course-card" id="b2b-sales-essentials">
             <h3>B2B Sales Essentials</h3>
             <p>من أداء الشغل لامتلاك أرقامك. ابحث عن الحسابات، ونفّذ اكتشاف احتياجات العميل، وحرّك الصفقات لقدّام.</p>
             <span class="course-meta">10 أيام · دراسة ذاتية · امتحان + شهادة · PDF $29 · فيديو $39</span>
@@ -1103,7 +1110,7 @@
 <div class="track-group" id="customer-service">
         <h3 class="track-head">خدمة العملاء</h3>
         <div class="course-grid">
-<article class="course-card">
+<article class="course-card" id="customer-service-essentials">
             <h3>Customer Service Essentials</h3>
             <p>من موظف جديد لممثل موثوق فيه. اعرف المشكلة الحقيقية وخليك ثابت مع العملا الصعبين.</p>
             <span class="course-meta">10 أيام · دراسة ذاتية · امتحان + شهادة · PDF $29 · فيديو $39</span>
@@ -1112,7 +1119,7 @@
               <a href="https://stevensaad.gumroad.com/l/zqrgor" class="btn-ghost" target="_blank" rel="noopener">شوف كورس الفيديو — $39</a>
             </div>
           </article>
-<article class="course-card">
+<article class="course-card" id="call-center-essentials">
             <h3>Call Center Essentials</h3>
             <p>من النجاة من الطابور لامتلاك أدائك. خلّص المكالمة من أولها لآخرها وخليك هادي تحت الضغط.</p>
             <span class="course-meta">10 أيام · دراسة ذاتية · امتحان + شهادة · PDF $29 · فيديو $39</span>
@@ -1126,7 +1133,7 @@
 <div class="track-group" id="leadership">
         <h3 class="track-head">القيادة</h3>
         <div class="course-grid">
-<article class="course-card">
+<article class="course-card" id="team-leader-essentials">
             <h3>Team Leader Essentials</h3>
             <p>من قائد جديد لقائد فريق موثوق فيه. فوّض، ودرّب، ونفّذ الاجتماعات القصيرة، واتعامل مع الخلافات.</p>
             <span class="course-meta">10 أيام · دراسة ذاتية · امتحان + شهادة · PDF $29 · فيديو $39</span>
@@ -1135,7 +1142,7 @@
               <a href="https://stevensaad.gumroad.com/l/pyfvfx" class="btn-ghost" target="_blank" rel="noopener">شوف كورس الفيديو — $39</a>
             </div>
           </article>
-<article class="course-card">
+<article class="course-card" id="assistant-manager-essentials">
             <h3>Assistant Manager Essentials</h3>
             <p>من مساعد مدير جديد لنائب موثوق فيه. شغّل اليوم، وقُد الناس، وخد القرارات الروتينية.</p>
             <span class="course-meta">10 أيام · دراسة ذاتية · امتحان + شهادة · PDF $29 · فيديو $39</span>
@@ -1144,7 +1151,7 @@
               <a href="https://stevensaad.gumroad.com/l/lilvg" class="btn-ghost" target="_blank" rel="noopener">شوف كورس الفيديو — $39</a>
             </div>
           </article>
-<article class="course-card">
+<article class="course-card" id="store-manager-essentials">
             <h3>Store Manager Essentials</h3>
             <p>من مدير متجر جديد لقائد متجر موثوق فيه. حدد الأولويات، ودرّب الفريق، واقرا أرقام المتجر.</p>
             <span class="course-meta">10 أيام · دراسة ذاتية · امتحان + شهادة · PDF $29 · فيديو $39</span>
@@ -1153,7 +1160,7 @@
               <a href="https://stevensaad.gumroad.com/l/jqiovk" class="btn-ghost" target="_blank" rel="noopener">شوف كورس الفيديو — $39</a>
             </div>
           </article>
-<article class="course-card">
+<article class="course-card" id="area-manager-essentials">
             <h3>Area Manager Essentials</h3>
             <p>من إدارة وحدات لامتلاك منطقتك. قُد النتائج من خلال مديري الوحدات ونفّذ مراجعات المنطقة.</p>
             <span class="course-meta">10 أيام · دراسة ذاتية · امتحان + شهادة · PDF $29 · فيديو $39</span>
@@ -1162,7 +1169,7 @@
               <a href="https://stevensaad.gumroad.com/l/pybmx" class="btn-ghost" target="_blank" rel="noopener">شوف كورس الفيديو — $39</a>
             </div>
           </article>
-<article class="course-card">
+<article class="course-card" id="sales-manager-essentials">
             <h3>Sales Manager Essentials</h3>
             <p>من أداء الشغل لإدارة الأرقام كويس. حدد الأهداف، واقرا مؤشرات الأداء (KPIs) والتوقعات، ودرّب، ونفّذ المراجعات.</p>
             <span class="course-meta">10 أيام · دراسة ذاتية · امتحان + شهادة · PDF $29 · فيديو $39</span>
@@ -1260,6 +1267,8 @@
         <h4>البرامج</h4>
         <a href="/courses/">كورسات مجانية</a>
         <a href="/ar/courses/advanced/">كورسات متقدمة</a>
+        <a href="/ar/founders/">المؤسسين</a>
+        <a href="/ar/job-seekers/">الباحثين عن شغل</a>
         <a href="/ar/programs/egypt-real-estate/">عقارات مصر: دراسة ذاتية</a>
         <a href="/ar/programs/egypt-real-estate-enterprise/">عقارات مصر: للشركات</a>
         <a href="/ar/programs/uae-real-estate/">عقارات الإمارات: دراسة ذاتية</a>
@@ -1371,5 +1380,6 @@
 })();
 </script>
 
+<script src="/assets/nav.js" defer></script>
 </body>
 </html>

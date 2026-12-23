@@ -40,6 +40,8 @@
 <link rel="manifest" href="/site.webmanifest">
 
 <link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/nav.css">
+<noscript><style>.nav-dropdown{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;min-width:0}</style></noscript>
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <script type="application/ld+json">
@@ -986,16 +988,21 @@
       <span>MEDJAY</span>
     </a>
     <ul class="navlinks navlinks-ar">
-      <li><a href="/ar/">الرئيسية</a></li>
-      <li><a href="/ar/books/">الكتب</a></li>
-      <li><a href="/ar/info/stevensaad/">عن ستيفن</a></li>
       <li><a href="/ar/programs/">البرامج</a></li>
-      <li><a href="/courses/">كورسات مجانية</a></li>
-      <li><a href="/ar/courses/advanced/">كورسات متقدمة</a></li>
-      <li><a href="/ar/founders/">المؤسسين</a></li>
+      <li class="has-dropdown">
+        <button type="button" class="nav-dropdown-btn" aria-haspopup="true" aria-expanded="false">الكورسات</button>
+        <ul class="nav-dropdown">
+          <li><a href="/courses/">كورسات مجانية</a></li>
+          <li><a href="/ar/courses/advanced/">كورسات متقدمة</a></li>
+          <li><a href="/hospitality-courses/">كورسات فندقية</a></li>
+          <li><a href="/ar/founders/">المؤسسين</a></li>
+          <li><a href="/ar/job-seekers/">الباحثين عن شغل</a></li>
+        </ul>
+      </li>
+      <li><a href="/ar/workshops/">الورش</a></li>
+      <li><a href="/ar/books/">الكتب</a></li>
       <li><a href="/articles/">مقالات</a></li>
-      <li><a href="/ar/job-seekers/">الباحثين عن شغل</a></li>
-      <li><a href="/ar/#contact">تواصل معانا</a></li>
+      <li><a href="/ar/info/stevensaad/">عن ستيفن</a></li>
     </ul>
     <a class="nav-cta" href="/ar/#contact">احجز مكالمة تعارف</a>
     <a class="lang-toggle" href="/programs/uae-real-estate/" lang="en" hreflang="en">English</a>
@@ -1010,8 +1017,10 @@
     <span class="eyebrow">MEDJAY Elite Training: UAE Self-Study Edition with Beginner Kit</span>
     <h1 class="mj-foil-text">اتعلّم السوق. <span style="color:var(--accent-bright);">وبعدين اتعلّم المحادثة.</span></h1>
     <p class="lede">برنامج MEDJAY Elite Training: UAE Self-Study Edition بياخدك من أول أيامك في الميدان لحد طريقة بيع كاملة. الـ Beginner Kit بيغطي المهارات المهنية، وإزاي سوق العقارات في الإمارات بيشتغل، والقوانين والعقود اللي هتقابلها، ودبي بأكتر تفصيل. وبعدين برنامج الـ 12 أسبوع بيعلّمك بيع هادي مبني على أدلة، من غير استعجال مزيّف ومن غير ضغط. بيجهّزك للميدان وبيكمّل تدريب الترخيص بتاع الجهة المنظمة. مش بديل عنه، ومش رخصة وساطة.</p>
+        <p class="honesty-notice"><strong>مهم تعرف قبل ما تشتري:</strong> المحتوى نفسه لسه بالإنجليزي — الفيديوهات بشرح إنجليزي ومعاها ترجمة إنجليزية مكتوبة، والملفات PDF بالإنجليزي. الصفحة دي بالعربي عشان تفهم البرنامج، لكن الدراسة نفسها بالإنجليزي.</p>
     <div class="hero-ctas">
-      <a href="/ar/#contact" class="btn-primary">احجز مكالمة تعارف</a>
+      <a href="#pricing" class="btn-primary">اشترِ الآن</a>
+      <a href="/ar/#contact" class="btn-ghost">احجز مكالمة تعارف</a>
       <a href="/ar/programs/uae-real-estate-enterprise/" class="btn-ghost">بتدوّر على نسخة الشركات؟ ←</a>
     </div>
     <p class="trust-line">من AED 1,274 دفعة واحدة — وAED 1,642 مع الـ Beginner Kit (حوالي $347 / $447).</p>
@@ -1219,7 +1228,6 @@
     <span class="eyebrow reveal">الأسعار</span>
     <h2 class="reveal" style="margin-top:16px;">الأسعار</h2>
     <p class="pricing-body reveal">دفعة واحدة. الأسعار معروضة بالدرهم. الدفع بيتم بالدولار عن طريق Payhip عند الدفع (حوالي $347 / $447). اختار الباقة الكاملة لو أنت جديد في عقارات الإمارات، أو الـ 12 أسبوع لوحدهم لو عندك خبرة ميدانية.</p>
-<p class="honesty-notice"><strong>مهم تعرف قبل ما تشتري:</strong> المحتوى نفسه لسه بالإنجليزي — الفيديوهات بشرح إنجليزي ومعاها ترجمة إنجليزية مكتوبة، والملفات PDF بالإنجليزي. الصفحة دي بالعربي عشان تفهم البرنامج، لكن الدراسة نفسها بالإنجليزي.</p>
         <div class="program-card reveal">
       <span class="tag">مُرشَّح</span>
       <h3>دراسة ذاتية + Beginner Kit</h3>
@@ -1289,6 +1297,8 @@
         <h4>البرامج</h4>
         <a href="/courses/">كورسات مجانية</a>
         <a href="/ar/courses/advanced/">كورسات متقدمة</a>
+        <a href="/ar/founders/">المؤسسين</a>
+        <a href="/ar/job-seekers/">الباحثين عن شغل</a>
         <a href="/ar/programs/egypt-real-estate/">عقارات مصر: دراسة ذاتية</a>
         <a href="/ar/programs/egypt-real-estate-enterprise/">عقارات مصر: للشركات</a>
         <a href="/ar/programs/uae-real-estate/">عقارات الإمارات: دراسة ذاتية</a>
@@ -1383,5 +1393,6 @@
 })();
 </script>
 
+<script src="/assets/nav.js" defer></script>
 </body>
 </html>
