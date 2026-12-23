@@ -71,7 +71,7 @@ const EXPECTED_LINKS = [
   'https://medjay.pro/ar/programs/egypt-real-estate/',
   'https://medjay.pro/ar/programs/egypt-real-estate-enterprise/',
   'https://medjay.pro/workshops/',
-  'https://medjay.pro/hospitality/',
+  'https://medjay.pro/hospitality-courses/',
   'https://medjay.pro/books/',
 ];
 
