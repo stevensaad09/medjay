@@ -134,7 +134,7 @@ test('sitemap gives every static URL a lastmod date', async () => {
   // + 10 First Customer days) in functions/sitemap.xml.js. Update the
   // count when a page is added to the sitemap; the per-URL lastmod
   // check below is the real guard.
-  assert.equal(urls.length, 274, '238 before Hospitality Courses, -1 old /hospitality/ + 37 hospitality course pages (hub + 6 courses + 30 days, 23 Dec 2026)');
+  assert.equal(urls.length, 296, '274 before SEO batch 2, + 22 Advanced course pages (11 courses x EN + AR, 26 Dec 2026); 238 before Hospitality Courses, -1 old /hospitality/ + 37 hospitality course pages (hub + 6 courses + 30 days, 23 Dec 2026)');
   for (const u of urls) {
     const loc = u.match(/<loc>([^<]+)<\/loc>/)[1];
     assert.match(u, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, `${loc}: no lastmod`);
@@ -317,7 +317,7 @@ const P2 = {
   'usa-real-estate': {
     h1: 'MEDJAY Elite Training: USA Self-Study Edition',
     title: 'USA Real Estate Sales Training for Agents | MEDJAY Self-Study',
-    desc: '12-week self-study sales psychology program for US real estate agents. Weekly study guides, AI role-play practice, monthly assessments and a 93-page Sales Playbook. $347.',
+    desc: '12-week self-study sales psychology program for US real estate agents: weekly study guides, AI role-play practice and a 93-page Sales Playbook. $347.',
     crumb: 'USA Real Estate Self-Study',
     button: 'Discuss more',
     note: 'We will reply to discuss the program with you. We use these details only to reply about this program.',
@@ -328,7 +328,7 @@ const P2 = {
   'usa-real-estate-enterprise': {
     h1: 'MEDJAY Enterprise Brokerage Program: USA Edition',
     title: 'Real Estate Brokerage Training Program (USA) | MEDJAY Enterprise',
-    desc: 'Trainer-led sales training for US brokerages: 10-day onboarding, 12-week core curriculum, 93-page Sales Playbook, 30-Day Ramp Plan. Perpetual internal license.',
+    desc: 'Trainer-led sales training for US brokerages: 10-day onboarding, 12-week core curriculum, 93-page Sales Playbook and a perpetual internal license.',
     crumb: 'USA Enterprise Brokerage Program',
     button: 'Request a proposal',
     note: "We will reply to schedule a short call to discuss your team's needs. We use these details only to reply about this program.",
@@ -339,7 +339,7 @@ const P2 = {
   'selling-to-contractors': {
     h1: 'Selling to Contractors',
     title: 'Selling to Contractors: Sales Training | MEDJAY',
-    desc: 'Trainer-led sales program for US distribution and rental teams that sell to contractors: 3 levels, 30 days, role-plays, final exams and certificates of completion.',
+    desc: 'Trainer-led sales program for US distribution and rental teams that sell to contractors: 3 levels, 30 days, role-plays, final exams and certificates.',
     crumb: 'Selling to Contractors',
     button: 'Request a proposal',
     note: "We will reply to schedule a short call to discuss your team's needs. We use these details only to reply about this program.",

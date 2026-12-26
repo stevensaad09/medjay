@@ -82,7 +82,9 @@ test('advanced page: JSON-LD parses, 11 Courses with $29 PDF + $39 video offers'
   for (const [i, slug] of SLUGS.entries()) {
     const item = items[i].item;
     assert.equal(item['@type'], 'Course');
-    assert.equal(item.url, `${PAGE_URL}#${slug}`);
+    // SEO batch 2: each course has its own page; the anchor on the hub stays.
+    assert.equal(item.url, `${PAGE_URL}${slug}/`);
+    assert.ok(html.includes(`id="${slug}"`), `hub keeps the #${slug} anchor`);
     // Dual format: offers is an array of two — PDF ($29, Payhip) and
     // video ($39, Gumroad) — not a single offer object.
     const offers = Array.isArray(item.offers) ? item.offers : [item.offers];
@@ -148,7 +150,7 @@ test('every page with a Programs footer column links to Advanced Courses', () =>
   // Count grows as pages are added (75 when the test was written, 118 now);
   // update it when the site grows. The per-page link assertion below is
   // the real guard — the count only trips if a page silently loses its footer.
-  assert.equal(withFooter.length, 167, `expected 167 pages with a Programs footer, found ${withFooter.length}`);
+  assert.equal(withFooter.length, 178, `expected 178 pages with a Programs footer, found ${withFooter.length}`);
   for (const f of withFooter) {
     const page = readFileSync(f, 'utf8');
     assert.ok(page.includes('<a href="/courses/advanced/">Advanced Courses</a>'), `${f}: footer link to Advanced missing`);

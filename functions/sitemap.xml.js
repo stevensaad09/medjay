@@ -40,7 +40,7 @@ const ARABIC_ARTICLE_SLUGS = new Set([
 const STATIC_PAGES = [
   { path: '/', changefreq: 'monthly', priority: '1.0', lastmod: '2026-12-21' },
   { path: '/programs/', changefreq: 'monthly', priority: '0.9', lastmod: '2026-12-21' },
-  { path: '/courses/advanced/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-01' },
+  { path: '/courses/advanced/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-26' },
   { path: '/programs/usa-real-estate/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-01' },
   { path: '/programs/usa-real-estate-video/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-01' },
   { path: '/programs/usa-real-estate-enterprise/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-01' },
@@ -50,12 +50,12 @@ const STATIC_PAGES = [
   { path: '/programs/uae-real-estate-enterprise/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-01' },
   { path: '/programs/rak-real-estate-enterprise/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-01' },
   { path: '/programs/selling-to-contractors/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-01' },
-  { path: '/books/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-01' },
-  { path: '/info/stevensaad/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-01' },
-  { path: '/founders/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-11-11' },
+  { path: '/books/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-26' },
+  { path: '/info/stevensaad/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-26' },
+  { path: '/founders/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-26' },
   { path: '/founders/first-customer/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-01' },
-  { path: '/articles/', changefreq: 'weekly', priority: '0.7', lastmod: '2026-11-11' },
-  { path: '/job-seekers/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-04' },
+  { path: '/articles/', changefreq: 'weekly', priority: '0.7', lastmod: '2026-12-26' },
+  { path: '/job-seekers/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-26' },
   { path: '/job-seekers/first-job/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-04' },
   { path: '/job-seekers/first-job/day-1/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-04' },
   { path: '/job-seekers/first-job/day-2/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-04' },
@@ -65,7 +65,7 @@ const STATIC_PAGES = [
   { path: '/job-seekers/first-90-days/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-10' },
   { path: '/job-seekers/rate-your-cv/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-04' },
   { path: '/ar/', changefreq: 'monthly', priority: '1.0', lastmod: '2026-12-21' },
-  { path: '/ar/info/stevensaad/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
+  { path: '/ar/info/stevensaad/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-26' },
   { path: '/ar/programs/', changefreq: 'monthly', priority: '0.9', lastmod: '2026-12-21' },
   { path: '/ar/programs/uae-real-estate/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
   { path: '/ar/programs/uae-real-estate-video/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
@@ -96,7 +96,7 @@ const STATIC_PAGES = [
   { path: '/ar/workshops/buying-psychology/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-22' },
   { path: '/workshops/leading-sales-team/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-22' },
   { path: '/ar/workshops/leading-sales-team/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-22' },
-  { path: '/hospitality-courses/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-23' },
+  { path: '/hospitality-courses/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-26' },
   { path: '/hospitality-courses/hotel-front-office-essentials/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-23' },
   { path: '/hospitality-courses/hotel-front-office-essentials/day-1/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-23' },
   { path: '/hospitality-courses/hotel-front-office-essentials/day-2/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-23' },
@@ -134,11 +134,11 @@ const STATIC_PAGES = [
   { path: '/hospitality-courses/hotel-team-leader-essentials/day-4/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-23' },
   { path: '/hospitality-courses/hotel-team-leader-essentials/day-5/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-23' },
   { path: '/ar/programs/selling-to-contractors/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
-  { path: '/ar/courses/advanced/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
-  { path: '/ar/books/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
-  { path: '/ar/founders/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/courses/advanced/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-26' },
+  { path: '/ar/books/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-26' },
+  { path: '/ar/founders/', changefreq: 'monthly', priority: '0.8', lastmod: '2026-12-26' },
   { path: '/ar/founders/first-customer/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
-  { path: '/ar/job-seekers/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-08' },
+  { path: '/ar/job-seekers/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-26' },
   { path: '/ar/job-seekers/first-job/', changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-08' },
   { path: '/ar/job-seekers/first-job/day-1/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
   { path: '/ar/job-seekers/first-job/day-2/', changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' },
@@ -350,13 +350,16 @@ const COURSE_PAGES = [
   // date, 2026-12-08, like Phases 1-4).
   ...COURSE_SLUGS.map((slug) => ({ path: `/ar/courses/${slug}/`, changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-08' })),
   ...COURSE_DAY_PAGES.map((p) => ({ ...p, path: `/ar${p.path}`, lastmod: '2026-12-08' })),
+  // SEO batch 2: one page per Advanced course, EN + AR (same slugs as the
+  // Level 1 courses and as the anchors on the Advanced hub).
+  ...COURSE_SLUGS.flatMap((slug) => ['', '/ar'].map((l) => ({ path: `${l}/courses/advanced/${slug}/`, changefreq: 'monthly', priority: '0.7', lastmod: '2026-12-26' }))),
 ];
 
 // Phase 5: hreflang pairs for the course twins, generated from the same
 // lists (HREFLANG is a const object, so extending it here is fine).
-for (const slug of COURSE_SLUGS) {
-  HREFLANG[`/courses/${slug}/`] = { en: `/courses/${slug}/`, ar: `/ar/courses/${slug}/` };
-  HREFLANG[`/ar/courses/${slug}/`] = { en: `/courses/${slug}/`, ar: `/ar/courses/${slug}/` };
+for (const path of COURSE_SLUGS.flatMap((slug) => [`/courses/${slug}/`, `/courses/advanced/${slug}/`])) {
+  HREFLANG[path] = { en: path, ar: `/ar${path}` };
+  HREFLANG[`/ar${path}`] = { en: path, ar: `/ar${path}` };
 }
 for (const { path } of COURSE_DAY_PAGES) {
   HREFLANG[path] = { en: path, ar: `/ar${path}` };

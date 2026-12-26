@@ -5,8 +5,9 @@
 // Uses the site's own self-hosted fonts through a throwaway local
 // static server and the pre-installed Chromium (Playwright).
 //
-// Run from the repo root:  node tools/og-images.mjs [--lang=en|ar]
-// (no flag = both languages; --lang limits the run to one of them).
+// Run from the repo root:  node tools/og-images.mjs [--lang=en|ar] [--only=key,key]
+// (no flag = both languages and every section; --only limits the run to
+// the named section keys). Sections with no `ar` entry are English only.
 // Re-run only when a section's wording or the design changes; the PNGs
 // are committed, the site itself has no build step.
 
@@ -22,6 +23,8 @@ const { chromium } = require('playwright');
 const ROOT = process.cwd();
 const LANG_ARG = process.argv.find((a) => a.startsWith('--lang='));
 const LANGS = LANG_ARG ? [LANG_ARG.slice(7)] : ['en', 'ar'];
+const ONLY_ARG = process.argv.find((a) => a.startsWith('--only='));
+const ONLY = ONLY_ARG ? ONLY_ARG.slice(7).split(',') : null;
 const TYPES = { '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.html': 'text/html' };
 
 function page(s, lang) {
@@ -43,8 +46,8 @@ body{background:var(--bg);color:var(--ink);font-family:${ar ? "'IBM Plex Sans Ar
 .domain{position:absolute;top:66px;${ar ? 'left' : 'right'}:72px;font-family:'IBM Plex Mono',monospace;font-size:18px;color:var(--ink-dim);letter-spacing:.08em;direction:ltr}
 .body{position:absolute;left:72px;right:72px;top:168px}
 .eyebrow{font-family:${ar ? "'IBM Plex Sans Arabic'" : "'IBM Plex Mono',monospace"};font-size:${ar ? 26 : 20}px;letter-spacing:${ar ? '0' : '.2em'};text-transform:uppercase;color:var(--accent);font-weight:${ar ? 600 : 500}}
-h1{font-family:${ar ? "'IBM Plex Sans Arabic'" : "'Fraunces',serif"};font-weight:${ar ? 700 : 600};font-size:${ar ? 64 : 68}px;line-height:${ar ? 1.3 : 1.08};letter-spacing:${ar ? '0' : '-.01em'};margin-top:22px;max-width:1000px}
-p{font-size:${ar ? 28 : 26}px;line-height:1.45;color:var(--ink-dim);margin-top:24px;max-width:900px}
+h1{font-family:${ar ? "'IBM Plex Sans Arabic'" : "'Fraunces',serif"};font-weight:${ar ? 700 : 600};font-size:${ar ? 64 : 68}px;line-height:${ar ? 1.3 : 1.08};letter-spacing:${ar ? '0' : '-.01em'};margin-top:22px;padding-bottom:.14em;max-width:1000px}
+p{font-size:${ar ? 28 : 26}px;line-height:1.45;color:var(--ink-dim);margin-top:16px;max-width:900px}
 .bar{position:absolute;bottom:28px;left:28px;right:28px;height:8px;background:var(--mj-foil)}
 </style></head><body>
 <div class="glow"></div><div class="frame"></div>
@@ -76,7 +79,9 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
 const tab = await ctx.newPage();
 for (const s of OG_SECTIONS) {
+  if (ONLY && !ONLY.includes(s.key)) continue;
   for (const lang of LANGS) {
+    if (!s[lang]) continue;
     const key = `/__og/${s.key}-${lang}.html`;
     pages.set(key, page(s, lang));
     await tab.goto(base + key, { waitUntil: 'networkidle' });
