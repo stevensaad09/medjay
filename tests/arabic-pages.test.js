@@ -177,6 +177,8 @@ const AR_ARTICLES = [
   { file: 'ar/articles/real-estate-sales-training-dubai-after-rera/index.html', url: 'https://medjay.pro/ar/articles/real-estate-sales-training-dubai-after-rera/', enUrl: 'https://medjay.pro/articles/real-estate-sales-training-dubai-after-rera/', id: 8 },
   { file: 'ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/index.html', url: 'https://medjay.pro/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/', enUrl: 'https://medjay.pro/articles/sales-training-real-estate-brokers-uae-buyers-guide/', id: 9 },
   { file: 'ar/articles/real-estate-sales-training-usa-after-license/index.html', url: 'https://medjay.pro/ar/articles/real-estate-sales-training-usa-after-license/', enUrl: 'https://medjay.pro/articles/real-estate-sales-training-usa-after-license/', id: 10 },
+  // No id: the English twin gets its D1 id when it is published, so the page looks it up by slug.
+  { file: 'ar/articles/how-to-get-your-first-customer/index.html', url: 'https://medjay.pro/ar/articles/how-to-get-your-first-customer/', enUrl: 'https://medjay.pro/articles/how-to-get-your-first-customer/' },
 ];
 
 // The article titles and descriptions Steven approved on 26 Dec 2026 use
@@ -555,8 +557,13 @@ for (const p of AR_ARTICLES) {
     assert.ok(!h.includes('>العربية</a>'), 'no العربية button');
     // Same comment thread as the English article (the API is keyed by
     // article id, so the Arabic page loads and posts to the same thread).
-    assert.ok(h.includes(`encodeURIComponent(${p.id})`), 'comments load from the shared thread');
-    assert.ok(h.includes(`article_id: ${p.id},`), 'comment submit carries the English article_id');
+    const id = p.id ?? 'articleId';
+    assert.ok(h.includes(`encodeURIComponent(${id})`), 'comments load from the shared thread');
+    assert.ok(h.includes(`article_id: ${id},`), 'comment submit carries the English article_id');
+    if (!p.id) {
+      assert.ok(h.includes('<section id="comments" hidden>'), 'comments hidden until the English twin is live');
+      assert.ok(h.includes(`a.slug === '${slug}'`), 'thread id looked up by slug');
+    }
     assert.ok(h.includes('0x4AAAAAAEdGei9y6nHiNLdP'), 'Turnstile site key kept');
     // Arabic nav points at the Arabic hub.
     assert.ok(h.includes('<li><a href="/ar/job-seekers/">الباحثين عن شغل</a></li>'), 'nav job-seekers link is the Arabic hub');
@@ -570,7 +577,8 @@ for (const p of AR_ARTICLES) {
   });
 
   test(`arabic article has no forbidden rendering: ${p.file}`, () => {
-    const text = withoutApprovedTitles(visible(read(p.file)));
+    // "دورة البيع" is the sales cycle, not a course.
+    const text = withoutApprovedTitles(visible(read(p.file))).replaceAll('دورة البيع', ' ');
     for (const bad of ['إطار', 'نجمة', 'إطار الفن', 'سمسار', 'سماسرة', 'سمسرة', 'دورة', 'زبون', 'إغلاق الصفقة']) {
       assert.ok(!text.includes(bad), `forbidden rendering present: ${bad}`);
     }
