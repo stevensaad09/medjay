@@ -245,7 +245,7 @@ test('og/twitter images: section image 1200x630 with alt on every page; the 512p
   }
   assert.equal(ogFor('/ar/programs/uae-real-estate/').url, 'https://medjay.pro/assets/og/programs-ar.jpg');
   assert.equal(ogFor('/courses/advanced/').url, 'https://medjay.pro/assets/og/advanced.jpg');
-  assert.equal(ogFor('/books/').url, 'https://medjay.pro/assets/og/home.jpg');
+  assert.equal(ogFor('/books/').url, 'https://medjay.pro/assets/og/books.jpg');
 });
 
 test('og images are 1200x630 JPEGs', () => {

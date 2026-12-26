@@ -148,6 +148,12 @@ const AR = [
   { file: 'ar/founders/first-customer/day-8/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-8/', en: 'founders/first-customer/day-8/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-8/' },
   { file: 'ar/founders/first-customer/day-9/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-9/', en: 'founders/first-customer/day-9/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-9/' },
   { file: 'ar/founders/first-customer/day-10/index.html', url: 'https://medjay.pro/ar/founders/first-customer/day-10/', en: 'founders/first-customer/day-10/index.html', enUrl: 'https://medjay.pro/founders/first-customer/day-10/' },
+  // SEO batch 2 (26 Dec 2026): one page per Advanced course.
+  ...['retail-sales', 'counter-sales', 'tele-sales', 'b2b-sales', 'customer-service', 'call-center', 'team-leader', 'assistant-manager', 'store-manager', 'area-manager', 'sales-manager'].map((s) => ({
+    file: `ar/courses/advanced/${s}-essentials/index.html`, url: `https://medjay.pro/ar/courses/advanced/${s}-essentials/`,
+    en: `courses/advanced/${s}-essentials/index.html`, enUrl: `https://medjay.pro/courses/advanced/${s}-essentials/`,
+    sales: true, prices: ['$29', '$39'],
+  })),
 ];
 
 // Phase 2 articles: static Arabic twins of the 3 DB-rendered English
@@ -251,9 +257,13 @@ for (const p of AR) {
 
   test(`arabic page has no forbidden rendering: ${p.file}`, () => {
     const text = visible(read(p.file));
-    for (const bad of ['إطار', 'نجمة', 'إطار الفن', 'سمسار', 'سماسرة', 'سمسرة', 'دورة', 'زبون', 'إغلاق الصفقة']) {
+    for (const bad of ['إطار', 'نجمة', 'إطار الفن', 'سمسار', 'سماسرة', 'سمسرة', 'زبون', 'إغلاق الصفقة']) {
       assert.ok(!text.includes(bad), `forbidden rendering present: ${bad}`);
     }
+    // SEO batch 2 (Steven, Dec 2026): the search term دورة is allowed in
+    // the <title> and the meta tags only. The page itself says كورس.
+    const body = text.replace(/<title>[^<]*<\/title>/, ' ').replace(/<meta [^>]*>/g, ' ');
+    assert.ok(!body.includes('دورة'), 'forbidden rendering present: دورة');
   });
 
   if (p.sales) {
@@ -668,7 +678,7 @@ test('Phase 4: English article renderer carries the hreflang pair for the 10 new
 
 test('sitemap lists the 76 Phase 5 Arabic course pages with hreflang alternates', async () => {
   const xml = await (await sitemap({ env: {} })).text();
-  for (const p of AR.filter((a) => a.file.startsWith('ar/courses/') || a.file.startsWith('ar/founders/first-customer/day-'))) {
+  for (const p of AR.filter((a) => (a.file.startsWith('ar/courses/') && !a.file.startsWith('ar/courses/advanced/')) || a.file.startsWith('ar/founders/first-customer/day-'))) {
     const block = xml.match(new RegExp(`<url>\\s*<loc>${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc>[\\s\\S]*?</url>`));
     assert.ok(block, `sitemap lists ${p.url}`);
     assert.match(block[0], /<lastmod>2026-12-08<\/lastmod>/, 'lastmod is the creation date');

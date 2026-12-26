@@ -2,6 +2,9 @@
 // handlers. Single source for the image wording (tools/og-images.mjs),
 // for which image each static page gets (tools/seo-build.mjs) and for
 // the article Function. Order matters: the first prefix match wins.
+// A section with no Arabic pages has no `ar` entry (no -ar.jpg is made).
+// Every indexable page outside / and /ar/ needs a section of its own:
+// `node tools/seo-build.mjs --check` fails on pages that fall back to home.
 
 export const OG_SECTIONS = [
   {
@@ -35,6 +38,31 @@ export const OG_SECTIONS = [
     ar: { eyebrow: 'الباحثين عن شغل', title: 'اشتغل أول شغلانة ليك في الإمارات', sub: 'كورس مجاني 5 أيام لأول شغلانة، وأدلة للـ CV والتقديم، وتقييم مجاني للـ CV.', alt: 'MEDJAY للباحثين عن شغل: اشتغل أول شغلانة ليك في الإمارات' },
   },
   {
+    key: 'workshops', prefixes: ['/workshops/'],
+    en: { eyebrow: 'Workshops', title: 'Live sales workshops for teams of 5 to 30', sub: '10 topics, delivered personally by Steven Saad in English or Arabic, online or at your site.', alt: 'MEDJAY Workshops: live sales workshops with Steven Saad for teams of 5 to 30' },
+    ar: { eyebrow: 'الورش', title: 'ورش مبيعات لايف لفريقك كله', sub: '10 مواضيع بيقدمها ستيفن سعد بنفسه، بالعربي أو الإنجليزي، أونلاين أو عندكم في الموقع.', alt: 'ورش MEDJAY: ورش مبيعات لايف مع ستيفن سعد لفرق من 5 لـ 30' },
+  },
+  {
+    // English only: the section has no Arabic pages.
+    key: 'hospitality-courses', prefixes: ['/hospitality-courses/'],
+    en: { eyebrow: 'Hospitality Courses', title: 'Free 5-day courses for hotel teams', sub: 'Front office, reservations, guest service, hotel sales, F&amp;B upselling and team leadership.', alt: 'MEDJAY Hospitality Courses: free 5-day courses for hotel teams' },
+  },
+  {
+    key: 'books', prefixes: ['/books/'],
+    en: { eyebrow: 'Books', title: 'Sales psychology, in writing', sub: 'A fast primer, the complete field playbook and a real estate edition.', alt: 'MEDJAY Books: sales psychology, in writing' },
+    ar: { eyebrow: 'الكتب', title: 'سيكولوجية البيع، مكتوبة', sub: 'دليل سريع، وPlaybook ميداني كامل، ونسخة مخصوصة للعقارات.', alt: 'كتب MEDJAY: سيكولوجية البيع، مكتوبة' },
+  },
+  {
+    key: 'about', prefixes: ['/info/'],
+    en: { eyebrow: 'The Founder', title: 'Meet Steven Saad, founder of MEDJAY', sub: '10+ years in sales, 6+ years in training and 2,500+ learners in Arabic and English.', alt: 'Steven Saad, founder of MEDJAY and sales psychology trainer' },
+    ar: { eyebrow: 'المؤسس', title: 'اتعرف على ستيفن سعد، مؤسس MEDJAY', sub: 'أكتر من 10 سنين في المبيعات، وأكتر من 6 سنين في التدريب، وأكتر من 2,500 متدرب.', alt: 'ستيفن سعد، مؤسس MEDJAY ومدرب سيكولوجية البيع' },
+  },
+  {
+    // English only: /privacy/ has no Arabic page.
+    key: 'privacy', prefixes: ['/privacy/'],
+    en: { eyebrow: 'Privacy', title: 'Privacy Policy', sub: 'What medjay.pro collects, why, and how to ask for it to be deleted.', alt: 'MEDJAY Privacy Policy' },
+  },
+  {
     key: 'home', prefixes: ['/'],
     en: { eyebrow: 'Sales Psychology, Applied', title: 'Sales isn’t won by scripts. It’s won by understanding people.', sub: 'Psychology-driven sales training for real estate and distribution teams. Plus free courses.', alt: 'MEDJAY: sales psychology training for real estate and sales teams' },
     ar: { eyebrow: 'سيكولوجية البيع، عمليًا', title: 'البيع مش بالسكريبتات. البيع إنك تفهم الناس.', sub: 'تدريب بيع مبني على علم النفس لفرق العقارات والتوزيع. وكمان كورسات مجانية.', alt: 'MEDJAY: تدريب سيكولوجية البيع لفرق العقارات والمبيعات' },
@@ -53,9 +81,10 @@ export function ogSectionFor(path) {
 export function ogFor(path) {
   const ar = /^\/ar(\/|$)/.test(path);
   const s = ogSectionFor(ar ? (path.slice(3) || '/') : path);
-  const t = ar ? s.ar : s.en;
+  const t = (ar && s.ar) || s.en;
   return {
-    url: `https://medjay.pro/assets/og/${s.key}${ar ? '-ar' : ''}.jpg`,
+    key: s.key,
+    url: `https://medjay.pro/assets/og/${s.key}${ar && s.ar ? '-ar' : ''}.jpg`,
     width: OG_WIDTH, height: OG_HEIGHT, alt: t.alt,
   };
 }
