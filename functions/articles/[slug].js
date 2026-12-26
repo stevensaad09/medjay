@@ -5,14 +5,15 @@
 // comment list. Returns 404 for missing or unpublished articles.
 // The canonical URL ends in a slash like every other page; the old form
 // without it (/articles/:slug) gets a 301 to the slash form.
-// After the article: a "Related" block (up to 3 other published articles
+// After the article: a short "Keep reading" list for some articles
+// (keepReadingFor in functions/_lib/articles.js), a "Related" block (up to 3 other published articles
 // with the same audience tag) and a link to the matching free course or
 // program (nextStepFor in functions/_lib/articles.js).
 
 import siteSeo from '../_data/site-seo.json';
 import { ogFor } from '../_lib/og.js';
 import {
-  renderArticleContent, stripMarkdown, nextStepFor, isMissingAudienceColumn,
+  FORMER_TITLES, renderArticleContent, keepReadingFor, stripMarkdown, nextStepFor, isMissingAudienceColumn,
   formatArticleDate, isoDate,
 } from '../_lib/articles.js';
 
@@ -86,12 +87,23 @@ export async function onRequestGet(context) {
     comments = [];
   }
 
-  const related = await relatedArticles(env, article);
+  const [related, titles] = await Promise.all([relatedArticles(env, article), articleTitles(env)]);
 
-  return new Response(renderArticlePage(article, comments, related), {
+  return new Response(renderArticlePage(article, comments, related, titles), {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=UTF-8' },
   });
+}
+
+// { slug: title } of every published article, for link labels. Never
+// fails the page.
+async function articleTitles(env) {
+  try {
+    const { results } = await env.DB.prepare('SELECT slug, title FROM articles WHERE published = 1').all();
+    return Object.fromEntries((results || []).map((r) => [r.slug, r.title]));
+  } catch (err) {
+    return {};
+  }
 }
 
 // Up to 3 other published articles with the same audience tag, newest
@@ -148,10 +160,20 @@ function renderRelated(related, article) {
 </section>`;
 }
 
-function renderArticlePage(article, comments, related = []) {
+function renderKeepReading(items) {
+  if (!items.length) return '';
+  return `
+    <nav class="keep-reading reveal" aria-labelledby="keep-reading-title">
+      <h2 id="keep-reading-title">Keep reading</h2>
+      <ul>
+        ${items.map((i) => `<li><a href="${i.href}">${escapeHtml(i.label)}</a></li>`).join('\n        ')}
+      </ul>
+    </nav>`;
+}
+
+function renderArticlePage(article, comments, related = [], titles = {}) {
   const title = escapeHtml(article.title);
   const plainDescription = article.excerpt || stripMarkdown(article.content).slice(0, 160);
-  const description = escapeHtml(plainDescription);
   const canonical = `https://medjay.pro/articles/${encodeURIComponent(article.slug)}/`;
   const publishedDate = formatDate(article.created_at);
   const isoPublished = toIso(article.created_at);
@@ -161,6 +183,10 @@ function renderArticlePage(article, comments, related = []) {
   const commentsHtml = comments.length
     ? comments.map(renderCommentCard).join('\n')
     : '<p class="comments-empty">No comments yet. Be the first to share your thoughts.</p>';
+
+  const articleHtml = renderArticleContent(article.content, { title: [article.title, FORMER_TITLES[article.slug]], titles });
+  const relatedHtml = renderRelated(related, article);
+  const keepReading = keepReadingFor(article.slug, articleHtml + relatedHtml, titles);
 
   const bodyContent = `
 <main id="main">
@@ -176,12 +202,13 @@ function renderArticlePage(article, comments, related = []) {
 
 <section id="article-body">
   <div class="wrap">
-    <div class="article-body reveal">
-      ${renderArticleContent(article.content)}
-    </div>
+    <!-- No .reveal here: a long article on a phone never reaches the 12% threshold and would stay invisible. -->
+    <div class="article-body">
+      ${articleHtml}
+    </div>${renderKeepReading(keepReading)}
   </div>
 </section>
-${renderRelated(related, article)}
+${relatedHtml}
 
 <div class="watchline"></div>
 
@@ -388,7 +415,7 @@ ${renderRelated(related, article)}
 
   return pageShell({
     title: `${article.title} | MEDJAY`,
-    description,
+    description: plainDescription, // pageShell escapes it
     canonical,
     hreflangAr: ARABIC_ARTICLE_SLUGS.has(article.slug)
       ? `https://medjay.pro/ar/articles/${article.slug}/`
@@ -672,10 +699,16 @@ ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     font-size:17px;
     line-height:1.75;
   }
-  .article-body h2{color:var(--ink); font-size:28px; margin:44px 0 16px;}
+  .article-body h2{color:var(--ink); font-size:28px; line-height:1.25; margin:44px 0 16px;}
+  .article-body > h2:first-child{margin-top:0;}
   .article-body h3{color:var(--ink); font-size:22px; margin:36px 0 14px;}
   .article-body p{margin:0 0 20px;}
   .article-body a{color:var(--accent-bright);}
+  .keep-reading{max-width:720px; margin-top:44px; padding-top:28px; border-top:1px solid var(--line);}
+  .keep-reading h2{font-size:22px;}
+  .keep-reading ul{margin:14px 0 0; padding-left:22px;}
+  .keep-reading li{margin-bottom:8px;}
+  .keep-reading a{color:var(--accent-bright);}
   .next-step{border:1px solid var(--line); border-left:2px solid var(--accent); padding:20px 22px; border-radius:4px; max-width:720px;}
   .next-step p{margin:10px 0 0; font-size:18px;}
   .next-step a{color:var(--accent-bright); text-decoration:none;}

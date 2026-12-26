@@ -42,11 +42,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { onRequestGet as sitemap } from '../functions/sitemap.xml.js';
+import siteSeo from '../functions/_data/site-seo.json' with { type: 'json' };
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 
 const AR = [
+  // Arabic articles index (26 Dec 2026).
+  { file: 'ar/articles/index.html', url: 'https://medjay.pro/ar/articles/', en: 'articles/index.html', enUrl: 'https://medjay.pro/articles/' },
   { file: 'ar/index.html', url: 'https://medjay.pro/ar/', en: 'index.html', enUrl: 'https://medjay.pro/' },
   { file: 'ar/info/stevensaad/index.html', url: 'https://medjay.pro/ar/info/stevensaad/', en: 'info/stevensaad/index.html', enUrl: 'https://medjay.pro/info/stevensaad/' },
   { file: 'ar/programs/index.html', url: 'https://medjay.pro/ar/programs/', en: 'programs/index.html', enUrl: 'https://medjay.pro/programs/', sales: true, prices: ['$497', '$597', 'AED 1,274', 'AED 1,642', 'AED 10,000', '$4,900', '$7,900', '$12,900', '$29', '$39'] },
@@ -176,6 +179,13 @@ const AR_ARTICLES = [
   { file: 'ar/articles/real-estate-sales-training-usa-after-license/index.html', url: 'https://medjay.pro/ar/articles/real-estate-sales-training-usa-after-license/', enUrl: 'https://medjay.pro/articles/real-estate-sales-training-usa-after-license/', id: 10 },
 ];
 
+// The article titles and descriptions Steven approved on 26 Dec 2026 use
+// the search term دورة, also in the H1 and in article cards. Only these
+// exact strings are exempt from the كورس-not-دورة rule.
+const withoutApprovedTitles = (text) => Object.values(siteSeo.arArticles)
+  .flatMap((a) => [a.title, a.excerpt])
+  .reduce((t, s) => t.split(s).join(' '), text);
+
 // What a browser shows: <template> content, comments, scripts and styles removed.
 function visible(html) {
   return html
@@ -187,8 +197,8 @@ function visible(html) {
 
 // 24 Dec 2026 usability nav, Arabic twin of the English 6-item menu.
 // الكورسات is a <button>; links in document order below. Free courses,
-// hospitality courses and articles have no Arabic hub, so they link to
-// the English pages.
+// hospitality courses have no Arabic hub, so they link to the English
+// pages. Articles: /ar/articles/ since 26 Dec 2026.
 const AR_NAV = [
   ['/ar/programs/', 'البرامج'],
   ['/courses/', 'كورسات مجانية'],
@@ -198,7 +208,7 @@ const AR_NAV = [
   ['/ar/job-seekers/', 'الباحثين عن شغل'],
   ['/ar/workshops/', 'الورش'],
   ['/ar/books/', 'الكتب'],
-  ['/articles/', 'مقالات'],
+  ['/ar/articles/', 'مقالات'],
   ['/ar/info/stevensaad/', 'عن ستيفن'],
 ];
 
@@ -262,7 +272,7 @@ for (const p of AR) {
     }
     // SEO batch 2 (Steven, Dec 2026): the search term دورة is allowed in
     // the <title> and the meta tags only. The page itself says كورس.
-    const body = text.replace(/<title>[^<]*<\/title>/, ' ').replace(/<meta [^>]*>/g, ' ');
+    const body = withoutApprovedTitles(text).replace(/<title>[^<]*<\/title>/, ' ').replace(/<meta [^>]*>/g, ' ');
     assert.ok(!body.includes('دورة'), 'forbidden rendering present: دورة');
   });
 
@@ -509,9 +519,9 @@ test('Launch: every English twin shows an العربية toggle to its Arabic tw
 });
 
 test('Launch: English pages with no Arabic twin carry no toggle', () => {
-  // /courses/ hub, /articles/ index, the English-only CV rater, /privacy/
+  // /courses/ hub, the English-only CV rater, /privacy/
   // and the closed launch page have no Arabic twin, so no toggle.
-  for (const f of ['courses/index.html', 'articles/index.html', 'job-seekers/rate-your-cv/index.html', 'privacy/index.html', 'programs/uae-launch/index.html', 'programs/usa-real-estate/index.html', 'programs/usa-real-estate-video/index.html', 'programs/usa-real-estate-enterprise/index.html', 'hospitality-courses/index.html']) {
+  for (const f of ['courses/index.html', 'job-seekers/rate-your-cv/index.html', 'privacy/index.html', 'programs/uae-launch/index.html', 'programs/usa-real-estate/index.html', 'programs/usa-real-estate-video/index.html', 'programs/usa-real-estate-enterprise/index.html', 'hospitality-courses/index.html']) {
     const html = read(f);
     assert.ok(!/<a class="lang-toggle"/.test(html), `${f}: no toggle`);
     assert.ok(!html.includes('>العربية</a>'), `${f}: no العربية button`);
@@ -560,7 +570,7 @@ for (const p of AR_ARTICLES) {
   });
 
   test(`arabic article has no forbidden rendering: ${p.file}`, () => {
-    const text = visible(read(p.file));
+    const text = withoutApprovedTitles(visible(read(p.file)));
     for (const bad of ['إطار', 'نجمة', 'إطار الفن', 'سمسار', 'سماسرة', 'سمسرة', 'دورة', 'زبون', 'إغلاق الصفقة']) {
       assert.ok(!text.includes(bad), `forbidden rendering present: ${bad}`);
     }
