@@ -13,7 +13,7 @@
 import siteSeo from '../_data/site-seo.json';
 import { ogFor } from '../_lib/og.js';
 import {
-  renderArticleContent, keepReadingFor, stripMarkdown, nextStepFor, isMissingAudienceColumn,
+  FORMER_TITLES, renderArticleContent, keepReadingFor, stripMarkdown, nextStepFor, isMissingAudienceColumn,
   formatArticleDate, isoDate,
 } from '../_lib/articles.js';
 
@@ -174,7 +174,6 @@ function renderKeepReading(items) {
 function renderArticlePage(article, comments, related = [], titles = {}) {
   const title = escapeHtml(article.title);
   const plainDescription = article.excerpt || stripMarkdown(article.content).slice(0, 160);
-  const description = escapeHtml(plainDescription);
   const canonical = `https://medjay.pro/articles/${encodeURIComponent(article.slug)}/`;
   const publishedDate = formatDate(article.created_at);
   const isoPublished = toIso(article.created_at);
@@ -185,7 +184,7 @@ function renderArticlePage(article, comments, related = [], titles = {}) {
     ? comments.map(renderCommentCard).join('\n')
     : '<p class="comments-empty">No comments yet. Be the first to share your thoughts.</p>';
 
-  const articleHtml = renderArticleContent(article.content, { title: article.title, titles });
+  const articleHtml = renderArticleContent(article.content, { title: [article.title, FORMER_TITLES[article.slug]], titles });
   const relatedHtml = renderRelated(related, article);
   const keepReading = keepReadingFor(article.slug, articleHtml + relatedHtml, titles);
 
@@ -416,7 +415,7 @@ ${relatedHtml}
 
   return pageShell({
     title: `${article.title} | MEDJAY`,
-    description,
+    description: plainDescription, // pageShell escapes it
     canonical,
     hreflangAr: ARABIC_ARTICLE_SLUGS.has(article.slug)
       ? `https://medjay.pro/ar/articles/${article.slug}/`

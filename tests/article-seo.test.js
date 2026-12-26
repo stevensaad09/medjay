@@ -1,0 +1,175 @@
+// Article SEO (26 Dec 2026): migration 0008 (English titles and
+// descriptions), old titles never shown, Arabic article pages, the
+// /ar/articles/ index and the Arabic menu.
+// Run from the repo root:
+//   node --import ./tests/json-hook.js --test 'tests/*.test.js'
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { onRequestGet as articlePage } from '../functions/articles/[slug].js';
+import { FORMER_TITLES } from '../functions/_lib/articles.js';
+import { onRequestGet as sitemap } from '../functions/sitemap.xml.js';
+import siteSeo from '../functions/_data/site-seo.json' with { type: 'json' };
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const SLUGS = Object.keys(siteSeo.arArticles);
+const KEEP_TITLE = ['how-to-become-a-real-estate-agent-in-dubai', 'what-happens-after-you-get-your-real-estate-license'];
+const MIGRATION = read('migrations/0008_article_seo.sql');
+
+function oldDb() {
+  const raw = new DatabaseSync(':memory:');
+  raw.exec(`CREATE TABLE articles (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL,
+    content TEXT NOT NULL, excerpt TEXT NOT NULL DEFAULT '', published INTEGER NOT NULL DEFAULT 1, audience TEXT NOT NULL DEFAULT 'general',
+    created_at TEXT NOT NULL DEFAULT '2026-12-01 09:00:00', updated_at TEXT NOT NULL DEFAULT '2026-12-01 09:00:00');
+    CREATE TABLE comments (id INTEGER PRIMARY KEY, article_id INTEGER, author_name TEXT, rating INTEGER, comment_text TEXT, created_at TEXT);`);
+  for (const slug of SLUGS) {
+    const title = FORMER_TITLES[slug] || `Kept ${slug}`;
+    raw.prepare('INSERT INTO articles (slug, title, content, excerpt) VALUES (?, ?, ?, ?)').run(slug, title, `**${title}**\n\nBody text.`, 'old excerpt');
+  }
+  return raw;
+}
+const rows = (raw) => raw.prepare('SELECT * FROM articles ORDER BY id').all().map((r) => ({ ...r }));
+async function page(raw, slug) {
+  const stmt = (sql, args = []) => ({
+    bind: (...a) => stmt(sql, a),
+    all: async () => ({ results: raw.prepare(sql).all(...args) }),
+    first: async () => raw.prepare(sql).get(...args) ?? null,
+  });
+  const res = await articlePage({ request: new Request(`https://medjay.pro/articles/${slug}/`), env: { DB: { prepare: (s) => stmt(s) } }, params: { slug } });
+  return res.text();
+}
+
+test('migration 0008: 13 new excerpts, 11 new titles, content and slugs untouched, safe to run twice', () => {
+  const raw = oldDb();
+  const before = rows(raw);
+  raw.exec(MIGRATION);
+  raw.exec(MIGRATION);
+  const after = rows(raw);
+  assert.equal(after.length, 13);
+  after.forEach((a, i) => {
+    assert.equal(a.slug, before[i].slug);
+    assert.equal(a.content, before[i].content);
+    assert.notEqual(a.excerpt, 'old excerpt', a.slug);
+    assert.ok(a.excerpt.length <= 160, `${a.slug}: description length`);
+    assert.equal(a.title === before[i].title, KEEP_TITLE.includes(a.slug), a.slug);
+    assert.ok(a.updated_at > before[i].updated_at);
+  });
+  assert.equal(raw.prepare("SELECT count(*) n FROM articles_backup_20261226 WHERE excerpt = 'old excerpt'").get().n, 13, 'backup keeps the old values');
+});
+
+test('migration 0008: the commented rollback restores title, excerpt and content', () => {
+  const raw = oldDb();
+  const pick = (r) => r.map(({ slug, title, excerpt, content }) => ({ slug, title, excerpt, content }));
+  const before = pick(rows(raw));
+  raw.exec(MIGRATION);
+  raw.exec("UPDATE articles SET content = 'changed'");
+  const rollback = MIGRATION.slice(MIGRATION.indexOf('--   UPDATE articles SET')).split(';')[0].replace(/^-- ?/gm, '');
+  raw.exec(rollback);
+  assert.deepEqual(pick(rows(raw)), before);
+});
+
+test('old title as first paragraph is hidden before and after the migration; new values are on the page', async () => {
+  const raw = oldDb();
+  const body = (h) => h.match(/<div class="article-body">([\s\S]*?)<\/div>/)[1].trim();
+  for (const slug of SLUGS) assert.equal(body(await page(raw, slug)), '<p>Body text.</p>', `${slug} before`);
+  raw.exec(MIGRATION);
+  for (const slug of SLUGS) assert.equal(body(await page(raw, slug)), '<p>Body text.</p>', `${slug} after`);
+  const h = await page(raw, 'the-most-dangerous-words-in-sales');
+  assert.ok(h.includes('<title>&quot;Create a Need&quot;: The Most Dangerous Words in Sales | MEDJAY</title>'));
+  assert.ok(h.includes('<meta name="description" content="Why &quot;create a need&quot; turns selling'), 'escaped once');
+  assert.ok(!h.includes('&amp;quot;'));
+});
+
+test('llms.txt, /job-seekers/first-90-days/ and /articles/ use the titles of migration 0008', () => {
+  const raw = oldDb();
+  raw.exec(MIGRATION);
+  const by = Object.fromEntries(rows(raw).map((r) => [r.slug, r]));
+  const llms = read('llms.txt');
+  for (const [, title, slug, desc] of llms.matchAll(/- \[([^\]]+)\]\(https:\/\/medjay\.pro\/articles\/([a-z0-9-]+)\/\): (.+)/g)) {
+    if (!KEEP_TITLE.includes(slug)) assert.equal(title, by[slug].title);
+    assert.equal(desc, by[slug].excerpt);
+  }
+  const plan = read('job-seekers/first-90-days/index.html');
+  for (const slug of SLUGS.filter((s) => s.startsWith('first-'))) assert.ok(plan.includes(`/">${by[slug].title}</a></h3>`), slug);
+  for (const old of Object.values(FORMER_TITLES)) {
+    for (const [f, text] of [['llms.txt', llms], ['first-90-days', plan]]) assert.ok(!text.includes(old), `${f}: ${old}`);
+  }
+});
+
+test('Arabic articles: one title in <title>, og, twitter, JSON-LD and H1; one description; not repeated in the body', () => {
+  for (const slug of SLUGS) {
+    const h = read(`ar/articles/${slug}/index.html`);
+    const { title, excerpt } = siteSeo.arArticles[slug]; // from the JSON-LD
+    assert.ok(h.includes(`<title>${title} | MEDJAY</title>`), slug);
+    assert.ok(h.includes(`<h1>${title}</h1>`), slug);
+    for (const a of ['property="og:title"', 'name="twitter:title"']) assert.ok(h.includes(`<meta ${a} content="${title} | MEDJAY">`), `${slug} ${a}`);
+    for (const a of ['name="description"', 'property="og:description"', 'name="twitter:description"']) assert.ok(h.includes(`<meta ${a} content="${excerpt}">`), `${slug} ${a}`);
+    const first = h.match(/<div class="article-body reveal">\s*(.*)/)[1];
+    assert.ok(!/^<p><strong>[^<]*<\/strong><\/p>$/.test(first), `${slug}: no bold title paragraph`);
+  }
+});
+
+test('Arabic first-week and first-month open with the advice; Dubai guide steps are h2', () => {
+  const first = (s) => read(`ar/articles/${s}/index.html`).match(/<div class="article-body reveal">\s*(.*)/)[1];
+  assert.ok(first('first-month-at-work-how-to-prove-yourself').startsWith('<p>في أول شهر، اتنقل'));
+  assert.ok(first('first-week-at-work-how-to-settle-in').startsWith('<p>في أول أسبوع، شغلتك'));
+  const h2 = [...read('ar/articles/how-to-become-a-real-estate-agent-in-dubai/index.html').matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
+  assert.equal(h2.length, 8);
+  assert.equal(h2.filter((t) => /^الخطوة [1-5]:/.test(t)).length, 5);
+});
+
+test('Arabic articles: 2 to 3 related links to other existing articles, before the comments', () => {
+  for (const slug of SLUGS) {
+    const h = read(`ar/articles/${slug}/index.html`);
+    const at = h.indexOf('<section id="related"');
+    assert.ok(at > h.indexOf('id="article-body"') && at < h.indexOf('<section id="comments"'), slug);
+    const block = h.slice(at, h.indexOf('</section>', at));
+    assert.ok(block.includes('مقالات ذات صلة'));
+    const links = [...block.matchAll(/class="article-card" href="\/ar\/articles\/([^"]+)\/"[\s\S]*?<h3>([^<]+)<\/h3>/g)];
+    assert.ok(links.length >= 2 && links.length <= 3, slug);
+    assert.equal(new Set(links.map((l) => l[1])).size, links.length);
+    for (const [, target, title] of links) {
+      assert.notEqual(target, slug);
+      assert.equal(title, siteSeo.arArticles[target].title);
+    }
+  }
+});
+
+test('/ar/articles/: 13 articles in 3 groups with current titles, descriptions and dates', () => {
+  const h = read('ar/articles/index.html');
+  const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
+  const cards = [...main.matchAll(/<a class="article-card" href="\/ar\/articles\/([^"]+)\/">\s*<span class="article-date"><time datetime="([^"]+)">[^<]+<\/time><\/span>\s*<h3>([^<]+)<\/h3>\s*<p>([^<]+)<\/p>/g)];
+  assert.deepEqual(cards.map((c) => c[1]).sort(), [...SLUGS].sort());
+  const dirs = readdirSync(new URL('../ar/articles/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory());
+  assert.equal(cards.length, dirs.length, 'every Arabic article folder is listed');
+  for (const [, slug, date, title, desc] of cards) {
+    assert.deepEqual({ title, excerpt: desc, date }, siteSeo.arArticles[slug], slug);
+  }
+  assert.deepEqual([...main.matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ['البحث عن شغل والاحتفاظ بيه', 'البيع العقاري', 'سيكولوجية البيع']);
+});
+
+test('/ar/articles/: hreflang pair in both heads and in the sitemap', async () => {
+  const xml = await (await sitemap({ env: {} })).text();
+  for (const [file, loc] of [['articles/index.html', '/articles/'], ['ar/articles/index.html', '/ar/articles/']]) {
+    const block = xml.split('<url>').find((u) => u.includes(`<loc>https://medjay.pro${loc}</loc>`));
+    for (const [lang, href] of [['en', '/articles/'], ['ar', '/ar/articles/'], ['x-default', '/articles/']]) {
+      assert.ok(read(file).includes(`<link rel="alternate" hreflang="${lang}" href="https://medjay.pro${href}">`), `${file} ${lang}`);
+      assert.ok(block.includes(`hreflang="${lang}" href="https://medjay.pro${href}"`), `sitemap ${loc} ${lang}`);
+    }
+  }
+});
+
+test('Arabic menu: مقالات points to /ar/articles/ on every Arabic page', () => {
+  let n = 0;
+  const walk = (dir) => {
+    for (const d of readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true })) if (d.isDirectory()) walk(`${dir}${d.name}/`);
+    if (!existsSync(new URL(`../${dir}index.html`, import.meta.url))) return;
+    const h = read(`${dir}index.html`);
+    assert.ok(h.includes('<li><a href="/ar/articles/">مقالات</a></li>'), dir);
+    assert.ok(!h.includes('<a href="/articles/">مقالات'), dir);
+    n++;
+  };
+  walk('ar/');
+  assert.equal(n, 134);
+});

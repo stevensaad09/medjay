@@ -156,8 +156,25 @@ function comparable(str) {
     .toLowerCase();
 }
 
-// title: the article's title; a first paragraph that only repeats it is
-// left out because the page's H1 already shows it.
+// Titles before migrations/0008_article_seo.sql. The stored content of
+// most articles still opens with the old title as its first paragraph.
+export const FORMER_TITLES = {
+  'how-to-write-a-cv-that-gets-interviews-uae': 'How to Write a CV That Gets Interviews in the UAE',
+  'job-application-emails-that-get-replies': 'Job Application Emails That Get Replies (With Templates)',
+  'fix-your-linkedin-profile-before-you-apply': 'Fix Your LinkedIn Profile Before You Apply',
+  'real-estate-sales-training-usa-after-license': 'Real Estate Sales Training in the USA: What to Learn After You Get Licensed',
+  'sales-training-real-estate-brokers-uae-buyers-guide': 'Sales Training for Real Estate Brokers in the UAE: A Buyer\'s Guide',
+  'real-estate-sales-training-dubai-after-rera': 'Real Estate Sales Training in Dubai: What New Brokers Need After the RERA Exam',
+  'first-month-at-work-how-to-prove-yourself': 'Your First Month at Work: How to Prove Yourself Without Burning Out',
+  'first-week-at-work-how-to-settle-in': 'Your First Week at Work: How to Settle In and Earn Trust',
+  'first-day-at-work-what-to-do': 'Your First Day at Work: What to Do (and What Not to Do)',
+  'the-most-dangerous-words-in-sales': 'The Most Dangerous Words in Sales',
+  'batman-or-superman': 'Batman or Superman?',
+};
+
+// title: the article's title, or a list of its current and former titles.
+// A first paragraph that only repeats one is left out because the page's
+// H1 already shows it.
 // titles: { slug: title } of published articles, for link labels.
 export function renderArticleContent(raw, { title = '', titles = {} } = {}) {
   const blocks = String(raw || '')
@@ -166,7 +183,8 @@ export function renderArticleContent(raw, { title = '', titles = {} } = {}) {
     .split(/\n\s*\n+/)
     .map((b) => b.trim())
     .filter(Boolean);
-  if (title && blocks.length && comparable(blocks[0]) === comparable(title)) blocks.shift();
+  const known = [].concat(title).filter(Boolean).map(comparable);
+  if (blocks.length && known.includes(comparable(blocks[0]))) blocks.shift();
 
   const inline = (text) => renderInline(escapeHtml(text), titles);
   return blocks

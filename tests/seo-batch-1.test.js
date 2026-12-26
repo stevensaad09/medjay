@@ -51,9 +51,9 @@ function db({ audienceColumn = true } = {}) {
     ${audienceColumn ? ", audience TEXT NOT NULL DEFAULT 'general'" : ''});
     CREATE TABLE comments (id INTEGER PRIMARY KEY AUTOINCREMENT, article_id INTEGER, author_name TEXT, rating INTEGER, comment_text TEXT, created_at TEXT);`);
   const rows = [
-    ['how-to-write-a-cv-that-gets-interviews-uae', 'How to Write a CV That Gets Interviews in the UAE', 'Start with [the free course](/job-seekers/first-job/).\n\nSee https://example.com/guide. And [bad](javascript:alert(1)).', 'CV excerpt', 'job-seekers', '2026-12-03 09:00:00'],
-    ['job-application-emails-that-get-replies', 'Job Application Emails That Get Replies', 'x', 'Email excerpt', 'job-seekers', '2026-12-02 09:00:00'],
-    ['fix-your-linkedin-profile-before-you-apply', 'Fix Your LinkedIn Profile Before You Apply', 'x', 'LinkedIn excerpt', 'job-seekers', '2026-12-01 09:00:00'],
+    ['how-to-write-a-cv-that-gets-interviews-uae', 'UAE CV Format: Write a CV That Gets Interviews', 'Start with [the free course](/job-seekers/first-job/).\n\nSee https://example.com/guide. And [bad](javascript:alert(1)).', 'CV excerpt', 'job-seekers', '2026-12-03 09:00:00'],
+    ['job-application-emails-that-get-replies', 'Job Application Email: 2 Templates That Get Replies', 'x', 'Email excerpt', 'job-seekers', '2026-12-02 09:00:00'],
+    ['fix-your-linkedin-profile-before-you-apply', 'LinkedIn Profile Tips for UAE Job Seekers: 5 Fixes', 'x', 'LinkedIn excerpt', 'job-seekers', '2026-12-01 09:00:00'],
     ['first-pitch', 'Your First Pitch', 'x', 'Founder <excerpt>', 'founders', '2026-11-20 09:00:00'],
     ['real-estate-sales-training-dubai-after-rera', 'Real Estate Sales Training in Dubai', 'x', 'RERA excerpt', 'general', '2026-11-10 09:00:00'],
   ];
@@ -114,7 +114,7 @@ test('/job-seekers/: only job-seeker articles; /ar/job-seekers/ links the Arabic
   html = await (await arJobSeekers(ctx('https://medjay.pro/ar/job-seekers/', { DB: db(), ASSETS }))).text();
   grid = html.match(/id="articles-grid"[^>]*data-ssr="1">([\s\S]*?)<\/div>/)[1];
   assert.ok(grid.includes('href="/ar/articles/how-to-write-a-cv-that-gets-interviews-uae/"'));
-  assert.ok(grid.includes('إزاي تكتب سيرة ذاتية'), 'Arabic title from the static twin');
+  assert.ok(grid.includes('صيغة السيرة الذاتية في الإمارات: CV يجيب مقابلات'), 'Arabic title from the static twin');
   assert.ok(grid.includes('اقرا المقال ←'));
 });
 
@@ -217,7 +217,7 @@ test('paid programs: Course offers are the prices shown on the page', () => {
 });
 
 test('Arabic article pages: Article with author Person, image, dates and mainEntityOfPage', () => {
-  for (const f of PAGES.filter((x) => x.startsWith('ar/articles/'))) {
+  for (const f of PAGES.filter((x) => x.startsWith('ar/articles/') && x !== 'ar/articles/index.html')) {
     const html = read(f);
     assert.equal(nodes(html, 'BlogPosting').length, 0);
     const a = nodes(html, 'Article')[0];
