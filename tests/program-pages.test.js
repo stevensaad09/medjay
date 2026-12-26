@@ -134,7 +134,7 @@ test('sitemap gives every static URL a lastmod date', async () => {
   // + 10 First Customer days) in functions/sitemap.xml.js. Update the
   // count when a page is added to the sitemap; the per-URL lastmod
   // check below is the real guard.
-  assert.equal(urls.length, 297, '296 before /ar/articles/ (26 Dec 2026); 274 before SEO batch 2, + 22 Advanced course pages (11 courses x EN + AR, 26 Dec 2026); 238 before Hospitality Courses, -1 old /hospitality/ + 37 hospitality course pages (hub + 6 courses + 30 days, 23 Dec 2026)');
+  assert.equal(urls.length, 298, '297 before /ar/articles/how-to-get-your-first-customer/ (26 Dec 2026); 296 before /ar/articles/ (26 Dec 2026); 274 before SEO batch 2, + 22 Advanced course pages (11 courses x EN + AR, 26 Dec 2026); 238 before Hospitality Courses, -1 old /hospitality/ + 37 hospitality course pages (hub + 6 courses + 30 days, 23 Dec 2026)');
   for (const u of urls) {
     const loc = u.match(/<loc>([^<]+)<\/loc>/)[1];
     assert.match(u, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, `${loc}: no lastmod`);

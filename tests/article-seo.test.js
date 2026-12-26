@@ -9,11 +9,15 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequestGet as articlePage } from '../functions/articles/[slug].js';
 import { FORMER_TITLES } from '../functions/_lib/articles.js';
+import { onRequestGet as arFounders } from '../functions/ar/founders/index.js';
 import { onRequestGet as sitemap } from '../functions/sitemap.xml.js';
 import siteSeo from '../functions/_data/site-seo.json' with { type: 'json' };
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SLUGS = Object.keys(siteSeo.arArticles);
+// Published after migration 0008; its English twin is added from the dashboard.
+const FIRST_CUSTOMER = 'how-to-get-your-first-customer';
+const MIGRATED = SLUGS.filter((s) => s !== FIRST_CUSTOMER);
 const KEEP_TITLE = ['how-to-become-a-real-estate-agent-in-dubai', 'what-happens-after-you-get-your-real-estate-license'];
 const MIGRATION = read('migrations/0008_article_seo.sql');
 
@@ -23,7 +27,7 @@ function oldDb() {
     content TEXT NOT NULL, excerpt TEXT NOT NULL DEFAULT '', published INTEGER NOT NULL DEFAULT 1, audience TEXT NOT NULL DEFAULT 'general',
     created_at TEXT NOT NULL DEFAULT '2026-12-01 09:00:00', updated_at TEXT NOT NULL DEFAULT '2026-12-01 09:00:00');
     CREATE TABLE comments (id INTEGER PRIMARY KEY, article_id INTEGER, author_name TEXT, rating INTEGER, comment_text TEXT, created_at TEXT);`);
-  for (const slug of SLUGS) {
+  for (const slug of MIGRATED) {
     const title = FORMER_TITLES[slug] || `Kept ${slug}`;
     raw.prepare('INSERT INTO articles (slug, title, content, excerpt) VALUES (?, ?, ?, ?)').run(slug, title, `**${title}**\n\nBody text.`, 'old excerpt');
   }
@@ -72,9 +76,9 @@ test('migration 0008: the commented rollback restores title, excerpt and content
 test('old title as first paragraph is hidden before and after the migration; new values are on the page', async () => {
   const raw = oldDb();
   const body = (h) => h.match(/<div class="article-body">([\s\S]*?)<\/div>/)[1].trim();
-  for (const slug of SLUGS) assert.equal(body(await page(raw, slug)), '<p>Body text.</p>', `${slug} before`);
+  for (const slug of MIGRATED) assert.equal(body(await page(raw, slug)), '<p>Body text.</p>', `${slug} before`);
   raw.exec(MIGRATION);
-  for (const slug of SLUGS) assert.equal(body(await page(raw, slug)), '<p>Body text.</p>', `${slug} after`);
+  for (const slug of MIGRATED) assert.equal(body(await page(raw, slug)), '<p>Body text.</p>', `${slug} after`);
   const h = await page(raw, 'the-most-dangerous-words-in-sales');
   assert.ok(h.includes('<title>&quot;Create a Need&quot;: The Most Dangerous Words in Sales | MEDJAY</title>'));
   assert.ok(h.includes('<meta name="description" content="Why &quot;create a need&quot; turns selling'), 'escaped once');
@@ -103,7 +107,9 @@ test('Arabic articles: one title in <title>, og, twitter, JSON-LD and H1; one de
     const { title, excerpt } = siteSeo.arArticles[slug]; // from the JSON-LD
     assert.ok(h.includes(`<title>${title} | MEDJAY</title>`), slug);
     assert.ok(h.includes(`<h1>${title}</h1>`), slug);
-    for (const a of ['property="og:title"', 'name="twitter:title"']) assert.ok(h.includes(`<meta ${a} content="${title} | MEDJAY">`), `${slug} ${a}`);
+    // Steven asked for social titles without the brand on this one.
+    const social = slug === FIRST_CUSTOMER ? title : `${title} | MEDJAY`;
+    for (const a of ['property="og:title"', 'name="twitter:title"']) assert.ok(h.includes(`<meta ${a} content="${social}">`), `${slug} ${a}`);
     for (const a of ['name="description"', 'property="og:description"', 'name="twitter:description"']) assert.ok(h.includes(`<meta ${a} content="${excerpt}">`), `${slug} ${a}`);
     const first = h.match(/<div class="article-body reveal">\s*(.*)/)[1];
     assert.ok(!/^<p><strong>[^<]*<\/strong><\/p>$/.test(first), `${slug}: no bold title paragraph`);
@@ -120,7 +126,8 @@ test('Arabic first-week and first-month open with the advice; Dubai guide steps 
 });
 
 test('Arabic articles: 2 to 3 related links to other existing articles, before the comments', () => {
-  for (const slug of SLUGS) {
+  // The first-customer article links the course and the founders page too (own test below).
+  for (const slug of MIGRATED) {
     const h = read(`ar/articles/${slug}/index.html`);
     const at = h.indexOf('<section id="related"');
     assert.ok(at > h.indexOf('id="article-body"') && at < h.indexOf('<section id="comments"'), slug);
@@ -136,7 +143,7 @@ test('Arabic articles: 2 to 3 related links to other existing articles, before t
   }
 });
 
-test('/ar/articles/: 13 articles in 3 groups with current titles, descriptions and dates', () => {
+test('/ar/articles/: 14 articles in 4 groups with current titles, descriptions and dates', () => {
   const h = read('ar/articles/index.html');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   const cards = [...main.matchAll(/<a class="article-card" href="\/ar\/articles\/([^"]+)\/">\s*<span class="article-date"><time datetime="([^"]+)">[^<]+<\/time><\/span>\s*<h3>([^<]+)<\/h3>\s*<p>([^<]+)<\/p>/g)];
@@ -146,7 +153,7 @@ test('/ar/articles/: 13 articles in 3 groups with current titles, descriptions a
   for (const [, slug, date, title, desc] of cards) {
     assert.deepEqual({ title, excerpt: desc, date }, siteSeo.arArticles[slug], slug);
   }
-  assert.deepEqual([...main.matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ['البحث عن شغل والاحتفاظ بيه', 'البيع العقاري', 'سيكولوجية البيع']);
+  assert.deepEqual([...main.matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ['البحث عن شغل والاحتفاظ بيه', 'البيع العقاري', 'سيكولوجية البيع', 'للمؤسسين']);
 });
 
 test('/ar/articles/: hreflang pair in both heads and in the sitemap', async () => {
@@ -171,5 +178,34 @@ test('Arabic menu: مقالات points to /ar/articles/ on every Arabic page', (
     n++;
   };
   walk('ar/');
-  assert.equal(n, 134);
+  assert.equal(n, 135);
+});
+
+// ---- /ar/articles/how-to-get-your-first-customer/ (26 Dec 2026) ----
+test('first-customer article: exists, title, hreflang pair, linked from /ar/articles/ and /ar/founders/', async () => {
+  const file = `ar/articles/${FIRST_CUSTOMER}/index.html`;
+  assert.ok(existsSync(new URL(`../${file}`, import.meta.url)));
+  const h = read(file);
+  assert.ok(h.includes('<title>إزاي تجيب أول عميل لمشروعك: خطة للمؤسسين | MEDJAY</title>'));
+  const xml = await (await sitemap({ env: {} })).text();
+  const block = xml.split('<url>').find((u) => u.includes(`<loc>https://medjay.pro/ar/articles/${FIRST_CUSTOMER}/</loc>`));
+  for (const [lang, href] of [['en', `/articles/${FIRST_CUSTOMER}/`], ['ar', `/ar/articles/${FIRST_CUSTOMER}/`], ['x-default', `/articles/${FIRST_CUSTOMER}/`]]) {
+    assert.ok(h.includes(`<link rel="alternate" hreflang="${lang}" href="https://medjay.pro${href}">`), lang);
+    assert.ok(block.includes(`hreflang="${lang}" href="https://medjay.pro${href}"`), `sitemap ${lang}`);
+  }
+  assert.ok(read('functions/articles/[slug].js').includes(`'${FIRST_CUSTOMER}'`), 'English renderer knows the Arabic twin');
+  for (const f of ['ar/articles/index.html', 'ar/founders/index.html']) {
+    assert.ok(read(f).includes(`<a class="article-card" href="/ar/articles/${FIRST_CUSTOMER}/">`), f);
+  }
+  const related = h.slice(h.indexOf('<section id="related"'), h.indexOf('<section id="comments"'));
+  assert.deepEqual([...related.matchAll(/class="article-card" href="([^"]+)"/g)].map((m) => m[1]),
+    ['/ar/founders/first-customer/', '/ar/founders/', '/ar/articles/the-most-dangerous-words-in-sales/']);
+});
+
+test('/ar/founders/: the static article card stays when D1 has no founder articles', async () => {
+  const none = { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }) }) };
+  const ASSETS = { fetch: async () => new Response(read('ar/founders/index.html')) };
+  const html = await (await arFounders({ request: new Request('https://medjay.pro/ar/founders/'), env: { DB: none, ASSETS } })).text();
+  assert.ok(html.includes('<div id="founder-articles">'), 'section visible');
+  assert.ok(html.includes(`<a class="article-card" href="/ar/articles/${FIRST_CUSTOMER}/">`));
 });

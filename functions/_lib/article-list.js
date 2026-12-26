@@ -97,7 +97,9 @@ export async function serveWithArticleList(context, { audience = null, lang = 'e
 
   let out;
   if (!articles.length && hideWhenEmpty) {
-    out = injectGrid(html, gridId, '');
+    // A page may carry static cards (/ar/founders/ does): keep them.
+    const hasStaticCards = new RegExp(`id="${gridId}"[^>]*>\\s*<a class="article-card"`).test(html);
+    out = hasStaticCards ? html : injectGrid(html, gridId, '');
   } else if (!articles.length) {
     const empty = lang === 'ar' ? 'الأدلة جاية في الطريق. ارجع تاني قريب.' : 'No articles published yet. Check back soon.';
     out = injectGrid(html, gridId, `<p class="articles-empty">${empty}</p>`);

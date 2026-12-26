@@ -37,6 +37,7 @@ const ARABIC_ARTICLE_SLUGS = new Set([
   'real-estate-sales-training-dubai-after-rera',
   'sales-training-real-estate-brokers-uae-buyers-guide',
   'real-estate-sales-training-usa-after-license',
+  'how-to-get-your-first-customer',
 ]);
 
 export async function onRequestGet(context) {
