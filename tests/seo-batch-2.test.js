@@ -142,8 +142,10 @@ test('advanced courses: 22 detail pages with copy, buy links, Level 1 link and s
       assert.ok(main.includes('$29') && main.includes('$39'), `${p}: prices`);
       assert.ok(main.includes(`href="${l}/courses/${slug}/"`), `${p}: free Level 1 link`);
       assert.ok(main.includes('class="faq-list'), `${p}: FAQ`);
-      // No day titles exist yet, so there must be no invented outline.
-      assert.ok(!/Day \d+:|اليوم \d+:/.test(main), `${p}: no day outline`);
+      // Day titles live only in #outline, where advanced-outlines.test.js
+      // checks them word for word; nowhere else may carry an invented one.
+      const rest = main.replace(/<section id="outline">[\s\S]*?<\/section>/, '');
+      assert.ok(!/Day \d+:|اليوم \d+:/.test(rest), `${p}: no day titles outside #outline`);
       // Same checkout links as the hub card, and the hub keeps its anchor.
       const buys = [...new Set([...main.matchAll(/href="(https:\/\/[^"]*(?:payhip|gumroad)\.com[^"]*)"/g)].map((m) => m[1]))];
       assert.equal(buys.length, 2, `${p}: one PDF and one video checkout`);
