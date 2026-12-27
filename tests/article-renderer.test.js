@@ -74,13 +74,15 @@ const ALL = [
 ];
 const OBJECTIONS = 'real-estate-objection-handling';
 const CONTRACTORS = 'how-to-sell-to-contractors';
+const RAK = 'real-estate-training-ras-al-khaimah';
+const BUYERS_GUIDE = 'sales-training-real-estate-brokers-uae-buyers-guide';
 const US_LICENSE = ['what-happens-after-you-get-your-real-estate-license', 'real-estate-sales-training-usa-after-license'];
-const TITLES = Object.fromEntries([...ALL, OBJECTIONS, CONTRACTORS].map((s) => [s, `Title of ${s}`]));
+const TITLES = Object.fromEntries([...ALL, OBJECTIONS, CONTRACTORS, RAK].map((s) => [s, `Title of ${s}`]));
 
 test('Keep reading: every mapped article has labelled links to pages that exist', () => {
-  for (const slug of [...ALL, OBJECTIONS, CONTRACTORS]) {
+  for (const slug of [...ALL, OBJECTIONS, CONTRACTORS, RAK]) {
     const items = keepReadingFor(slug, '', TITLES);
-    assert.equal(items.length, { 'first-day-at-work-what-to-do': 3, [US_LICENSE[0]]: 3, [US_LICENSE[1]]: 3, 'the-most-dangerous-words-in-sales': 1, [OBJECTIONS]: 1, [CONTRACTORS]: 3 }[slug] || 2, slug);
+    assert.equal(items.length, { 'first-day-at-work-what-to-do': 3, [US_LICENSE[0]]: 3, [US_LICENSE[1]]: 3, 'the-most-dangerous-words-in-sales': 1, [OBJECTIONS]: 1, [CONTRACTORS]: 3, [RAK]: 3, [BUYERS_GUIDE]: 3 }[slug] || 2, slug);
     for (const { href, label } of items) {
       assert.ok(label && href.endsWith('/'), href);
       const m = href.match(/^\/articles\/(.+)\/$/);
@@ -108,6 +110,18 @@ test('Keep reading: contractors and objection handling articles link each other,
   ]);
   assert.deepEqual(keepReadingFor(OBJECTIONS, '', TITLES).map((i) => i.href), [`/articles/${CONTRACTORS}/`]);
   assert.deepEqual(keepReadingFor(OBJECTIONS, '', {}), [], 'hidden while unpublished');
+});
+
+test('Keep reading: Ras Al Khaimah article has its 3 links; the buyers guide links back, only once published', () => {
+  assert.deepEqual(keepReadingFor(RAK, '', TITLES), [
+    { href: '/programs/rak-real-estate-enterprise/', label: 'Real Estate Brokerage Training Program (Ras Al Khaimah)' },
+    { href: `/articles/${BUYERS_GUIDE}/`, label: TITLES[BUYERS_GUIDE] },
+    { href: '/articles/real-estate-sales-training-dubai-after-rera/', label: TITLES['real-estate-sales-training-dubai-after-rera'] },
+  ]);
+  const { [RAK]: _, ...unpublished } = TITLES;
+  const has = (titles) => keepReadingFor(BUYERS_GUIDE, '', titles).some((i) => i.href === `/articles/${RAK}/`);
+  assert.ok(has(TITLES));
+  assert.ok(!has(unpublished), 'hidden while unpublished');
 });
 
 test('Keep reading: skips links already shown and unpublished articles', () => {

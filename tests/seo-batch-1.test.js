@@ -341,6 +341,13 @@ test('nextStepFor: general articles about contractors lead to the Selling to Con
   assert.equal(nextStepFor({ audience: 'founders', slug: 'how-to-sell-to-contractors' }).href, '/founders/first-customer/', 'audience still comes first');
 });
 
+test('nextStepFor: general articles about Ras Al Khaimah lead to the RAK Edition, before the real estate rule', () => {
+  assert.deepEqual(nextStepFor({ audience: 'general', slug: 'real-estate-training-ras-al-khaimah' }),
+    { href: '/programs/rak-real-estate-enterprise/', en: 'Enterprise Brokerage Program: RAK Edition', kind: 'Program' });
+  assert.equal(nextStepFor({ slug: 'living-in-ras-al-khaimah' }).href, '/programs/rak-real-estate-enterprise/', 'no audience means general');
+  assert.equal(nextStepFor({ audience: 'founders', slug: 'real-estate-training-ras-al-khaimah' }).href, '/founders/first-customer/', 'audience still comes first');
+});
+
 test('dashboard editor documents and inserts [anchor](url) links', () => {
   const h = read('dashboard/index.html');
   assert.ok(h.includes('[anchor text](https://example.com)'));
