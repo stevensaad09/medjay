@@ -177,8 +177,9 @@ const AR_ARTICLES = [
   { file: 'ar/articles/real-estate-sales-training-dubai-after-rera/index.html', url: 'https://medjay.pro/ar/articles/real-estate-sales-training-dubai-after-rera/', enUrl: 'https://medjay.pro/articles/real-estate-sales-training-dubai-after-rera/', id: 8 },
   { file: 'ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/index.html', url: 'https://medjay.pro/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/', enUrl: 'https://medjay.pro/articles/sales-training-real-estate-brokers-uae-buyers-guide/', id: 9 },
   { file: 'ar/articles/real-estate-sales-training-usa-after-license/index.html', url: 'https://medjay.pro/ar/articles/real-estate-sales-training-usa-after-license/', enUrl: 'https://medjay.pro/articles/real-estate-sales-training-usa-after-license/', id: 10 },
-  // No id: the English twin gets its D1 id when it is published, so the page looks it up by slug.
+  // No id: the English twins get their D1 id when they are published, so these pages look it up by slug.
   { file: 'ar/articles/how-to-get-your-first-customer/index.html', url: 'https://medjay.pro/ar/articles/how-to-get-your-first-customer/', enUrl: 'https://medjay.pro/articles/how-to-get-your-first-customer/' },
+  { file: 'ar/articles/founder-led-sales-sell-before-you-hire/index.html', url: 'https://medjay.pro/ar/articles/founder-led-sales-sell-before-you-hire/', enUrl: 'https://medjay.pro/articles/founder-led-sales-sell-before-you-hire/' },
 ];
 
 // The article titles and descriptions Steven approved on 26 Dec 2026 use

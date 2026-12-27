@@ -36,6 +36,7 @@ const ARABIC_ARTICLE_SLUGS = new Set([
   'sales-training-real-estate-brokers-uae-buyers-guide',
   'real-estate-sales-training-usa-after-license',
   'how-to-get-your-first-customer',
+  'founder-led-sales-sell-before-you-hire',
 ]);
 
 const STATIC_PAGES = [
@@ -161,6 +162,7 @@ const STATIC_PAGES = [
   { path: '/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
   { path: '/ar/articles/real-estate-sales-training-usa-after-license/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-01' },
   { path: '/ar/articles/how-to-get-your-first-customer/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-26' },
+  { path: '/ar/articles/founder-led-sales-sell-before-you-hire/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-26' },
   { path: '/privacy/', changefreq: 'yearly', priority: '0.3', lastmod: '2026-12-01' },
 ];
 
@@ -243,6 +245,8 @@ const HREFLANG = {
   '/ar/articles/real-estate-sales-training-usa-after-license/': { en: '/articles/real-estate-sales-training-usa-after-license/', ar: '/ar/articles/real-estate-sales-training-usa-after-license/' },
   '/articles/how-to-get-your-first-customer/': { en: '/articles/how-to-get-your-first-customer/', ar: '/ar/articles/how-to-get-your-first-customer/' },
   '/ar/articles/how-to-get-your-first-customer/': { en: '/articles/how-to-get-your-first-customer/', ar: '/ar/articles/how-to-get-your-first-customer/' },
+  '/articles/founder-led-sales-sell-before-you-hire/': { en: '/articles/founder-led-sales-sell-before-you-hire/', ar: '/ar/articles/founder-led-sales-sell-before-you-hire/' },
+  '/ar/articles/founder-led-sales-sell-before-you-hire/': { en: '/articles/founder-led-sales-sell-before-you-hire/', ar: '/ar/articles/founder-led-sales-sell-before-you-hire/' },
   '/ar/programs/rak-real-estate-enterprise/': { en: '/programs/rak-real-estate-enterprise/', ar: '/ar/programs/rak-real-estate-enterprise/' },
 };
 

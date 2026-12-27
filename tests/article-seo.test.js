@@ -15,9 +15,11 @@ import siteSeo from '../functions/_data/site-seo.json' with { type: 'json' };
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SLUGS = Object.keys(siteSeo.arArticles);
-// Published after migration 0008; its English twin is added from the dashboard.
+// Published after migration 0008; their English twins are added from the dashboard.
 const FIRST_CUSTOMER = 'how-to-get-your-first-customer';
-const MIGRATED = SLUGS.filter((s) => s !== FIRST_CUSTOMER);
+const FOUNDER_LED = 'founder-led-sales-sell-before-you-hire';
+const FOUNDER_ARTICLES = [FIRST_CUSTOMER, FOUNDER_LED];
+const MIGRATED = SLUGS.filter((s) => !FOUNDER_ARTICLES.includes(s));
 const KEEP_TITLE = ['how-to-become-a-real-estate-agent-in-dubai', 'what-happens-after-you-get-your-real-estate-license'];
 const MIGRATION = read('migrations/0008_article_seo.sql');
 
@@ -107,8 +109,8 @@ test('Arabic articles: one title in <title>, og, twitter, JSON-LD and H1; one de
     const { title, excerpt } = siteSeo.arArticles[slug]; // from the JSON-LD
     assert.ok(h.includes(`<title>${title} | MEDJAY</title>`), slug);
     assert.ok(h.includes(`<h1>${title}</h1>`), slug);
-    // Steven asked for social titles without the brand on this one.
-    const social = slug === FIRST_CUSTOMER ? title : `${title} | MEDJAY`;
+    // Steven asked for social titles without the brand on the founder articles.
+    const social = FOUNDER_ARTICLES.includes(slug) ? title : `${title} | MEDJAY`;
     for (const a of ['property="og:title"', 'name="twitter:title"']) assert.ok(h.includes(`<meta ${a} content="${social}">`), `${slug} ${a}`);
     for (const a of ['name="description"', 'property="og:description"', 'name="twitter:description"']) assert.ok(h.includes(`<meta ${a} content="${excerpt}">`), `${slug} ${a}`);
     const first = h.match(/<div class="article-body reveal">\s*(.*)/)[1];
@@ -126,7 +128,7 @@ test('Arabic first-week and first-month open with the advice; Dubai guide steps 
 });
 
 test('Arabic articles: 2 to 3 related links to other existing articles, before the comments', () => {
-  // The first-customer article links the course and the founders page too (own test below).
+  // The founder articles link courses and other pages too (own tests below).
   for (const slug of MIGRATED) {
     const h = read(`ar/articles/${slug}/index.html`);
     const at = h.indexOf('<section id="related"');
@@ -143,7 +145,7 @@ test('Arabic articles: 2 to 3 related links to other existing articles, before t
   }
 });
 
-test('/ar/articles/: 14 articles in 4 groups with current titles, descriptions and dates', () => {
+test('/ar/articles/: 15 articles in 4 groups with current titles, descriptions and dates', () => {
   const h = read('ar/articles/index.html');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   const cards = [...main.matchAll(/<a class="article-card" href="\/ar\/articles\/([^"]+)\/">\s*<span class="article-date"><time datetime="([^"]+)">[^<]+<\/time><\/span>\s*<h3>([^<]+)<\/h3>\s*<p>([^<]+)<\/p>/g)];
@@ -178,7 +180,7 @@ test('Arabic menu: مقالات points to /ar/articles/ on every Arabic page', (
     n++;
   };
   walk('ar/');
-  assert.equal(n, 135);
+  assert.equal(n, 136);
 });
 
 // ---- /ar/articles/how-to-get-your-first-customer/ (26 Dec 2026) ----
@@ -199,13 +201,49 @@ test('first-customer article: exists, title, hreflang pair, linked from /ar/arti
   }
   const related = h.slice(h.indexOf('<section id="related"'), h.indexOf('<section id="comments"'));
   assert.deepEqual([...related.matchAll(/class="article-card" href="([^"]+)"/g)].map((m) => m[1]),
-    ['/ar/founders/first-customer/', '/ar/founders/', '/ar/articles/the-most-dangerous-words-in-sales/']);
+    [`/ar/articles/${FOUNDER_LED}/`, '/ar/founders/first-customer/', '/ar/founders/', '/ar/articles/the-most-dangerous-words-in-sales/']);
 });
 
-test('/ar/founders/: the static article card stays when D1 has no founder articles', async () => {
+test('/ar/founders/: the static article cards stay when D1 has no founder articles', async () => {
   const none = { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }) }) };
   const ASSETS = { fetch: async () => new Response(read('ar/founders/index.html')) };
   const html = await (await arFounders({ request: new Request('https://medjay.pro/ar/founders/'), env: { DB: none, ASSETS } })).text();
   assert.ok(html.includes('<div id="founder-articles">'), 'section visible');
-  assert.ok(html.includes(`<a class="article-card" href="/ar/articles/${FIRST_CUSTOMER}/">`));
+  for (const slug of FOUNDER_ARTICLES) assert.ok(html.includes(`<a class="article-card" href="/ar/articles/${slug}/">`), slug);
+});
+
+// ---- /ar/articles/founder-led-sales-sell-before-you-hire/ (26 Dec 2026) ----
+test('founder-led-sales article: exists, title, hreflang pair, first card on /ar/articles/ (founders group) and /ar/founders/', async () => {
+  const file = `ar/articles/${FOUNDER_LED}/index.html`;
+  assert.ok(existsSync(new URL(`../${file}`, import.meta.url)));
+  const h = read(file);
+  assert.ok(h.includes('<title>البيع بقيادة المؤسس: ليه تبيع بنفسك قبل ما توظف | MEDJAY</title>'));
+  const xml = await (await sitemap({ env: {} })).text();
+  const block = xml.split('<url>').find((u) => u.includes(`<loc>https://medjay.pro/ar/articles/${FOUNDER_LED}/</loc>`));
+  for (const [lang, href] of [['en', `/articles/${FOUNDER_LED}/`], ['ar', `/ar/articles/${FOUNDER_LED}/`], ['x-default', `/articles/${FOUNDER_LED}/`]]) {
+    assert.ok(h.includes(`<link rel="alternate" hreflang="${lang}" href="https://medjay.pro${href}">`), lang);
+    assert.ok(block.includes(`hreflang="${lang}" href="https://medjay.pro${href}"`), `sitemap ${lang}`);
+  }
+  assert.ok(read('functions/articles/[slug].js').includes(`'${FOUNDER_LED}'`), 'English renderer knows the Arabic twin');
+  for (const [f, start] of [['ar/articles/index.html', '<section id="founders"'], ['ar/founders/index.html', 'id="founder-articles-grid"']]) {
+    const page = read(f);
+    const cards = [...page.slice(page.indexOf(start)).matchAll(/class="article-card" href="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(cards.slice(0, 2), [`/ar/articles/${FOUNDER_LED}/`, `/ar/articles/${FIRST_CUSTOMER}/`], f);
+  }
+  const related = h.slice(h.indexOf('<section id="related"'), h.indexOf('<section id="comments"'));
+  assert.deepEqual([...related.matchAll(/class="article-card" href="([^"]+)"/g)].map((m) => m[1]),
+    [`/ar/articles/${FIRST_CUSTOMER}/`, '/ar/founders/first-customer/', '/ar/workshops/leading-sales-team/']);
+});
+
+test('founder-led-sales article: headings and in-text links', () => {
+  const h = read(`ar/articles/${FOUNDER_LED}/index.html`);
+  const body = h.slice(h.indexOf('<div class="article-body'), h.indexOf('<section id="related"'));
+  assert.equal([...body.matchAll(/<h2>/g)].length, 10);
+  assert.deepEqual([...body.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), [
+    [`/ar/articles/${FIRST_CUSTOMER}/`, 'مقالة إزاي تجيب أول عميل لمشروعك'],
+    ['/ar/workshops/leading-sales-team/', 'تدريب مندوبين المبيعات الجداد وقيادة فريق المبيعات'],
+    ['/ar/founders/first-customer/', 'كورس First Customer المجاني'],
+    ['/ar/founders/', 'صفحة المؤسسين'],
+  ]);
+  assert.ok(!/\*\*|\]\(|## /.test(body), 'no Markdown left');
 });
