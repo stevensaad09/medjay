@@ -19,7 +19,9 @@ const SLUGS = Object.keys(siteSeo.arArticles);
 const FIRST_CUSTOMER = 'how-to-get-your-first-customer';
 const FOUNDER_LED = 'founder-led-sales-sell-before-you-hire';
 const FOUNDER_ARTICLES = [FIRST_CUSTOMER, FOUNDER_LED];
-const MIGRATED = SLUGS.filter((s) => !FOUNDER_ARTICLES.includes(s));
+const OBJECTIONS = 'real-estate-objection-handling';
+const NEW_ARTICLES = [...FOUNDER_ARTICLES, OBJECTIONS];
+const MIGRATED = SLUGS.filter((s) => !NEW_ARTICLES.includes(s));
 const KEEP_TITLE = ['how-to-become-a-real-estate-agent-in-dubai', 'what-happens-after-you-get-your-real-estate-license'];
 const MIGRATION = read('migrations/0008_article_seo.sql');
 
@@ -109,8 +111,8 @@ test('Arabic articles: one title in <title>, og, twitter, JSON-LD and H1; one de
     const { title, excerpt } = siteSeo.arArticles[slug]; // from the JSON-LD
     assert.ok(h.includes(`<title>${title} | MEDJAY</title>`), slug);
     assert.ok(h.includes(`<h1>${title}</h1>`), slug);
-    // Steven asked for social titles without the brand on the founder articles.
-    const social = FOUNDER_ARTICLES.includes(slug) ? title : `${title} | MEDJAY`;
+    // Steven asked for social titles without the brand on the newer articles.
+    const social = NEW_ARTICLES.includes(slug) ? title : `${title} | MEDJAY`;
     for (const a of ['property="og:title"', 'name="twitter:title"']) assert.ok(h.includes(`<meta ${a} content="${social}">`), `${slug} ${a}`);
     for (const a of ['name="description"', 'property="og:description"', 'name="twitter:description"']) assert.ok(h.includes(`<meta ${a} content="${excerpt}">`), `${slug} ${a}`);
     const first = h.match(/<div class="article-body reveal">\s*(.*)/)[1];
@@ -128,7 +130,7 @@ test('Arabic first-week and first-month open with the advice; Dubai guide steps 
 });
 
 test('Arabic articles: 2 to 3 related links to other existing articles, before the comments', () => {
-  // The founder articles link courses and other pages too (own tests below).
+  // The newer articles link courses and other pages too (own tests below).
   for (const slug of MIGRATED) {
     const h = read(`ar/articles/${slug}/index.html`);
     const at = h.indexOf('<section id="related"');
@@ -145,7 +147,7 @@ test('Arabic articles: 2 to 3 related links to other existing articles, before t
   }
 });
 
-test('/ar/articles/: 15 articles in 4 groups with current titles, descriptions and dates', () => {
+test('/ar/articles/: 16 articles in 4 groups with current titles, descriptions and dates', () => {
   const h = read('ar/articles/index.html');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   const cards = [...main.matchAll(/<a class="article-card" href="\/ar\/articles\/([^"]+)\/">\s*<span class="article-date"><time datetime="([^"]+)">[^<]+<\/time><\/span>\s*<h3>([^<]+)<\/h3>\s*<p>([^<]+)<\/p>/g)];
@@ -180,7 +182,7 @@ test('Arabic menu: مقالات points to /ar/articles/ on every Arabic page', (
     n++;
   };
   walk('ar/');
-  assert.equal(n, 136);
+  assert.equal(n, 137);
 });
 
 // ---- /ar/articles/how-to-get-your-first-customer/ (26 Dec 2026) ----
@@ -244,6 +246,49 @@ test('founder-led-sales article: headings and in-text links', () => {
     ['/ar/workshops/leading-sales-team/', 'تدريب مندوبين المبيعات الجداد وقيادة فريق المبيعات'],
     ['/ar/founders/first-customer/', 'كورس First Customer المجاني'],
     ['/ar/founders/', 'صفحة المؤسسين'],
+  ]);
+  assert.ok(!/\*\*|\]\(|## /.test(body), 'no Markdown left');
+});
+
+// ---- /ar/articles/real-estate-objection-handling/ (27 Dec 2026) ----
+test('objection-handling article: exists, title, hreflang pair, first card in the real-estate group, linked from both US license articles', async () => {
+  const file = `ar/articles/${OBJECTIONS}/index.html`;
+  assert.ok(existsSync(new URL(`../${file}`, import.meta.url)));
+  const h = read(file);
+  assert.ok(h.includes('<title>التعامل مع اعتراضات العملاء في العقارات: دليل الوسيط | MEDJAY</title>'));
+  assert.ok(h.includes('"datePublished": "2026-12-27"'));
+  const crumbs = h.slice(h.indexOf('"BreadcrumbList"'), h.indexOf('</script>', h.indexOf('"BreadcrumbList"')));
+  assert.ok(crumbs.includes('"name": "التعامل مع اعتراضات العملاء في العقارات: دليل الوسيط"'), 'breadcrumb names this article');
+  const xml = await (await sitemap({ env: {} })).text();
+  const block = xml.split('<url>').find((u) => u.includes(`<loc>https://medjay.pro/ar/articles/${OBJECTIONS}/</loc>`));
+  for (const [lang, href] of [['en', `/articles/${OBJECTIONS}/`], ['ar', `/ar/articles/${OBJECTIONS}/`], ['x-default', `/articles/${OBJECTIONS}/`]]) {
+    assert.ok(h.includes(`<link rel="alternate" hreflang="${lang}" href="https://medjay.pro${href}">`), lang);
+    assert.ok(block.includes(`hreflang="${lang}" href="https://medjay.pro${href}"`), `sitemap ${lang}`);
+  }
+  assert.ok(read('functions/articles/[slug].js').includes(`'${OBJECTIONS}'`), 'English renderer knows the Arabic twin');
+  const cardsFrom = (f, start) => {
+    const p = read(f);
+    const at = p.indexOf(start);
+    return [...p.slice(at, p.indexOf('</section>', at)).matchAll(/class="article-card" href="([^"]+)"/g)].map((m) => m[1]);
+  };
+  assert.equal(cardsFrom('ar/articles/index.html', '<section id="real-estate"')[0], `/ar/articles/${OBJECTIONS}/`);
+  for (const slug of ['what-happens-after-you-get-your-real-estate-license', 'real-estate-sales-training-usa-after-license']) {
+    assert.ok(cardsFrom(`ar/articles/${slug}/index.html`, '<section id="related"').includes(`/ar/articles/${OBJECTIONS}/`), slug);
+  }
+  assert.deepEqual(cardsFrom(file, '<section id="related"'),
+    ['/ar/articles/real-estate-sales-training-dubai-after-rera/', '/ar/workshops/objection-handling-art/', '/ar/programs/uae-real-estate/']);
+});
+
+test('objection-handling article: headings and in-text links', () => {
+  const h = read(`ar/articles/${OBJECTIONS}/index.html`);
+  const body = h.slice(h.indexOf('<div class="article-body'), h.indexOf('<section id="related"'));
+  assert.equal([...body.matchAll(/<h2>/g)].length, 9);
+  assert.deepEqual([...body.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), [
+    ['/ar/articles/what-happens-after-you-get-your-real-estate-license/', 'إيه اللي بيحصل بعد رخصة الوساطة العقارية'],
+    ['/ar/articles/real-estate-sales-training-usa-after-license/', 'تدريب الوكيل العقاري الجديد بعد الرخصة'],
+    ['/programs/usa-real-estate/', 'MEDJAY Elite Training: نسخة التعلم الذاتي لأمريكا'],
+    ['/ar/programs/uae-real-estate/', 'نسخة التعلم الذاتي للإمارات'],
+    ['/ar/workshops/objection-handling-art/', 'التعامل مع الاعتراضات بـ A.R.T.'],
   ]);
   assert.ok(!/\*\*|\]\(|## /.test(body), 'no Markdown left');
 });

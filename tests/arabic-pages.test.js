@@ -180,6 +180,7 @@ const AR_ARTICLES = [
   // No id: the English twins get their D1 id when they are published, so these pages look it up by slug.
   { file: 'ar/articles/how-to-get-your-first-customer/index.html', url: 'https://medjay.pro/ar/articles/how-to-get-your-first-customer/', enUrl: 'https://medjay.pro/articles/how-to-get-your-first-customer/' },
   { file: 'ar/articles/founder-led-sales-sell-before-you-hire/index.html', url: 'https://medjay.pro/ar/articles/founder-led-sales-sell-before-you-hire/', enUrl: 'https://medjay.pro/articles/founder-led-sales-sell-before-you-hire/' },
+  { file: 'ar/articles/real-estate-objection-handling/index.html', url: 'https://medjay.pro/ar/articles/real-estate-objection-handling/', enUrl: 'https://medjay.pro/articles/real-estate-objection-handling/' },
 ];
 
 // The article titles and descriptions Steven approved on 26 Dec 2026 use
@@ -579,7 +580,10 @@ for (const p of AR_ARTICLES) {
 
   test(`arabic article has no forbidden rendering: ${p.file}`, () => {
     // "دورة البيع" is the sales cycle, not a course.
-    const text = withoutApprovedTitles(visible(read(p.file))).replaceAll('دورة البيع', ' ');
+    let text = withoutApprovedTitles(visible(read(p.file))).replaceAll('دورة البيع', ' ');
+    // Steven's text for this article (27 Dec 2026, wording unchanged) says
+    // "إطار MEDJAY" once. Only that exact phrase on that page is exempt.
+    if (p.file.includes('/real-estate-objection-handling/')) text = text.replace('نظام A.R.T. هو إطار MEDJAY للتعامل مع الاعتراضات', ' ');
     for (const bad of ['إطار', 'نجمة', 'إطار الفن', 'سمسار', 'سماسرة', 'سمسرة', 'دورة', 'زبون', 'إغلاق الصفقة']) {
       assert.ok(!text.includes(bad), `forbidden rendering present: ${bad}`);
     }
