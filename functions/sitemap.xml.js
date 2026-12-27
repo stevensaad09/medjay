@@ -38,6 +38,7 @@ const ARABIC_ARTICLE_SLUGS = new Set([
   'how-to-get-your-first-customer',
   'founder-led-sales-sell-before-you-hire',
   'real-estate-objection-handling',
+  'how-to-sell-to-contractors',
 ]);
 
 const STATIC_PAGES = [
@@ -165,6 +166,7 @@ const STATIC_PAGES = [
   { path: '/ar/articles/how-to-get-your-first-customer/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-26' },
   { path: '/ar/articles/founder-led-sales-sell-before-you-hire/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-26' },
   { path: '/ar/articles/real-estate-objection-handling/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-27' },
+  { path: '/ar/articles/how-to-sell-to-contractors/', changefreq: 'monthly', priority: '0.6', lastmod: '2026-12-27' },
   { path: '/privacy/', changefreq: 'yearly', priority: '0.3', lastmod: '2026-12-01' },
 ];
 
@@ -251,6 +253,8 @@ const HREFLANG = {
   '/ar/articles/founder-led-sales-sell-before-you-hire/': { en: '/articles/founder-led-sales-sell-before-you-hire/', ar: '/ar/articles/founder-led-sales-sell-before-you-hire/' },
   '/articles/real-estate-objection-handling/': { en: '/articles/real-estate-objection-handling/', ar: '/ar/articles/real-estate-objection-handling/' },
   '/ar/articles/real-estate-objection-handling/': { en: '/articles/real-estate-objection-handling/', ar: '/ar/articles/real-estate-objection-handling/' },
+  '/articles/how-to-sell-to-contractors/': { en: '/articles/how-to-sell-to-contractors/', ar: '/ar/articles/how-to-sell-to-contractors/' },
+  '/ar/articles/how-to-sell-to-contractors/': { en: '/articles/how-to-sell-to-contractors/', ar: '/ar/articles/how-to-sell-to-contractors/' },
   '/ar/programs/rak-real-estate-enterprise/': { en: '/programs/rak-real-estate-enterprise/', ar: '/ar/programs/rak-real-estate-enterprise/' },
 };
 

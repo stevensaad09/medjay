@@ -181,6 +181,7 @@ const AR_ARTICLES = [
   { file: 'ar/articles/how-to-get-your-first-customer/index.html', url: 'https://medjay.pro/ar/articles/how-to-get-your-first-customer/', enUrl: 'https://medjay.pro/articles/how-to-get-your-first-customer/' },
   { file: 'ar/articles/founder-led-sales-sell-before-you-hire/index.html', url: 'https://medjay.pro/ar/articles/founder-led-sales-sell-before-you-hire/', enUrl: 'https://medjay.pro/articles/founder-led-sales-sell-before-you-hire/' },
   { file: 'ar/articles/real-estate-objection-handling/index.html', url: 'https://medjay.pro/ar/articles/real-estate-objection-handling/', enUrl: 'https://medjay.pro/articles/real-estate-objection-handling/' },
+  { file: 'ar/articles/how-to-sell-to-contractors/index.html', url: 'https://medjay.pro/ar/articles/how-to-sell-to-contractors/', enUrl: 'https://medjay.pro/articles/how-to-sell-to-contractors/' },
 ];
 
 // The article titles and descriptions Steven approved on 26 Dec 2026 use

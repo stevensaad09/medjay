@@ -60,6 +60,7 @@ const PAGE_LABELS = {
   '/programs/usa-real-estate-video/': 'USA Self-Study video edition',
   '/programs/usa-real-estate-enterprise/': 'Enterprise Brokerage Program',
   '/programs/rak-real-estate-enterprise/': 'Real Estate Brokerage Training Program (Ras Al Khaimah)',
+  '/programs/selling-to-contractors/': 'Selling to Contractors: Sales Training',
   '/founders/first-customer/': 'First Customer: free 10-day course for founders',
   '/job-seekers/first-job/': 'Your First Job in the UAE: free 5-day course',
   '/job-seekers/first-90-days/': 'Got the Job? Your First 90 Days',
@@ -216,6 +217,8 @@ const KEEP_READING = {
   'real-estate-sales-training-dubai-after-rera': ['/articles/sales-training-real-estate-brokers-uae-buyers-guide/', '/articles/how-to-become-a-real-estate-agent-in-dubai/'],
   'how-to-become-a-real-estate-agent-in-dubai': ['/articles/real-estate-sales-training-dubai-after-rera/', '/programs/uae-real-estate/'],
   'the-most-dangerous-words-in-sales': ['/courses/retail-sales-essentials/'],
+  'how-to-sell-to-contractors': ['/programs/selling-to-contractors/', '/courses/counter-sales-essentials/', '/articles/real-estate-objection-handling/'],
+  'real-estate-objection-handling': ['/articles/how-to-sell-to-contractors/'],
 };
 
 // [{ href, label }] for an article, without pages already linked in
@@ -265,6 +268,7 @@ const NEXT_STEPS = {
   founders: { href: '/founders/first-customer/', en: 'First Customer: free 10-day course for founders', kind: 'Free course' },
   'uae-real-estate': { href: '/programs/uae-real-estate/', en: 'UAE Real Estate Sales Training for New Brokers', kind: 'Program' },
   'usa-real-estate': { href: '/programs/usa-real-estate/', en: 'USA Real Estate Self-Study Edition', kind: 'Program' },
+  contractors: { href: '/programs/selling-to-contractors/', en: 'Selling to Contractors: sales training for distribution teams', kind: 'Program' },
   general: { href: '/courses/', en: 'Free 5-day sales courses', kind: 'Free courses' },
 };
 
@@ -272,6 +276,7 @@ export function nextStepFor(article) {
   const audience = isAudience(article && article.audience) ? article.audience : DEFAULT_AUDIENCE;
   if (audience !== 'general') return NEXT_STEPS[audience];
   const slug = String((article && article.slug) || '');
+  if (slug.includes('contractor')) return NEXT_STEPS.contractors;
   if (/real-estate|rera|broker|realtor/.test(slug)) {
     return /usa|license/.test(slug) && !/dubai|uae|rera/.test(slug) ? NEXT_STEPS['usa-real-estate'] : NEXT_STEPS['uae-real-estate'];
   }

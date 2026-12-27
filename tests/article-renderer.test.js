@@ -72,15 +72,15 @@ const ALL = [
   'sales-training-real-estate-brokers-uae-buyers-guide', 'real-estate-sales-training-dubai-after-rera',
   'how-to-become-a-real-estate-agent-in-dubai', 'the-most-dangerous-words-in-sales',
 ];
-// Linked from two Keep reading lists; has no list of its own.
 const OBJECTIONS = 'real-estate-objection-handling';
+const CONTRACTORS = 'how-to-sell-to-contractors';
 const US_LICENSE = ['what-happens-after-you-get-your-real-estate-license', 'real-estate-sales-training-usa-after-license'];
-const TITLES = Object.fromEntries([...ALL, OBJECTIONS].map((s) => [s, `Title of ${s}`]));
+const TITLES = Object.fromEntries([...ALL, OBJECTIONS, CONTRACTORS].map((s) => [s, `Title of ${s}`]));
 
 test('Keep reading: every mapped article has labelled links to pages that exist', () => {
-  for (const slug of ALL) {
+  for (const slug of [...ALL, OBJECTIONS, CONTRACTORS]) {
     const items = keepReadingFor(slug, '', TITLES);
-    assert.equal(items.length, { 'first-day-at-work-what-to-do': 3, [US_LICENSE[0]]: 3, [US_LICENSE[1]]: 3, 'the-most-dangerous-words-in-sales': 1 }[slug] || 2, slug);
+    assert.equal(items.length, { 'first-day-at-work-what-to-do': 3, [US_LICENSE[0]]: 3, [US_LICENSE[1]]: 3, 'the-most-dangerous-words-in-sales': 1, [OBJECTIONS]: 1, [CONTRACTORS]: 3 }[slug] || 2, slug);
     for (const { href, label } of items) {
       assert.ok(label && href.endsWith('/'), href);
       const m = href.match(/^\/articles\/(.+)\/$/);
@@ -98,6 +98,16 @@ test('Keep reading: both US license articles link the objection handling article
     assert.ok(has(TITLES), slug);
     assert.ok(!has(unpublished), `${slug}: hidden while unpublished`);
   }
+});
+
+test('Keep reading: contractors and objection handling articles link each other, only once published', () => {
+  assert.deepEqual(keepReadingFor(CONTRACTORS, '', TITLES), [
+    { href: '/programs/selling-to-contractors/', label: 'Selling to Contractors: Sales Training' },
+    { href: '/courses/counter-sales-essentials/', label: 'Counter Sales Essentials: Free 5-Day Course' },
+    { href: `/articles/${OBJECTIONS}/`, label: TITLES[OBJECTIONS] },
+  ]);
+  assert.deepEqual(keepReadingFor(OBJECTIONS, '', TITLES).map((i) => i.href), [`/articles/${CONTRACTORS}/`]);
+  assert.deepEqual(keepReadingFor(OBJECTIONS, '', {}), [], 'hidden while unpublished');
 });
 
 test('Keep reading: skips links already shown and unpublished articles', () => {
