@@ -40,6 +40,7 @@ const ARABIC_ARTICLE_SLUGS = new Set([
   'how-to-get-your-first-customer',
   'founder-led-sales-sell-before-you-hire',
   'real-estate-objection-handling',
+  'how-to-sell-to-contractors',
 ]);
 
 export async function onRequestGet(context) {

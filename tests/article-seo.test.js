@@ -20,7 +20,8 @@ const FIRST_CUSTOMER = 'how-to-get-your-first-customer';
 const FOUNDER_LED = 'founder-led-sales-sell-before-you-hire';
 const FOUNDER_ARTICLES = [FIRST_CUSTOMER, FOUNDER_LED];
 const OBJECTIONS = 'real-estate-objection-handling';
-const NEW_ARTICLES = [...FOUNDER_ARTICLES, OBJECTIONS];
+const CONTRACTORS = 'how-to-sell-to-contractors';
+const NEW_ARTICLES = [...FOUNDER_ARTICLES, OBJECTIONS, CONTRACTORS];
 const MIGRATED = SLUGS.filter((s) => !NEW_ARTICLES.includes(s));
 const KEEP_TITLE = ['how-to-become-a-real-estate-agent-in-dubai', 'what-happens-after-you-get-your-real-estate-license'];
 const MIGRATION = read('migrations/0008_article_seo.sql');
@@ -147,7 +148,7 @@ test('Arabic articles: 2 to 3 related links to other existing articles, before t
   }
 });
 
-test('/ar/articles/: 16 articles in 4 groups with current titles, descriptions and dates', () => {
+test('/ar/articles/: 17 articles in 4 groups with current titles, descriptions and dates', () => {
   const h = read('ar/articles/index.html');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   const cards = [...main.matchAll(/<a class="article-card" href="\/ar\/articles\/([^"]+)\/">\s*<span class="article-date"><time datetime="([^"]+)">[^<]+<\/time><\/span>\s*<h3>([^<]+)<\/h3>\s*<p>([^<]+)<\/p>/g)];
@@ -182,7 +183,7 @@ test('Arabic menu: مقالات points to /ar/articles/ on every Arabic page', (
     n++;
   };
   walk('ar/');
-  assert.equal(n, 137);
+  assert.equal(n, 138);
 });
 
 // ---- /ar/articles/how-to-get-your-first-customer/ (26 Dec 2026) ----
@@ -288,6 +289,48 @@ test('objection-handling article: headings and in-text links', () => {
     ['/ar/articles/real-estate-sales-training-usa-after-license/', 'تدريب الوكيل العقاري الجديد بعد الرخصة'],
     ['/programs/usa-real-estate/', 'MEDJAY Elite Training: نسخة التعلم الذاتي لأمريكا'],
     ['/ar/programs/uae-real-estate/', 'نسخة التعلم الذاتي للإمارات'],
+    ['/ar/workshops/objection-handling-art/', 'التعامل مع الاعتراضات بـ A.R.T.'],
+  ]);
+  assert.ok(!/\*\*|\]\(|## /.test(body), 'no Markdown left');
+});
+
+// ---- /ar/articles/how-to-sell-to-contractors/ (27 Dec 2026) ----
+test('contractors article: exists, title, description, hreflang pair, first card in the sales psychology group, Related block', async () => {
+  const file = `ar/articles/${CONTRACTORS}/index.html`;
+  assert.ok(existsSync(new URL(`../${file}`, import.meta.url)));
+  const h = read(file);
+  const title = 'البيع للمقاولين: دليل فرق المبيعات في شركات التوزيع';
+  assert.ok(h.includes(`<title>${title} | MEDJAY</title>`));
+  assert.ok(h.includes('<meta name="description" content="البيع للمقاولين: إزاي تبيع للمقاول لو شغال في شركة توزيع أو إيجار معدات، تسأله إيه، وترد إزاي لما يقول السعر غالي، وتكسبه عميل دايم.">'));
+  assert.ok(h.includes('"datePublished": "2026-12-27"'));
+  const crumbs = h.slice(h.indexOf('"BreadcrumbList"'), h.indexOf('</script>', h.indexOf('"BreadcrumbList"')));
+  assert.ok(crumbs.includes(`"name": "${title}"`), 'breadcrumb names this article');
+  const xml = await (await sitemap({ env: {} })).text();
+  const block = xml.split('<url>').find((u) => u.includes(`<loc>https://medjay.pro/ar/articles/${CONTRACTORS}/</loc>`));
+  for (const [lang, href] of [['en', `/articles/${CONTRACTORS}/`], ['ar', `/ar/articles/${CONTRACTORS}/`], ['x-default', `/articles/${CONTRACTORS}/`]]) {
+    assert.ok(h.includes(`<link rel="alternate" hreflang="${lang}" href="https://medjay.pro${href}">`), lang);
+    assert.ok(block.includes(`hreflang="${lang}" href="https://medjay.pro${href}"`), `sitemap ${lang}`);
+  }
+  assert.ok(read('functions/articles/[slug].js').includes(`'${CONTRACTORS}'`), 'English renderer knows the Arabic twin');
+  const cardsFrom = (f, start) => {
+    const p = read(f);
+    const at = p.indexOf(start);
+    return [...p.slice(at, p.indexOf('</section>', at)).matchAll(/class="article-card" href="([^"]+)"/g)].map((m) => m[1]);
+  };
+  assert.equal(cardsFrom('ar/articles/index.html', '<section id="sales-psychology"')[0], `/ar/articles/${CONTRACTORS}/`);
+  assert.deepEqual(cardsFrom(file, '<section id="related"'),
+    ['/ar/programs/selling-to-contractors/', '/ar/courses/counter-sales-essentials/', `/ar/articles/${OBJECTIONS}/`]);
+});
+
+test('contractors article: headings and in-text links', () => {
+  const h = read(`ar/articles/${CONTRACTORS}/index.html`);
+  const body = h.slice(h.indexOf('<div class="article-body'), h.indexOf('<section id="related"'));
+  assert.equal([...body.matchAll(/<h2>/g)].length, 11);
+  assert.deepEqual([...body.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), [
+    ['/ar/programs/selling-to-contractors/', 'البيع للمقاولين'],
+    ['/ar/courses/counter-sales-essentials/', 'Counter Sales Essentials'],
+    ['/ar/courses/b2b-sales-essentials/', 'B2B Sales Essentials'],
+    ['/ar/articles/real-estate-objection-handling/', 'التعامل مع اعتراضات العملاء في العقارات'],
     ['/ar/workshops/objection-handling-art/', 'التعامل مع الاعتراضات بـ A.R.T.'],
   ]);
   assert.ok(!/\*\*|\]\(|## /.test(body), 'no Markdown left');

@@ -334,6 +334,13 @@ test('nextStepFor: audience first, then topic', () => {
   assert.equal(nextStepFor({ audience: 'general', slug: 'batman-or-superman' }).href, '/courses/');
 });
 
+test('nextStepFor: general articles about contractors lead to the Selling to Contractors program', () => {
+  assert.deepEqual(nextStepFor({ audience: 'general', slug: 'how-to-sell-to-contractors' }),
+    { href: '/programs/selling-to-contractors/', en: 'Selling to Contractors: sales training for distribution teams', kind: 'Program' });
+  assert.equal(nextStepFor({ slug: 'contractor-price-objections' }).href, '/programs/selling-to-contractors/', 'no audience means general');
+  assert.equal(nextStepFor({ audience: 'founders', slug: 'how-to-sell-to-contractors' }).href, '/founders/first-customer/', 'audience still comes first');
+});
+
 test('dashboard editor documents and inserts [anchor](url) links', () => {
   const h = read('dashboard/index.html');
   assert.ok(h.includes('[anchor text](https://example.com)'));
