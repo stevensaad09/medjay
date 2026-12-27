@@ -213,12 +213,13 @@ const KEEP_READING = {
   'first-month-at-work-how-to-prove-yourself': ['/job-seekers/first-90-days/', '/articles/first-week-at-work-how-to-settle-in/'],
   'real-estate-sales-training-usa-after-license': ['/articles/what-happens-after-you-get-your-real-estate-license/', '/articles/real-estate-objection-handling/', '/programs/usa-real-estate/'],
   'what-happens-after-you-get-your-real-estate-license': ['/articles/real-estate-sales-training-usa-after-license/', '/articles/real-estate-objection-handling/', '/programs/usa-real-estate/'],
-  'sales-training-real-estate-brokers-uae-buyers-guide': ['/articles/real-estate-sales-training-dubai-after-rera/', '/programs/rak-real-estate-enterprise/'],
+  'sales-training-real-estate-brokers-uae-buyers-guide': ['/articles/real-estate-sales-training-dubai-after-rera/', '/programs/rak-real-estate-enterprise/', '/articles/real-estate-training-ras-al-khaimah/'],
   'real-estate-sales-training-dubai-after-rera': ['/articles/sales-training-real-estate-brokers-uae-buyers-guide/', '/articles/how-to-become-a-real-estate-agent-in-dubai/'],
   'how-to-become-a-real-estate-agent-in-dubai': ['/articles/real-estate-sales-training-dubai-after-rera/', '/programs/uae-real-estate/'],
   'the-most-dangerous-words-in-sales': ['/courses/retail-sales-essentials/'],
   'how-to-sell-to-contractors': ['/programs/selling-to-contractors/', '/courses/counter-sales-essentials/', '/articles/real-estate-objection-handling/'],
   'real-estate-objection-handling': ['/articles/how-to-sell-to-contractors/'],
+  'real-estate-training-ras-al-khaimah': ['/programs/rak-real-estate-enterprise/', '/articles/sales-training-real-estate-brokers-uae-buyers-guide/', '/articles/real-estate-sales-training-dubai-after-rera/'],
 };
 
 // [{ href, label }] for an article, without pages already linked in
@@ -269,6 +270,7 @@ const NEXT_STEPS = {
   'uae-real-estate': { href: '/programs/uae-real-estate/', en: 'UAE Real Estate Sales Training for New Brokers', kind: 'Program' },
   'usa-real-estate': { href: '/programs/usa-real-estate/', en: 'USA Real Estate Self-Study Edition', kind: 'Program' },
   contractors: { href: '/programs/selling-to-contractors/', en: 'Selling to Contractors: sales training for distribution teams', kind: 'Program' },
+  rak: { href: '/programs/rak-real-estate-enterprise/', en: 'Enterprise Brokerage Program: RAK Edition', kind: 'Program' },
   general: { href: '/courses/', en: 'Free 5-day sales courses', kind: 'Free courses' },
 };
 
@@ -277,6 +279,7 @@ export function nextStepFor(article) {
   if (audience !== 'general') return NEXT_STEPS[audience];
   const slug = String((article && article.slug) || '');
   if (slug.includes('contractor')) return NEXT_STEPS.contractors;
+  if (slug.includes('ras-al-khaimah')) return NEXT_STEPS.rak;
   if (/real-estate|rera|broker|realtor/.test(slug)) {
     return /usa|license/.test(slug) && !/dubai|uae|rera/.test(slug) ? NEXT_STEPS['usa-real-estate'] : NEXT_STEPS['uae-real-estate'];
   }

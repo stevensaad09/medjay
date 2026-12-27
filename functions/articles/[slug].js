@@ -41,6 +41,7 @@ const ARABIC_ARTICLE_SLUGS = new Set([
   'founder-led-sales-sell-before-you-hire',
   'real-estate-objection-handling',
   'how-to-sell-to-contractors',
+  'real-estate-training-ras-al-khaimah',
 ]);
 
 export async function onRequestGet(context) {

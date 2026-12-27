@@ -21,7 +21,8 @@ const FOUNDER_LED = 'founder-led-sales-sell-before-you-hire';
 const FOUNDER_ARTICLES = [FIRST_CUSTOMER, FOUNDER_LED];
 const OBJECTIONS = 'real-estate-objection-handling';
 const CONTRACTORS = 'how-to-sell-to-contractors';
-const NEW_ARTICLES = [...FOUNDER_ARTICLES, OBJECTIONS, CONTRACTORS];
+const RAK = 'real-estate-training-ras-al-khaimah';
+const NEW_ARTICLES = [...FOUNDER_ARTICLES, OBJECTIONS, CONTRACTORS, RAK];
 const MIGRATED = SLUGS.filter((s) => !NEW_ARTICLES.includes(s));
 const KEEP_TITLE = ['how-to-become-a-real-estate-agent-in-dubai', 'what-happens-after-you-get-your-real-estate-license'];
 const MIGRATION = read('migrations/0008_article_seo.sql');
@@ -148,7 +149,7 @@ test('Arabic articles: 2 to 3 related links to other existing articles, before t
   }
 });
 
-test('/ar/articles/: 17 articles in 4 groups with current titles, descriptions and dates', () => {
+test('/ar/articles/: 18 articles in 4 groups with current titles, descriptions and dates', () => {
   const h = read('ar/articles/index.html');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   const cards = [...main.matchAll(/<a class="article-card" href="\/ar\/articles\/([^"]+)\/">\s*<span class="article-date"><time datetime="([^"]+)">[^<]+<\/time><\/span>\s*<h3>([^<]+)<\/h3>\s*<p>([^<]+)<\/p>/g)];
@@ -183,7 +184,7 @@ test('Arabic menu: مقالات points to /ar/articles/ on every Arabic page', (
     n++;
   };
   walk('ar/');
-  assert.equal(n, 138);
+  assert.equal(n, 139);
 });
 
 // ---- /ar/articles/how-to-get-your-first-customer/ (26 Dec 2026) ----
@@ -252,7 +253,7 @@ test('founder-led-sales article: headings and in-text links', () => {
 });
 
 // ---- /ar/articles/real-estate-objection-handling/ (27 Dec 2026) ----
-test('objection-handling article: exists, title, hreflang pair, first card in the real-estate group, linked from both US license articles', async () => {
+test('objection-handling article: exists, title, hreflang pair, right after the Ras Al Khaimah article in the real-estate group, linked from both US license articles', async () => {
   const file = `ar/articles/${OBJECTIONS}/index.html`;
   assert.ok(existsSync(new URL(`../${file}`, import.meta.url)));
   const h = read(file);
@@ -272,7 +273,7 @@ test('objection-handling article: exists, title, hreflang pair, first card in th
     const at = p.indexOf(start);
     return [...p.slice(at, p.indexOf('</section>', at)).matchAll(/class="article-card" href="([^"]+)"/g)].map((m) => m[1]);
   };
-  assert.equal(cardsFrom('ar/articles/index.html', '<section id="real-estate"')[0], `/ar/articles/${OBJECTIONS}/`);
+  assert.equal(cardsFrom('ar/articles/index.html', '<section id="real-estate"')[1], `/ar/articles/${OBJECTIONS}/`);
   for (const slug of ['what-happens-after-you-get-your-real-estate-license', 'real-estate-sales-training-usa-after-license']) {
     assert.ok(cardsFrom(`ar/articles/${slug}/index.html`, '<section id="related"').includes(`/ar/articles/${OBJECTIONS}/`), slug);
   }
@@ -332,6 +333,51 @@ test('contractors article: headings and in-text links', () => {
     ['/ar/courses/b2b-sales-essentials/', 'B2B Sales Essentials'],
     ['/ar/articles/real-estate-objection-handling/', 'التعامل مع اعتراضات العملاء في العقارات'],
     ['/ar/workshops/objection-handling-art/', 'التعامل مع الاعتراضات بـ A.R.T.'],
+  ]);
+  assert.ok(!/\*\*|\]\(|## /.test(body), 'no Markdown left');
+});
+
+// ---- /ar/articles/real-estate-training-ras-al-khaimah/ (27 Dec 2026) ----
+test('Ras Al Khaimah article: exists, title, description, hreflang pair, first card in the real-estate group, Related block', async () => {
+  const file = `ar/articles/${RAK}/index.html`;
+  assert.ok(existsSync(new URL(`../${file}`, import.meta.url)));
+  const h = read(file);
+  const title = 'تدريب الوسطاء العقاريين في رأس الخيمة: دليل البروكر';
+  assert.ok(h.includes(`<title>${title} | MEDJAY</title>`));
+  assert.ok(h.includes('<meta name="description" content="تدريب الوسطاء العقاريين في رأس الخيمة: إيه اللي البروكر محتاجه بعد الرخصة، والمهارات اللي بتكسب العملاء، ودراسة ذاتية ولا برنامج جوه الشركة.">'));
+  assert.ok(h.includes('"datePublished": "2026-12-27"'));
+  const crumbs = h.slice(h.indexOf('"BreadcrumbList"'), h.indexOf('</script>', h.indexOf('"BreadcrumbList"')));
+  assert.ok(crumbs.includes(`"name": "${title}"`), 'breadcrumb names this article');
+  const xml = await (await sitemap({ env: {} })).text();
+  const block = xml.split('<url>').find((u) => u.includes(`<loc>https://medjay.pro/ar/articles/${RAK}/</loc>`));
+  for (const [lang, href] of [['en', `/articles/${RAK}/`], ['ar', `/ar/articles/${RAK}/`], ['x-default', `/articles/${RAK}/`]]) {
+    assert.ok(h.includes(`<link rel="alternate" hreflang="${lang}" href="https://medjay.pro${href}">`), lang);
+    assert.ok(block.includes(`hreflang="${lang}" href="https://medjay.pro${href}"`), `sitemap ${lang}`);
+  }
+  assert.ok(read('functions/articles/[slug].js').includes(`'${RAK}'`), 'English renderer knows the Arabic twin');
+  const cardsFrom = (f, start) => {
+    const p = read(f);
+    const at = p.indexOf(start);
+    return [...p.slice(at, p.indexOf('</section>', at)).matchAll(/class="article-card" href="([^"]+)"/g)].map((m) => m[1]);
+  };
+  assert.equal(cardsFrom('ar/articles/index.html', '<section id="real-estate"')[0], `/ar/articles/${RAK}/`);
+  assert.deepEqual(cardsFrom(file, '<section id="related"'),
+    ['/ar/programs/rak-real-estate-enterprise/', '/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/', '/ar/programs/uae-real-estate/']);
+});
+
+test('Ras Al Khaimah article: headings and in-text links', () => {
+  const h = read(`ar/articles/${RAK}/index.html`);
+  const body = h.slice(h.indexOf('<div class="article-body'), h.indexOf('<section id="related"'));
+  assert.equal([...body.matchAll(/<h2>/g)].length, 11);
+  assert.deepEqual([...body.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), [
+    ['/ar/programs/uae-real-estate/', 'نسخة الدراسة الذاتية للإمارات'],
+    ['/ar/programs/rak-real-estate-enterprise/', 'برنامج Enterprise Brokerage Program: RAK Edition'],
+    ['/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/', 'دليل المشتري لتدريب الوسطاء العقاريين في الإمارات'],
+    ['/ar/programs/rak-real-estate-enterprise/', 'برنامج RAK Edition'],
+    ['/ar/programs/uae-real-estate-enterprise/', 'نسخة الإمارات للشركات'],
+    ['/ar/programs/uae-real-estate/', 'نسخة الدراسة الذاتية للإمارات'],
+    ['/ar/articles/sales-training-real-estate-brokers-uae-buyers-guide/', 'دليل المشتري في الإمارات'],
+    ['/ar/articles/real-estate-objection-handling/', 'التعامل مع اعتراضات العملاء في العقارات'],
   ]);
   assert.ok(!/\*\*|\]\(|## /.test(body), 'no Markdown left');
 });
